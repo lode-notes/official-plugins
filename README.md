@@ -5,6 +5,7 @@ Source, tests, and releases for downloadable plugins maintained by Lode. In Lode
 | Plugin | Platforms | Description |
 | --- | --- | --- |
 | [Lode AI](lode-ai/) | Windows, Linux, macOS | Ask a local or cloud AI provider about selected notes or search results. |
+| [Project Terminal](lode-terminal/) | Windows, Linux, macOS | Open an interactive shell in the current project folder. |
 
 Community authors publish in their own repositories and submit listings to [Lode Community Plugins](https://github.com/lode-notes/community-plugins). The bundled tools and plugin host remain in the [Lode application repository](https://github.com/lode-notes/lode).
 
