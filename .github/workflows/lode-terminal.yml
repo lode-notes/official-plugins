@@ -52,12 +52,7 @@ jobs:
           pattern: terminal-helper-*
           merge-multiple: true
           path: lode-terminal/helpers
-      - name: Package platform helpers
-        working-directory: lode-terminal/helpers
-        run: |
-          cp ../LICENSE ../LICENSE.portable-pty .
-          python3 -m zipfile -c ../helpers.zip LICENSE LICENSE.portable-pty lode-terminal-*
-      - run: node build.mjs helpers.zip
+      - run: node build.mjs helpers
         working-directory: lode-terminal
       - uses: actions/upload-artifact@v4
         with:

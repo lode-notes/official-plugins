@@ -13,4 +13,4 @@ npm test
 
 The test starts the helper in a temporary project and checks terminal input, output, resizing, and shutdown. The helper accepts initial columns and rows as arguments. Its standard output carries raw terminal bytes. Its standard input carries `w` followed by a little-endian `u32` byte length and that many bytes, or `r` followed by little-endian `u16` values for columns and rows. Closing standard input ends the session.
 
-The release workflow builds and tests each helper, then passes their ZIP archive to `node build.mjs helpers.zip`. The official catalog checksum covers the package and its helpers. Add the released catalog entry when a compatible Lode Desktop release is available.
+The release workflow builds and tests each helper, then passes their directory to `node build.mjs helpers`. The packager compresses each helper with Brotli. The official catalog checksum covers the package and its helpers. Add the released catalog entry when a compatible Lode Desktop release is available.
