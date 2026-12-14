@@ -2,9 +2,9 @@
 
 Source code and the download catalog for plugins maintained by [Lode](https://github.com/lode-notes/lode).
 
-The [official catalog](catalog.json) is empty. There’s nothing to install from **Settings → Official plugins → Browse official** yet.
+Install plugins from the [official catalog](catalog.json) in **Settings → Official plugins → Browse official**.
 
-- [Lode AI](lode-ai/) (source available): Ask a local or cloud AI provider about notes or search results on Windows, Linux, and macOS. The plugin README has build and local testing instructions.
+- [Lode AI](lode-ai/): Ask a local or cloud AI provider about notes or search results on Windows, Linux, and macOS.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 

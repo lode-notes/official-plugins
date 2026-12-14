@@ -1,5 +1,18 @@
 {
   "format": 1,
-  "plugins": [],
+  "plugins": [
+    {
+      "id": "lode-tools.ai",
+      "name": "Lode AI",
+      "author": "Lode",
+      "description": "Ask about an individual note, a Markdown selection, selected notes, or local project search results. Use a local model or bring your own API key.",
+      "version": "0.1.0",
+      "apiVersion": 1,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-ai-v0.1.0",
+      "asset": "lode-tools.ai-0.1.0.lode-plugin",
+      "sha256": "8b0aa53289340601a081d36d35e7012d3161cbde7b611990f8cc105dbe37873c"
+    }
+  ],
   "blocked": []
 }
