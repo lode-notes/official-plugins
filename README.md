@@ -1,12 +1,12 @@
 # Official Lode plugins
 
-Source, tests, and releases for downloadable plugins maintained by Lode. In Lode Desktop, open **Settings → Official plugins → Browse official**. Lode checks the package against this repository's catalog and asks for project access when you enable it.
+Source code and the download catalog for plugins maintained by [Lode](https://github.com/lode-notes/lode).
 
-| Plugin | Platforms | Description |
-| --- | --- | --- |
-| [Lode AI](lode-ai/) | Windows, Linux, macOS | Ask a local or cloud AI provider about selected notes or search results. |
+The [official catalog](catalog.json) is empty. There’s nothing to install from **Settings → Official plugins → Browse official** yet.
 
-Community authors publish in their own repositories and submit listings to [Lode Community Plugins](https://github.com/lode-notes/community-plugins). The bundled tools and plugin host remain in the [Lode application repository](https://github.com/lode-notes/lode).
+- [Lode AI](lode-ai/) (source available): Ask a local or cloud AI provider about notes or search results on Windows, Linux, and macOS. The plugin README has build and local testing instructions.
+
+Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 
 ## Release a plugin
 
