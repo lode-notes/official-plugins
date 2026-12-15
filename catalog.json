@@ -12,6 +12,18 @@
       "tag": "lode-ai-v0.1.0",
       "asset": "lode-tools.ai-0.1.0.lode-plugin",
       "sha256": "8b0aa53289340601a081d36d35e7012d3161cbde7b611990f8cc105dbe37873c"
+    },
+    {
+      "id": "lode-tools.zotero",
+      "name": "Zotero Citations",
+      "author": "Lode",
+      "description": "Autocomplete citations from a Zotero CSL JSON library and export the references cited in a note as Markdown or CSL JSON.",
+      "version": "0.1.0",
+      "apiVersion": 13,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-zotero-v0.1.0",
+      "asset": "lode-tools.zotero-0.1.0.lode-plugin",
+      "sha256": "84d85cee4e3ead12f87ba1326b49c727a9bc8b8f8ec10f651b2abea887e49adf"
     }
   ],
   "blocked": []
