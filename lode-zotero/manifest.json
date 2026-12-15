@@ -1,0 +1,23 @@
+{
+  "id": "lode-tools.zotero",
+  "name": "Zotero Citations",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 13,
+  "description": "Autocomplete citations from a Zotero CSL JSON library and export the references cited in a note as Markdown or CSL JSON.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "vault:read", "vault:write", "attachments:read", "attachments:write"],
+  "settings": [
+    {
+      "id": "library-path",
+      "label": "Zotero library path",
+      "description": "Project-relative path to a Zotero CSL JSON or Better CSL JSON export.",
+      "type": "text",
+      "default": "zotero.json"
+    }
+  ],
+  "commands": [
+    { "id": "export-markdown", "title": "Zotero: Export bibliography as Markdown", "noteMenu": true },
+    { "id": "export-csl-json", "title": "Zotero: Export bibliography as CSL JSON", "noteMenu": true }
+  ]
+}

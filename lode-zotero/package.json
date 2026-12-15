@@ -1,0 +1,8 @@
+{
+  "name": "lode-zotero-plugin",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "build": "node build.mjs", "test": "node --test" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

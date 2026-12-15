@@ -1,0 +1,48 @@
+name: Package Zotero Citations
+on:
+  pull_request:
+    paths: ['lode-zotero/**', '.github/workflows/lode-zotero.yml']
+  push:
+    branches: [main]
+    paths: ['lode-zotero/**', '.github/workflows/lode-zotero.yml']
+    tags: ['lode-zotero-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lode-zotero
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: lode-zotero/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lode-zotero-plugin
+          path: lode-zotero/dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lode-zotero-plugin
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --latest=false
+        env:
+          GH_TOKEN: ${{ github.token }}

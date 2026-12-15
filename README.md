@@ -5,6 +5,7 @@ Source code and the download catalog for plugins maintained by [Lode](https://gi
 Install plugins from the [official catalog](catalog.json) in **Settings → Official plugins → Browse official**.
 
 - [Lode AI](lode-ai/): Ask a local or cloud AI provider about notes or search results on Windows, Linux, and macOS.
+- [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 13.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 
