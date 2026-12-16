@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.bases-map",
+  "name": "Bases Map",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Plot the notes in a Base on a world map that works offline.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted"]
+}
