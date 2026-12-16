@@ -1,12 +1,12 @@
 # Lode AI
 
-Ask a local or cloud AI provider about your notes in Lode Desktop. Requires a Lode build with the `ai:ask` host capability.
+Ask a local or cloud AI provider about your notes in Lode Desktop. Requires Plugin API 15.
 
 **Platforms:** Windows, Linux, and macOS. Not available on Android or iPhone.
 
 ## Use it
 
-Install Lode AI from **Settings → Official plugins → Browse official** and turn it on for your project. If you previously installed a local copy, uninstall it under **Community plugins → Installed** before installing the official copy.
+Install Lode AI from **Settings → Official plugins → Browse official** and turn it on for your project. If you already have the official plugin, update it and review its grants under **Installed → Project access**.
 
 Right-click a Markdown note in Files and choose **Ask AI…**, or run **Ask AI…** from the command palette to use the selection or current note. The dialog also offers **Selected notes** and **Project search excerpts**. Review what will be sent before you ask your question. You can copy the response, insert it into an unchanged editor, or save it as a new note.
 
