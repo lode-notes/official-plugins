@@ -8,7 +8,7 @@ Ask a local or cloud AI provider about your notes in Lode Desktop. Lode AI 0.3.0
 
 Install Lode AI from **Settings → Official plugins → Browse official** and turn it on for your project. If you previously installed a local copy, uninstall it under **Community plugins → Installed** before installing the official copy.
 
-Open **Ask AI…** from the workspace toolbar or command palette to start with the Markdown selection or current note. To start with a specific note, right-click it in Files and choose **Ask AI…**. You can also select notes or search the project for excerpts. Review the context before sending. You can copy the response, insert it into an unchanged editor, or save it as a new note.
+Open **Ask AI…** from the workspace toolbar or command palette to start with the Markdown selection or current note. To start with a specific note, right-click it in Files and choose **Ask AI…**. Run **Ask AI about selected notes** from the command palette to choose up to five notes. You can also search the project for excerpts. Review the context before sending. You can copy the response, insert it into an unchanged editor, or save it as a new note.
 
 Project search uses local keyword search and shares up to five excerpts only after you send. Linked notes and attachments are not added automatically. The plugin itself can't read notes, keys, or the response. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
 
@@ -18,8 +18,10 @@ These tools appear in Lode builds with the updated AI dialog. Older API 15 build
 
 - Choose **No notes** to chat without attaching a selection or project notes. Follow-up requests include up to six recent question and reply pairs within a 32 KiB history budget, plus the context currently shown in the preview. Replies and earlier questions can contain excerpts from the notes you previously shared in the chat.
 - Choose **New chat** to clear the conversation and switch providers or models. Closing the dialog clears its history. Enter a title and choose **Save conversation as note** to keep a Markdown copy in the project.
-- Open **Prompts** to summarize, rewrite, or outline. Choose **Save question as prompt** to keep a prompt on this device. Loading a prompt fills the question field for review.
-- Select Markdown in the editor, ask about that selection, and choose **Replace selection** to use the latest reply. Lode checks that the editor document is still the same before applying it. Undo restores the original text in one step.
+- Type `/` at the start of the question to find a built-in or saved prompt. Choosing a prompt fills the question field so you can edit it before sending. Use **Prompts → Save question as prompt** to keep a prompt on this device.
+- Type `@` on a new line in the question and pick a note. This switches the context to **Selected notes**. Add more notes, then choose **Preview context** to review what the request will include.
+- Choose **Ask a side question** to explore a follow-up using the current context and recent messages. Choose **Return to conversation** to discard the temporary exchange and resume your main conversation and draft.
+- Select Markdown in the editor and ask for a rewrite. Choose **Review replacement** to compare the original selection and proposed Markdown before applying it. Lode checks that the editor document is still the same. Undo restores the original text in one step.
 
 ### Connect a model
 

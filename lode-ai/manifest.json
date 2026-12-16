@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Ask about an individual note, a Markdown selection, selected notes, or local project search results. Use a local model or bring your own API key.",
+  "description": "Chat about project notes, Markdown selections, and local search results with a local or cloud AI provider.",
   "permissions": ["ai:ask"],
   "platforms": ["desktop"],
   "toolbar": [{ "kind": "command", "id": "ask", "location": "workspace" }],
@@ -12,6 +12,7 @@
     { "id": "ask", "title": "Ask AI…", "noteMenu": true },
     { "id": "ask-selection", "title": "Ask AI about this selection" },
     { "id": "ask-note", "title": "Ask AI about this note" },
+    { "id": "ask-notes", "title": "Ask AI about selected notes" },
     { "id": "ask-project", "title": "Ask AI using project search" }
   ]
 }
