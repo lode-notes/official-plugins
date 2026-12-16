@@ -1,0 +1,20 @@
+{
+  "id": "lode-tools.importer",
+  "name": "Project Importer",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Preview and migrate note exports, attachments, and spreadsheet rows into Markdown.",
+  "platforms": ["desktop"],
+  "permissions": ["vault:read", "vault:write", "folders:write", "attachments:read", "attachments:write"],
+  "commands": [
+    { "id": "import", "title": "Open Project Importer" }
+  ],
+  "panels": [
+    { "id": "import", "title": "Project Importer" }
+  ],
+  "menus": [
+    { "surface": "attachment", "command": "import" },
+    { "surface": "folder", "command": "import" }
+  ]
+}
