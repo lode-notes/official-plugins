@@ -6,6 +6,10 @@ import { test } from 'node:test';
 test('all advertised commands open the scoped host UI without requiring project read access', async () => {
   const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
   assert.deepEqual(manifest.permissions, ['ai:ask']);
+  assert.equal(manifest.apiVersion, 15);
+  assert.deepEqual(manifest.platforms, ['desktop']);
+  assert.deepEqual(manifest.toolbar, [{ kind: 'command', id: 'ask', location: 'workspace' }]);
+  assert.equal(manifest.commands.find(({ id }) => id === 'ask').noteMenu, true);
   const sandbox = {};
   runInNewContext(await readFile(new URL('./plugin.js', import.meta.url), 'utf8'), sandbox);
   const commands = sandbox.LodePlugin.default.commands;
