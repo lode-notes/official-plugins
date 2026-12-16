@@ -1,0 +1,12 @@
+{
+  "name": "lode-kanban-plugin",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "check": "node --check src/board.js && node --check src/index.js && node --check src/webview.js && node --check src/styles.js && node --check build.mjs",
+    "test": "node --test",
+    "build": "node build.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "lode-tools.kanban",
+  "name": "Kanban Boards",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Organize cards in Markdown notes with customizable Kanban columns, drag-and-drop, and an archive.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write"],
+  "commands": [{ "id": "insert-board", "title": "Insert Kanban board" }],
+  "markdownBlocks": [{ "id": "board", "body": "markdown" }]
+}
