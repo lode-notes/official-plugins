@@ -1,0 +1,6 @@
+# Maintaining official Lode plugins
+
+- Work in the plugin’s directory. Keep its code, manifest, tests, README, and release workflow consistent. The [Lode host and Plugin SDK](https://github.com/lode-notes/lode/tree/main/packages/plugin-sdk) live in the application repository.
+- Use Plugin API v15. Declare contributions and platforms in the manifest and request only the capabilities the plugin needs. Event-driven mutations need both the background write grant and the operation’s write grant. Handle missing grants and stale inputs.
+- Consult the [API compatibility matrix](https://docs.lodenotes.com/settings/plugin-compatibility/) and [Obsidian migration guide](https://docs.lodenotes.com/settings/migrate-obsidian-plugin/). Lode AI and Project Terminal are desktop-only; their app-provided dialogs and native bridges belong in Lode core. Verify Android and iPhone independently before advertising mobile support for a package.
+- Run the affected plugin’s checks, package it, and exercise its hooks in a disposable project on the platforms you can verify. Use the [release process](README.md#release-a-plugin): bump the plugin version, publish an immutable asset, verify its SHA-256, and then update `catalog.json`.

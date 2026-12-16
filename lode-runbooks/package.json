@@ -1,0 +1,11 @@
+{
+  "name": "lode-runbooks-plugin",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "check": "node --check webview.js && node --check build.mjs",
+    "test": "node --test",
+    "build": "node build.mjs"
+  }
+}

@@ -33,4 +33,4 @@ npm test
 npm run build
 ```
 
-For local testing, sideload `dist/*.lode-plugin` through **Community plugins → Install from file**. Follow the [official release process](../README.md#release-a-plugin) to publish it, using a tag such as `lode-ai-v0.1.0`.
+For local testing, sideload `dist/*.lode-plugin` through **Community plugins → Install from file**. Follow the [official release process](../README.md#release-a-plugin) to publish it, using a tag such as `lode-ai-v0.2.0`.
