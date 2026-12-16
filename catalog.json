@@ -24,6 +24,18 @@
       "tag": "lode-zotero-v0.1.0",
       "asset": "lode-tools.zotero-0.1.0.lode-plugin",
       "sha256": "84d85cee4e3ead12f87ba1326b49c727a9bc8b8f8ec10f651b2abea887e49adf"
+    },
+    {
+      "id": "lode-tools.glossary",
+      "name": "Linked Glossaries",
+      "author": "Lode",
+      "description": "Show inline definitions from linked Markdown glossary notes without leaving Reading view or Live Preview.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-glossaries-v0.1.0",
+      "asset": "lode-tools.glossary-0.1.0.lode-plugin",
+      "sha256": "abb47a4fadf4e04fd420b707ab517d3425a3096a59900f92fafba39cbbcb0bd6"
     }
   ],
   "blocked": []
