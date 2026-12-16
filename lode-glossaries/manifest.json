@@ -1,0 +1,11 @@
+{
+  "id": "lode-tools.glossary",
+  "name": "Linked Glossaries",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Show inline definitions from linked Markdown glossary notes without leaving Reading view or Live Preview.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "editor:extensions"],
+  "markdownSyntax": [{ "id": "term", "style": "underline", "body": "markdown" }]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "lode-glossaries-plugin",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "build": "node build.mjs", "test": "node --test" },
+  "dependencies": { "marked": "17.0.6" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
