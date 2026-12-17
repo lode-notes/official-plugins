@@ -1,0 +1,32 @@
+{
+  "id": "lode-tools.completions",
+  "name": "Writing Completions",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Complete words from the current note, reuse project terminology, and expand Markdown snippets offline.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted"],
+  "settings": [
+    {
+      "id": "automatic",
+      "label": "Suggest while typing",
+      "description": "Turn off to open suggestions with Ctrl+Space. Snippets use the same setting.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "note-words",
+      "label": "Include words from the current note",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "dictionary-path",
+      "label": "Dictionary note path",
+      "description": "Project-relative Markdown path, such as Reference/Writing Dictionary.md. Leave blank to skip the dictionary.",
+      "type": "text",
+      "default": ""
+    }
+  ]
+}
