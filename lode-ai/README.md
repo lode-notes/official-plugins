@@ -14,17 +14,16 @@ Project search uses local keyword search and shares up to five excerpts only aft
 
 ### Connect a model
 
-Enter the **Model ID** exactly as your provider or local server lists it. No model IDs or keys are bundled, so you can switch models and replace keys directly in the dialog.
+In Lode Desktop builds with model settings, open **Settings → Official plugins → Lode AI → Settings**. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.
 
-- **OpenAI:** an API key and a model that supports Chat Completions.
-- **Gemini:** a Gemini API key and a model that supports `generateContent`.
-- **Claude:** an Anthropic API key and a model that supports Messages.
-- **Hugging Face:** a token with Inference Providers access and a model ID offered by a chat inference provider. A Hub page alone does not guarantee hosted inference.
-- **Local:** start the OpenAI-compatible server in your runtime, then enter its loopback URL and model ID. The default server URL is Ollama's `http://127.0.0.1:11434/v1`; LM Studio commonly uses `http://127.0.0.1:1234/v1` and `llama-server` commonly uses `http://127.0.0.1:8080/v1`. A local authentication token is optional. Choose a model that is actually hosted on your machine for offline use; some runtimes can also proxy cloud models.
+- **OpenAI, Claude, or Gemini** each start with an editable model ID. Use a chat model your API account can access.
+- **Hugging Face** accepts a model page URL such as `https://huggingface.co/OWNER/REPO` or an exact model ID. Use a token with Inference Providers access and choose a model that offers hosted chat inference.
+- **Custom API** accepts an HTTPS base URL or full Chat Completions URL for an OpenAI-compatible service. Enter its model ID and add a bearer token if required. The token is saved for that endpoint.
+- **Local server** connects to Ollama, LM Studio, or another OpenAI-compatible local runtime. Start the runtime and use its server URL and model ID. Lode starts with Ollama's `http://127.0.0.1:11434/v1`.
 
-To use a Hugging Face model **locally**, choose a compatible GGUF repository. For Ollama, pull it with `ollama pull hf.co/OWNER/REPO`, then paste `https://huggingface.co/OWNER/REPO` into **Model ID**. If you selected a specific quantization, use the exact Ollama ID including its tag instead. Alternatively, import or download the GGUF in LM Studio or `llama.cpp`, then use the name advertised by its server. Lode does not download or select models for you.
+With Ollama running, **Import GGUF file…** imports a single-file model from your computer into Ollama. **Use a Hugging Face link** downloads a compatible GGUF repository through Ollama. Both options select the resulting model for you. For already-installed GGUF models, enter the exact model ID Ollama reports.
 
-Saved keys are replaceable and removable in **Manage API key**. Windows stores them in Credential Manager for the app profile; on Linux and macOS they last for the session. Cloud requests share the displayed question and sources with the provider shown on the send button.
+Windows stores saved keys in Credential Manager. Keys last for the app session on Linux and macOS. Cloud requests share the question and any previewed sources with the endpoint shown in Ask AI.
 
 ## Package and publish
 
