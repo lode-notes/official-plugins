@@ -1,0 +1,36 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { loadSettings, reviewPresets, saveSettings } from './settings';
+
+  let { project }: { project: string } = $props();
+  let preferences = $state(untrack(() => loadSettings(project)));
+  let feedback = $state('');
+  let error = $state('');
+
+  function save(event: SubmitEvent) {
+    event.preventDefault();
+    feedback = error = '';
+    try { saveSettings(project, preferences); feedback = 'Settings saved.'; }
+    catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
+  }
+</script>
+
+<form class="review-settings" onsubmit={save}>
+  <label>Daily new-card limit <input type="number" bind:value={preferences.newLimit} min="0" max="10000" step="1" required /></label>
+  <label>Daily review limit <input type="number" bind:value={preferences.reviewLimit} min="0" max="10000" step="1" required /></label>
+  <small>Use 0 for unlimited.</small>
+  <label>Scheduling preset
+    <select bind:value={preferences.preset}>
+      {#each Object.entries(reviewPresets) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+    </select>
+  </label>
+  <button type="submit" class="primary">Save settings</button>
+  {#if feedback}<p role="status">{feedback}</p>{/if}
+  {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
+</form>
+
+<style>
+  .review-settings, label { display: grid; gap: 7px; }
+  button { justify-self: start; }
+  p { margin: 0; }
+</style>

@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.flashcards",
+  "name": "Flashcard Review",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Make Markdown flashcards and review them offline with spaced repetition.",
+  "platforms": ["desktop", "mobile"],
+  "permissions": ["app:trusted", "vault:read", "editor:read", "editor:write"]
+}

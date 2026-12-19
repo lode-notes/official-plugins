@@ -1,0 +1,19 @@
+{
+  "name": "lode-flashcards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test flashcards.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "svelte": "5.60.2"
+  },
+  "devDependencies": {
+    "@lezer/markdown": "1.8.3",
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "vite": "6.4.6"
+  }
+}
