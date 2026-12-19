@@ -1,0 +1,17 @@
+{
+  "id": "lode-tools.visual-workspace",
+  "name": "Visual Workspace",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Explore project and local note graphs, group Markdown notes in a property board, and preview JSON Canvas files and embeds.",
+  "platforms": [
+    "desktop",
+    "mobile"
+  ],
+  "permissions": [
+    "app:trusted",
+    "vault:read",
+    "attachments:read"
+  ]
+}

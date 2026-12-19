@@ -1,0 +1,74 @@
+import type { SceneEdge, SceneNode } from './scene';
+
+type Stop = () => void;
+export type GraphNode = { id: string; label: string } & ({ kind: 'note' | 'attachment'; path: string } | { kind: 'tag'; tag: string });
+export interface ProjectGraph {
+  nodes: ReadonlyMap<string, GraphNode>;
+  neighbors: ReadonlyMap<string, ReadonlySet<string>>;
+  edges: readonly SceneEdge[];
+}
+export interface GraphColorContribution { id: string; color(node: GraphNode, center?: string): string | null }
+export interface GraphLayoutContribution {
+  id: string;
+  title: string;
+  layout(input: { center?: string; nodes: readonly (GraphNode & SceneNode)[];
+    edges: readonly { from: string; to: string; directed: boolean }[] }): readonly { id: string; x: number; y: number }[];
+}
+export interface GraphIndex {
+  indexing: boolean;
+  busy: boolean;
+  missed: number;
+  build(signal: AbortSignal): Promise<ProjectGraph>;
+}
+export type SearchMatches = (query: string, signal: AbortSignal) => Promise<readonly string[]>;
+export type GraphAppearance = { colors: readonly GraphColorContribution[]; layouts: readonly GraphLayoutContribution[]; hardwareAcceleration: boolean };
+export type NoteField = { name: string; value?: { type: string; input: string } | null };
+type CanvasNode = SceneNode & { type: 'text' | 'file' | 'link' | 'group'; text: string; color?: string; subpath?: string };
+type Link = { target: string; wiki: boolean; from?: string };
+
+export interface CanvasMountContext {
+  path: string;
+  signal: AbortSignal;
+  embedded: boolean;
+  open(path: string, subpath?: string): void;
+  navigate(link: Link): void;
+  copy?(text: string): void;
+  onLayout?(): void;
+}
+
+export interface VisualWorkspaceHost {
+  watchGraph(listener: (snapshot: GraphIndex) => void): Stop;
+  watchAppearance(listener: (appearance: GraphAppearance) => void): Stop;
+  watchSearch(listener: (search: SearchMatches | undefined) => void): Stop;
+  watchNotes(listener: (paths: string[]) => void): Stop;
+  watchCanvas(listener: (snapshot: { files: readonly string[]; revision: number }) => void): Stop;
+  validateSearch(query: string): boolean;
+  properties(path: string, signal: AbortSignal): Promise<NoteField[] | undefined>;
+  readCanvas(path: string, signal: AbortSignal): Promise<{ nodes: CanvasNode[]; edges: SceneEdge[]; skipped: number }>;
+  canvasImage(path: string, signal: AbortSignal): Promise<Blob>;
+  saveCanvas(path: string): Promise<void>;
+  refresh(): Promise<void>;
+  openFile(path: string): Promise<boolean>;
+  openTag(tag: string): void;
+  canvasEmbedLink(path: string): string;
+  fileName(path: string): string;
+  imageType(path: string): string | undefined;
+  isMarkdown(path: string): boolean;
+  noteTitle(path: string): string;
+  parentPath(path: string): string;
+  renderMarkdown(markdown: string): string;
+  safeRelative(path: string): boolean;
+  registerCanvas(mount: (root: HTMLElement, context: CanvasMountContext) => Stop): Stop;
+  openDialog(dialog: { title: string; mount(root: HTMLElement, context: { close(): void }): Stop }): Promise<unknown>;
+}
+
+export interface VisualWorkspaceApi {
+  project: string;
+  visualWorkspace: VisualWorkspaceHost;
+  commands: { register(id: string, command: {
+    title: string; keywords: string;
+    available?(context: { kind: string | null; path: string | null }): true | null;
+    run(context: { path: string | null }): Promise<void>;
+  }): Stop };
+  settingsPages: { register(id: string, page: { title: string; mount(root: HTMLElement): Stop }): Stop };
+}

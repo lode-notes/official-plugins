@@ -14,6 +14,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.
 - [Project Publish](lode-project-publish/) exports a searchable website from selected project notes on desktop and mobile.
 - [Pandoc Export](lode-pandoc-export/) converts notes to Word, EPUB, PowerPoint, and more using an installed copy of Pandoc on desktop.
+- [Visual Workspace](lode-visual-workspace/) opens project and local graphs, a note property board, and JSON Canvas previews on desktop and mobile.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 

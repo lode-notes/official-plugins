@@ -1,0 +1,100 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { loadSettings, saveSettings, type GraphFilters, type SavedGraphView } from './settings';
+
+  let { project }: { project: string } = $props();
+  let visual = $state(untrack(() => loadSettings(project)));
+  let graphView = $state<SavedGraphView>(untrack(() => ({ name: '', ...visual.filters })));
+  let editing = $state('');
+  let status = $state('');
+  let error = $state('');
+
+  function run(action: () => void) {
+    status = error = '';
+    try { action(); status = 'Settings saved.'; }
+    catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
+  }
+
+  function save(event: SubmitEvent) {
+    event.preventDefault();
+    run(() => saveSettings(project, {
+      ...visual, grouping: visual.grouping.trim() || 'status', views: loadSettings(project).views,
+    }));
+  }
+
+  function uniqueName(name: string, items: { name: string }[]) {
+    const trimmed = name.trim();
+    if (!trimmed || items.some((item) => item.name !== editing && item.name.toLowerCase() === trimmed.toLowerCase())) {
+      throw new Error('Enter a unique name.');
+    }
+    return trimmed;
+  }
+
+  function editView(item?: SavedGraphView) {
+    editing = item?.name ?? '';
+    graphView = item ? { ...item } : { name: '', ...visual.filters };
+  }
+
+  function saveView(event: SubmitEvent) {
+    event.preventDefault();
+    run(() => {
+      const current = loadSettings(project);
+      const name = uniqueName(graphView.name, current.views);
+      const views = [...current.views.filter((item) => item.name !== editing), { ...graphView, name }];
+      saveSettings(project, { ...current, views });
+      visual.views = views;
+      editing = name;
+    });
+  }
+
+  function removeView() {
+    run(() => {
+      const current = loadSettings(project);
+      const views = current.views.filter(({ name }) => name !== editing);
+      saveSettings(project, { ...current, views });
+      visual.views = views;
+      editView();
+    });
+  }
+</script>
+
+{#snippet graphFields(filters: GraphFilters)}
+  <label>Filter by name or path <input bind:value={filters.query} maxlength="200" /></label>
+  <label><input type="checkbox" bind:checked={filters.tags} /> Show tags</label>
+  <label><input type="checkbox" bind:checked={filters.attachments} /> Show attachments</label>
+  <label>Orphan notes <select bind:value={filters.orphans}>
+    <option value="all">Show all nodes</option><option value="hide">Hide orphans</option><option value="only">Only orphans</option>
+  </select></label>
+  <label>Local graph hops <input type="number" bind:value={filters.hops} min="1" max="5" step="1" required /></label>
+{/snippet}
+
+<form class="plugin-fields" onsubmit={save}>
+  <label>Property board grouping <input bind:value={visual.grouping} maxlength="120" required /></label>
+  <fieldset class="plugin-fields"><legend>Default graph filters</legend>{@render graphFields(visual.filters)}</fieldset>
+  <button class="primary" type="submit">Save settings</button>
+</form>
+
+<form class="plugin-fields saved-views" onsubmit={saveView}>
+    <label>Saved graph view <select value={editing} onchange={(event) => editView(visual.views.find(({ name }) => name === event.currentTarget.value))}>
+      <option value="">New view</option>
+      {#each visual.views as item (item.name)}<option value={item.name}>{item.name}</option>{/each}
+    </select></label>
+    <label>View name <input bind:value={graphView.name} maxlength="80" required /></label>
+    {@render graphFields(graphView)}
+    <div class="actions">
+      <button type="submit" class="primary">Save view</button>
+      {#if editing}<button type="button" class="secondary" onclick={removeView}>Remove view</button>{/if}
+    </div>
+  </form>
+
+{#if error}<p class="modal-error" role="alert">{error}</p>{/if}
+{#if status}<p role="status">{status}</p>{/if}
+
+<style>
+  .plugin-fields { display: grid; gap: 8px; min-width: 0; }
+  .plugin-fields label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .plugin-fields :is(input, select) { max-width: 100%; }
+  .plugin-fields fieldset { padding: 8px; border: 1px solid var(--line); border-radius: var(--lode-control-radius); }
+  .saved-views { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>

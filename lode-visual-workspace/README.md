@@ -1,0 +1,15 @@
+# Visual Workspace
+
+Explore project and local note graphs, group notes by a YAML property, and open or embed JSON Canvas files. The views work offline on desktop and mobile.
+
+Install from **Settings → Official plugins → Browse official** and enable Visual Workspace for your project. Use **Open project graph**, **Open local graph map**, or **Open note property board** in the command palette. Open a `.canvas` file from the file tree or embed it with `![[Planning.canvas]]`. Existing Canvas embeds, graph preferences, and color groups carry over.
+
+Lode supplies the shared link index, project search, and Canvas parsing. The graph uses the existing Plugin API v15 node color and layout extensions from enabled plugins.
+
+## Build and verify
+
+Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin` package and `catalog-entry.json` to `dist/`. The package needs a Lode build with the official Visual Workspace bridge.
+
+Set `LODE_TEST_VISUAL_WORKSPACE_PACKAGE` to the built package when running Lode’s `npm run check:visual-workspace-browser`. That check covers installed graph extensions, saved settings, the property board, and Canvas tabs and Markdown embeds.
+
+Use the same package variable with Lode’s `npm run check:mobile-browser` to test the plugin on the mobile browser fixture.
