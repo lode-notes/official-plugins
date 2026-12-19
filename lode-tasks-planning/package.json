@@ -1,0 +1,21 @@
+{
+  "name": "lode-tasks-planning",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test tasks.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@lezer/markdown": "1.8.3",
+    "@lucide/svelte": "1.87.0",
+    "svelte": "5.60.2",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "vite": "6.4.6"
+  }
+}

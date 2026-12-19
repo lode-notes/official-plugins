@@ -8,6 +8,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
+- [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, Kanban, and live Markdown task queries on desktop and mobile.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 

@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.tasks-planning",
+  "name": "Tasks and Planning",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Plan Markdown tasks with an inbox, calendar, agenda, Kanban, recurrence, dependencies, and live task queries.",
+  "platforms": ["desktop", "mobile"],
+  "permissions": ["app:trusted", "vault:read", "vault:write", "vault:modify", "editor:extensions", "editor:write"]
+}
