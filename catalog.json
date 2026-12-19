@@ -144,6 +144,18 @@
       "tag": "lode-pandoc-export-v0.1.0",
       "asset": "lode-tools.pandoc-export-0.1.0.lode-plugin",
       "sha256": "275e3ebc1d17dab7a22069d6d3b5c764ad8150b75fc2571cb508660e200579a9"
+    },
+    {
+      "id": "lode-tools.project-git",
+      "name": "Project Git",
+      "author": "Lode",
+      "description": "Review Git history and diffs, stage files, commit, and sync the current project using the local Git installation.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-project-git-v0.1.0",
+      "asset": "lode-tools.project-git-0.1.0.lode-plugin",
+      "sha256": "46852a74969f70ebde1db0fa9726ca1729c617a28f61faf02ceb1c872358f09e"
     }
   ],
   "blocked": []
