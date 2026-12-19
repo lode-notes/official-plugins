@@ -36,6 +36,18 @@
       "tag": "lode-glossaries-v0.1.0",
       "asset": "lode-tools.glossary-0.1.0.lode-plugin",
       "sha256": "abb47a4fadf4e04fd420b707ab517d3425a3096a59900f92fafba39cbbcb0bd6"
+    },
+    {
+      "id": "lode-tools.bases-map",
+      "name": "Bases Map",
+      "author": "Lode",
+      "description": "Plot the notes in a Base on a world map that works offline.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-bases-map-v0.1.0",
+      "asset": "lode-tools.bases-map-0.1.0.lode-plugin",
+      "sha256": "e495975be781e6c96d6a9c26eae0d1b4a59041b5d394413eaf3f6a0286362fcf"
     }
   ],
   "blocked": []
