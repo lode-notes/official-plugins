@@ -84,6 +84,18 @@
       "tag": "lode-offline-charts-v0.1.0",
       "asset": "lode-tools.offline-charts-0.1.0.lode-plugin",
       "sha256": "e25890eb2c9bcf5f6c4c8051edb8871f5e46da25f81abb94bebf9fb2e6b04801"
+    },
+    {
+      "id": "lode-tools.project-publish",
+      "name": "Project Publish",
+      "author": "Lode",
+      "description": "Export selected project notes as a searchable static website with links, backlinks, and local images.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-project-publish-v0.1.0",
+      "asset": "lode-tools.project-publish-0.1.0.lode-plugin",
+      "sha256": "c244b4abbb871a7f1f7892d2f0baafc30f0a4ffd4a2e3ace03a4f18e8b52ee5d"
     }
   ],
   "blocked": []
