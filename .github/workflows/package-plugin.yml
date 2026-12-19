@@ -86,7 +86,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.repository == 'lode-notes/official-plugins' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >
+      !cancelled() && needs.package.result == 'success' &&
+      github.repository == 'lode-notes/official-plugins' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: package
     runs-on: ubuntu-latest
     permissions:
