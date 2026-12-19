@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { releaseListing, withListing } from './publish.mjs';
+
+const repo = 'lode-notes/official-plugins';
+const first = { id: 'lode-tools.first', version: '0.2.9', repository: repo, sha256: 'a'.repeat(64) };
+const second = { id: 'lode-tools.second', version: '0.1.0', repository: repo, sha256: 'b'.repeat(64) };
+
+test('catalog publication preserves other releases and blocks without downgrading', () => {
+  const catalog = { format: 1, plugins: [first, second], blocked: ['c'.repeat(64)] };
+  const next = { ...first, version: '0.2.10', sha256: 'd'.repeat(64) };
+  assert.equal(withListing(catalog, { ...next, sha256: catalog.blocked[0] }), null);
+  const published = withListing(catalog, next);
+  assert.deepEqual(published.plugins, [next, second]);
+  assert.deepEqual(published.blocked, catalog.blocked);
+  assert.deepEqual(catalog.plugins, [first, second]);
+  assert.equal(withListing(published, first), null);
+  assert.equal(withListing(published, next), null);
+  assert.throws(() => withListing(catalog, { ...next, repository: 'somebody/else' }), /Publisher changed/);
+});
+
+test('catalog metadata must pin the exact packaged bytes and manifest', (t) => {
+  const folder = 'lode-first';
+  const directory = mkdtempSync(join(tmpdir(), 'lode-release-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const manifest = { id: first.id, version: first.version, name: 'First', author: 'Lode', description: 'Example', apiVersion: 15 };
+  const bundle = JSON.stringify({ format: 1, manifest, code: 'example' });
+  const asset = `${first.id}-${first.version}.lode-plugin`;
+  const entry = {
+    ...manifest, repository: repo, tag: `${folder}-v${first.version}`, asset,
+    sha256: createHash('sha256').update(bundle).digest('hex'),
+  };
+  const listing = join(directory, 'catalog-entry.json');
+  writeFileSync(listing, JSON.stringify(entry));
+  writeFileSync(join(directory, asset), bundle);
+  assert.deepEqual(releaseListing(directory, folder, repo, manifest), entry);
+  assert.throws(() => releaseListing(directory, 'lode-other', repo, manifest), /Invalid catalog-entry/);
+  writeFileSync(join(directory, asset), 'changed');
+  assert.throws(() => releaseListing(directory, folder, repo, manifest), /checksum/);
+});

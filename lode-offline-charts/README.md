@@ -18,4 +18,4 @@ npm run build
 
 For the app integration check, set `LODE_TEST_CHARTS_PACKAGE` to the built `dist/lode-tools.offline-charts-0.1.0.lode-plugin` and run `node scripts/check-plugin-ui-browser.mjs` from the Lode checkout.
 
-Publish using the [official release process](../README.md#release-a-plugin) with the `lode-offline-charts-v0.1.0` tag. Add the verified package to the official catalog once a compatible app release is available.
+Follow the [official release process](../README.md#release-a-plugin). Merging a new manifest version to `main` publishes the package and updates the catalog after CI passes.

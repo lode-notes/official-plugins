@@ -1,0 +1,54 @@
+name: Official plugins
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'lode-*/**'
+      - 'shared/**'
+      - '.github/scripts/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: Plugin folder to check and release (blank checks all plugins)
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.plan.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test .github/scripts/*.test.mjs
+      - id: plan
+        run: node .github/scripts/plan.mjs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PLUGIN_FOLDER: ${{ inputs.folder }}
+
+  plugin:
+    needs: discover
+    if: needs.discover.outputs.plugins != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.plugins) }}
+    uses: ./.github/workflows/package-plugin.yml
+    permissions:
+      contents: write
+    with:
+      folder: ${{ matrix.folder }}
+      native: ${{ matrix.native }}

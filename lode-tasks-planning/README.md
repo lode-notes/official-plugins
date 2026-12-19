@@ -16,4 +16,4 @@ npm run build
 
 The build produces a `.lode-plugin` and its matching `catalog-entry.json` in `dist/`. To run the browser integration test against a matching Lode checkout, build the package first and run `node --test browser.test.mjs` with `LODE_APP_DIR` pointing to the app checkout. It defaults to the sibling `Lode` checkout. The test uses the app’s installed Vite and Playwright dependencies. Set `LODE_TEST_BROWSER` to a Chromium executable if needed.
 
-Publish with the `lode-tasks-planning-v0.1.0` tag once a compatible app build is available. Add the generated entry to the official catalog after verifying the release asset.
+Follow the [official release process](../README.md#release-a-plugin). Merging a new manifest version to `main` publishes the package and updates the catalog after CI passes.

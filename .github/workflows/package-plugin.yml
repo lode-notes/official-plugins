@@ -1,0 +1,108 @@
+name: Package official plugin
+
+on:
+  workflow_call:
+    inputs:
+      folder:
+        type: string
+        required: true
+      native:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  helper:
+    if: inputs.native
+    strategy:
+      matrix:
+        include:
+          - { runner: windows-2022, platform: windows-x86_64, extension: .exe }
+          - { runner: ubuntu-22.04, platform: linux-x86_64, extension: '' }
+          - { runner: ubuntu-22.04-arm, platform: linux-aarch64, extension: '' }
+          - { runner: macos-15-intel, platform: macos-x86_64, extension: '' }
+          - { runner: macos-15, platform: macos-aarch64, extension: '' }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.folder }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: cargo test --manifest-path native/Cargo.toml --locked
+      - run: cargo build --manifest-path native/Cargo.toml --release --locked
+      - name: Collect platform helper
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          EXTENSION: ${{ matrix.extension }}
+        run: |
+          name=$(cargo metadata --manifest-path native/Cargo.toml --no-deps --locked --format-version 1 | jq -er '.packages[0].name | select(endswith("-helper"))')
+          mkdir helpers
+          cp "native/target/release/$name$EXTENSION" "helpers/${name%-helper}-$PLATFORM$EXTENSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helper-${{ inputs.folder }}-${{ matrix.platform }}
+          path: ${{ inputs.folder }}/helpers/*
+          if-no-files-found: error
+
+  package:
+    needs: helper
+    if: "!cancelled() && (needs.helper.result == 'success' || needs.helper.result == 'skipped')"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.folder }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ inputs.folder }}/package-lock.json
+      - uses: actions/download-artifact@v4
+        if: inputs.native
+        with:
+          pattern: helper-${{ inputs.folder }}-*
+          merge-multiple: true
+          path: ${{ inputs.folder }}/helpers
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        if: '!inputs.native'
+      - run: npm run build -- helpers
+        if: inputs.native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ inputs.folder }}
+          path: |
+            ${{ inputs.folder }}/dist/*.lode-plugin
+            ${{ inputs.folder }}/dist/catalog-entry.json
+          if-no-files-found: error
+
+  publish:
+    if: github.repository == 'lode-notes/official-plugins' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ inputs.folder }}
+          path: dist
+      - run: node .github/scripts/publish.mjs "$PLUGIN_FOLDER"
+        env:
+          PLUGIN_FOLDER: ${{ inputs.folder }}
+          GH_TOKEN: ${{ github.token }}

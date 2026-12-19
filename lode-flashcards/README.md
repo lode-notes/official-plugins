@@ -16,4 +16,4 @@ npm run build
 
 The build creates a `.lode-plugin` and its matching `catalog-entry.json` in `dist/`. To run the browser integration test, build the package and run `node --test browser.test.mjs`. It uses the sibling `Lode` checkout and its Playwright dependency by default. Set `LODE_APP_DIR` to use another checkout or `LODE_TEST_BROWSER` to use a different Chromium executable.
 
-Release with the `lode-flashcards-v0.1.0` tag once a compatible app build is available. Add the generated entry to the official catalog after verifying the release asset.
+Follow the [official release process](../README.md#release-a-plugin). Merging a new manifest version to `main` publishes the package and updates the catalog after CI passes.
