@@ -108,6 +108,18 @@
       "tag": "lode-reading-highlight-sync-v0.1.0",
       "asset": "lode-tools.reading-highlight-sync-0.1.0.lode-plugin",
       "sha256": "b834404590a2662150a4e605f5244627c8f9f60e353dd2f2666e966fd4e8635e"
+    },
+    {
+      "id": "lode-tools.visual-workspace",
+      "name": "Visual Workspace",
+      "author": "Lode",
+      "description": "Explore project and local note graphs, group Markdown notes in a property board, and preview JSON Canvas files and embeds.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-visual-workspace-v0.1.0",
+      "asset": "lode-tools.visual-workspace-0.1.0.lode-plugin",
+      "sha256": "00945c204766ec250ced1cceb443d95a62c9ade82a82db036f8dff0697af732f"
     }
   ],
   "blocked": []
