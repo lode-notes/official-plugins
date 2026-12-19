@@ -1,0 +1,19 @@
+{
+  "id": "lode-tools.offline-charts",
+  "name": "Offline Charts",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Create bar, line, and scatter charts from Markdown tables and project CSV files.",
+  "platforms": [
+    "desktop",
+    "mobile"
+  ],
+  "permissions": [
+    "app:trusted",
+    "editor:read",
+    "editor:write",
+    "vault:read",
+    "attachments:read"
+  ]
+}
