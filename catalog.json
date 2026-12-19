@@ -48,6 +48,18 @@
       "tag": "lode-bases-map-v0.1.0",
       "asset": "lode-tools.bases-map-0.1.0.lode-plugin",
       "sha256": "e495975be781e6c96d6a9c26eae0d1b4a59041b5d394413eaf3f6a0286362fcf"
+    },
+    {
+      "id": "lode-tools.flashcards",
+      "name": "Flashcard Review",
+      "author": "Lode",
+      "description": "Make Markdown flashcards and review them offline with spaced repetition.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-flashcards-v0.1.0",
+      "asset": "lode-tools.flashcards-0.1.0.lode-plugin",
+      "sha256": "5f13eaf01fb1730a912679d1815b784dea135dfb338249a7d8f385181e58ba28"
     }
   ],
   "blocked": []
