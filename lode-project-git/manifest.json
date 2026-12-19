@@ -1,0 +1,20 @@
+{
+  "id": "lode-tools.project-git",
+  "name": "Project Git",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Review Git history and diffs, stage files, commit, and sync the current project using the local Git installation.",
+  "platforms": [
+    "desktop"
+  ],
+  "permissions": [
+    "app:trusted",
+    "vault:read",
+    "attachments:read",
+    "vault:write",
+    "vault:modify",
+    "attachments:write",
+    "folders:write"
+  ]
+}
