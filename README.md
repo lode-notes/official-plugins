@@ -12,6 +12,8 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
 - [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.
+- [Project Publish](lode-project-publish/) exports a searchable website from selected project notes on desktop and mobile.
+- [Pandoc Export](lode-pandoc-export/) converts notes to Word, EPUB, PowerPoint, and more using an installed copy of Pandoc on desktop.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 

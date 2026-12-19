@@ -1,0 +1,21 @@
+{
+  "name": "lode-project-publish",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --experimental-strip-types --test plugin.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "svelte": "5.60.2",
+    "@tauri-apps/api": "~2.12.0",
+    "@tauri-apps/plugin-dialog": "2.8.4",
+    "@tauri-apps/plugin-fs": "2.7.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "vite": "6.4.6"
+  }
+}

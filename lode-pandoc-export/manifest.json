@@ -1,0 +1,16 @@
+{
+  "id": "lode-tools.pandoc-export",
+  "name": "Pandoc Export",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Convert Lode notes to Word, EPUB, PowerPoint, and other document formats with a local Pandoc installation.",
+  "platforms": [
+    "desktop"
+  ],
+  "permissions": [
+    "app:trusted",
+    "vault:read",
+    "attachments:read"
+  ]
+}
