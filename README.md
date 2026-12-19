@@ -28,6 +28,6 @@ Looking for third-party plugins? See the [community catalog](https://github.com/
 
 Native plugins use a single Rust binary named `<prefix>-helper` in `native/`, with a checked-in `Cargo.lock`. The workflow tests and builds it on the five supported desktop targets and passes their files to `npm run build -- helpers`. See [Pandoc Export](lode-pandoc-export/) or [Project Git](lode-project-git/) for an example.
 
-Rerun a failed workflow to retry the same commit. You can also run **Official plugins** from the Actions tab on `main` and supply a folder to check just that plugin. If a release already exists, the workflow uses its uploaded assets when it needs to recover a missing catalog entry.
+Rerun a failed workflow to retry the same commit. If GitHub rejects a tag for an older commit after workflow changes, run **Official plugins** from the Actions tab on the latest `main`. Supply a folder to check just that plugin. If a release already exists, the workflow uses its uploaded assets when it needs to recover a missing catalog entry.
 
 Use a new version for changes to a published package. The index pins the release tag, asset filename, and SHA-256. To withdraw a faulty release, add the published checksum to the `blocked` array in `catalog.json`.
