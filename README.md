@@ -10,6 +10,8 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
 - [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, Kanban, and live Markdown task queries on desktop and mobile.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
+- [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
+- [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 

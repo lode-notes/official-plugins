@@ -1,0 +1,19 @@
+{
+  "name": "lode-reading-highlight-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --experimental-strip-types --test plugin.test.mjs",
+    "build": "node build.mjs",
+    "test:browser": "node --test browser.test.mjs"
+  },
+  "dependencies": {
+    "svelte": "5.60.2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "vite": "6.4.6"
+  }
+}
