@@ -1,7 +1,21 @@
 {
   "name": "lode-ai-plugin",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "build": "node build.mjs", "test": "node --test" }
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --experimental-strip-types --test plugin.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "svelte": "5.60.2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "vite": "6.4.6"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
 }

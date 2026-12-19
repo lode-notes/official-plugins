@@ -2,11 +2,11 @@
   "id": "lode-tools.ai",
   "name": "Lode AI",
   "author": "Lode",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "apiVersion": 15,
   "description": "Ask about an individual note, a Markdown selection, selected notes, or local project search results. Use a local model or bring your own API key.",
   "platforms": ["desktop"],
-  "permissions": ["ai:ask"],
+  "permissions": ["ai:ask", "app:trusted"],
   "commands": [
     { "id": "ask", "title": "Ask AI…", "noteMenu": true },
     { "id": "ask-selection", "title": "Ask AI about this selection" },

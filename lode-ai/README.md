@@ -1,20 +1,20 @@
 # Lode AI
 
-Ask a local or cloud AI provider about your notes in Lode Desktop. Requires Plugin API 15.
+Ask a local or cloud AI provider about your notes in Lode Desktop. Requires Plugin API 15 and a Lode Desktop build that supports the package’s chat and model settings.
 
 **Platforms:** Windows, Linux, and macOS. Not available on Android or iPhone.
 
 ## Use it
 
-Install Lode AI from **Settings → Official plugins → Browse official** and turn it on for your project. If you already have the official plugin, update it and review its grants under **Installed → Project access**.
+Install or update Lode AI from **Settings → Official plugins → Browse official**. Under **Installed → Project access**, enable it for your project and approve AI and trusted app access.
 
 Right-click a Markdown note in Files and choose **Ask AI…**, or run **Ask AI…** from the command palette to use the selection or current note. The dialog also offers **Selected notes** and **Project search excerpts**. Review what will be sent before you ask your question. You can copy the response, insert it into an unchanged editor, or save it as a new note.
 
-Project search uses local keyword search and shares up to five excerpts only after you send. Linked notes and attachments are not added automatically. The plugin itself can't read notes, keys, or the response. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
+Project search uses local keyword search and shares up to five excerpts only after you send. Linked notes and attachments are not added automatically. The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
 
 ### Connect a model
 
-In Lode Desktop builds with model settings, open **Settings → Official plugins → Lode AI → Settings**. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.
+Open **Settings → Official plugins → Installed → Lode AI → Settings**. You can configure a model before opening a project. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.
 
 - **OpenAI, Claude, or Gemini** each start with an editable model ID. Use a chat model your API account can access.
 - **Hugging Face** accepts a model page URL such as `https://huggingface.co/OWNER/REPO` or an exact model ID. Use a token with Inference Providers access and choose a model that offers hosted chat inference.
@@ -27,11 +27,14 @@ Windows stores saved keys in Credential Manager. Keys last for the app session o
 
 ## Package and publish
 
-Run these commands from this directory with Node 22.13 or newer. There are no npm dependencies.
+Run these commands from this directory with Node 22.13 or newer.
 
 ```sh
+npm ci
 npm test
 npm run build
 ```
 
-For local testing, sideload `dist/*.lode-plugin` through **Community plugins → Install from file**. Follow the [official release process](../README.md#release-a-plugin) to publish it, using a tag such as `lode-ai-v0.1.0`.
+For local browser testing, set `LODE_TEST_AI_PACKAGE` to the built `dist/*.lode-plugin` file and run `node scripts/check-plugin-ui-browser.mjs` in the Lode checkout. The fixture loads the package through the official plugin path.
+
+Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.2.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.
