@@ -60,6 +60,18 @@
       "tag": "lode-flashcards-v0.1.0",
       "asset": "lode-tools.flashcards-0.1.0.lode-plugin",
       "sha256": "5f13eaf01fb1730a912679d1815b784dea135dfb338249a7d8f385181e58ba28"
+    },
+    {
+      "id": "lode-tools.import-inbox",
+      "name": "Import Inbox",
+      "author": "Lode",
+      "description": "Watch a project folder and review file conversions before saving Markdown notes.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-import-inbox-v0.1.0",
+      "asset": "lode-tools.import-inbox-0.1.0.lode-plugin",
+      "sha256": "2b08cb0e63b3e176df150101549ade41cf8f7c9eecf20b4fc7dd2b0303ffcb50"
     }
   ],
   "blocked": []
