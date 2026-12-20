@@ -18,9 +18,11 @@ export function activate(api: TrustedPluginDesktop) {
   const files = api.projectFiles;
 
   let notePaths: readonly string[] = [];
-  api.onDispose(notes.watchIndex(({ notes: indexed }) => {
-    notePaths = indexed.map(({ path }) => path).filter(isDrawingNote);
-  }));
+  try {
+    api.onDispose(notes.watchIndex(({ notes: indexed }) => {
+      notePaths = indexed.map(({ path }) => path).filter(isDrawingNote);
+    }));
+  } catch { /* Plain drawings can still open with attachment access alone. */ }
   const drawingPaths = () => [...notePaths, ...attachments().filter(isDrawing)];
 
   async function image(path: string, signal: AbortSignal, thumbnail: boolean) {
@@ -168,7 +170,10 @@ export function activate(api: TrustedPluginDesktop) {
         const wiki = kind === 'wiki-embed';
         const target = drawingTarget(fallback.dataset.target ?? '', wiki);
         if (!target) continue;
-        paths ??= drawingPaths();
+        if (!paths) {
+          try { paths = drawingPaths(); }
+          catch { return; } // Leave the normal Markdown link visible without attachment access.
+        }
         const drawing = resolveDrawing(paths, path, target, wiki);
         if (!drawing) continue;
 
