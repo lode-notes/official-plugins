@@ -18,7 +18,9 @@ for (const target of targets) {
   const filename = 'lode-project-git-' + target;
   const bytes = await readFile(join(directory, filename));
   if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw new Error('Invalid helper size for ' + filename);
-  helpers[filename] = brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }).toString('base64');
+  helpers[filename] = brotliCompressSync(bytes, {
+    params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY },
+  }).toString('base64');
 }
 const licenses = await readFile(new URL('./LICENSE', import.meta.url), 'utf8');
 
