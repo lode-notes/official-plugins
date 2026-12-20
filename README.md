@@ -17,6 +17,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Offline Charts](lode-offline-charts/) creates bar, line, and scatter charts from Markdown tables and project CSVs on desktop and mobile.
 - [IronCalc Spreadsheets](lode-ironcalc-spreadsheets/) edits Excel workbooks, CSV, and TSV files offline on desktop.
 - [Visual Workspace](lode-visual-workspace/) opens project and local graphs, a note property board, and JSON Canvas previews on desktop and mobile.
+- [Excalidraw](lode-excalidraw/) opens and embeds Excalidraw and Obsidian drawings offline on desktop.
 - [Project Git](lode-project-git/) reviews diffs and history, stages changes, commits, and syncs desktop projects through the installed Git.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).

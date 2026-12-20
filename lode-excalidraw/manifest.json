@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.excalidraw",
+  "name": "Excalidraw",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Open and embed Excalidraw drawings and Obsidian Excalidraw notes offline.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "vault:read", "attachments:read"]
+}

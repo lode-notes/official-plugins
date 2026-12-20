@@ -1,0 +1,56 @@
+import LZString from 'lz-string';
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
+
+export type Drawing = { elements: readonly ExcalidrawElement[]; appState: Partial<AppState>; files: BinaryFiles };
+export const maxDrawingBytes = 12 * 1024 * 1024;
+export const isDrawing = (path: string) => /\.excalidraw(?:\.md)?$/i.test(path);
+export const isDrawingNote = (path: string) => /\.excalidraw\.md$/i.test(path);
+
+// Based on Nephrite's Excalidraw adapter (AGPL-3.0), which uses LZ-String for Obsidian scenes.
+const drawingBlock = /^#{1,2} Drawing[\t ]*\r?\n(?:\r?\n|%%[\t ]*\r?\n)*```(compressed-json|json)[\t ]*\r?\n([\s\S]*?)^```[\t ]*\r?$/m;
+const embeddedFiles = /^#{1,2} Embedded Files[\t ]*\r?\n([\s\S]*?)(?=^#{1,2} |^%%|$(?![\s\S]))/m;
+const embeddedImage = /^data:image\/(?:png|jpeg|gif|webp|avif|bmp|svg\+xml);base64,/i;
+
+export function drawingImageLinks(source: string) {
+  const section = source.match(embeddedFiles)?.[1] ?? '';
+  return [...section.matchAll(/^([\w-]+):[\t ]*\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/gm)]
+    .map(([, id, path]) => ({ id, path: path.trim() }));
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function readDrawing(path: string, source: string): Drawing {
+  if (isDrawingNote(path)) {
+    const block = source.match(drawingBlock);
+    if (!block) throw new Error('This drawing note is missing its Drawing block.');
+    if (block[1] === 'compressed-json') {
+      const compressed = block[2].replace(/\s/g, '');
+      if (!/^[A-Za-z0-9+/]+={0,3}$/.test(compressed)) throw new Error('This drawing has invalid compressed data.');
+      source = LZString.decompressFromBase64(compressed) ?? '';
+      if (!source) throw new Error('Could not decompress this drawing.');
+    } else source = block[2];
+  }
+  if (source.length > maxDrawingBytes) throw new Error('This drawing is too large to preview.');
+
+  const scene: unknown = JSON.parse(source.replace(/^\uFEFF/, ''));
+  if (!object(scene) || !Array.isArray(scene.elements) || (scene.type !== undefined && scene.type !== 'excalidraw')) {
+    throw new Error('This file does not contain an Excalidraw scene.');
+  }
+  if (scene.elements.some((item) => !object(item) || typeof item.type !== 'string' || typeof item.id !== 'string')) {
+    throw new Error('This drawing contains an invalid element.');
+  }
+
+  const files: BinaryFiles = Object.create(null);
+  if (object(scene.files)) {
+    for (const [id, file] of Object.entries(scene.files)) {
+      if (object(file) && typeof file.dataURL === 'string' && embeddedImage.test(file.dataURL)) {
+        files[id] = file as BinaryFiles[string];
+      }
+    }
+  }
+  const appState = object(scene.appState) ? scene.appState : {};
+  return { elements: scene.elements, appState, files };
+}
