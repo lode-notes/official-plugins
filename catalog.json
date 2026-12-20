@@ -156,6 +156,18 @@
       "tag": "lode-project-git-v0.1.0",
       "asset": "lode-tools.project-git-0.1.0.lode-plugin",
       "sha256": "46852a74969f70ebde1db0fa9726ca1729c617a28f61faf02ceb1c872358f09e"
+    },
+    {
+      "id": "lode-tools.ironcalc-spreadsheets",
+      "name": "IronCalc Spreadsheets",
+      "author": "Lode",
+      "description": "Edit Excel workbooks with live formulas, and edit CSV and TSV files offline.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-ironcalc-spreadsheets-v0.1.0",
+      "asset": "lode-tools.ironcalc-spreadsheets-0.1.0.lode-plugin",
+      "sha256": "e8064f5e4e06a2f28cf48b5ed2cec31547b19a5fc972f39c7e4f9a3dad326a68"
     }
   ],
   "blocked": []
