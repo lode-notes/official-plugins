@@ -168,6 +168,18 @@
       "tag": "lode-ironcalc-spreadsheets-v0.1.0",
       "asset": "lode-tools.ironcalc-spreadsheets-0.1.0.lode-plugin",
       "sha256": "e8064f5e4e06a2f28cf48b5ed2cec31547b19a5fc972f39c7e4f9a3dad326a68"
+    },
+    {
+      "id": "lode-tools.excalidraw",
+      "name": "Excalidraw",
+      "author": "Lode",
+      "description": "Open and embed Excalidraw drawings and Obsidian Excalidraw notes offline.",
+      "apiVersion": 15,
+      "version": "0.1.0",
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-excalidraw-v0.1.0",
+      "asset": "lode-tools.excalidraw-0.1.0.lode-plugin",
+      "sha256": "81292ff9977aacb550fde57a5affcf7b226f8462f9ad9a59cca5f7e2ea94ffbd"
     }
   ],
   "blocked": []
