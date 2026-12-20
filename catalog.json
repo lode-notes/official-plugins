@@ -138,12 +138,12 @@
       "name": "Pandoc Export",
       "author": "Lode",
       "description": "Convert Lode notes to Word, EPUB, PowerPoint, and other document formats with a local Pandoc installation.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-pandoc-export-v0.1.0",
-      "asset": "lode-tools.pandoc-export-0.1.0.lode-plugin",
-      "sha256": "275e3ebc1d17dab7a22069d6d3b5c764ad8150b75fc2571cb508660e200579a9"
+      "tag": "lode-pandoc-export-v0.1.1",
+      "asset": "lode-tools.pandoc-export-0.1.1.lode-plugin",
+      "sha256": "daf1ae403ded4d9dd704dcbdacc2419ee37f4051de3cfb16ad85d7b5d9b5b6c7"
     },
     {
       "id": "lode-tools.project-git",
