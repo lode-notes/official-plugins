@@ -1,8 +1,10 @@
 # Visual Workspace
 
-Explore project and local note graphs, group notes by a YAML property, and open or embed JSON Canvas files. The views work offline on desktop and mobile.
+Explore project and local note graphs, group notes by a YAML property, and create, edit, or embed JSON Canvas files. The views work offline on desktop and mobile.
 
 Install from **Settings → Official plugins → Browse official** and enable Visual Workspace for your project. Use **Open project graph**, **Open local graph map**, or **Open note property board** in the command palette. Open a `.canvas` file from the file tree or embed it with `![[Planning.canvas]]`. Existing Canvas embeds, graph preferences, and color groups carry over.
+
+Use **New Canvas** in the command palette to make a board, then **Edit canvas** in its tab. Add text cards, file cards, web links, and groups from the toolbar. Drag cards by their headers, resize selected cards, and connect cards using the handles on their sides. Select a card or connection to edit its properties. Changes save automatically. The plugin needs project attachment write permission for creation and editing. If the file changes on disk before a save, you can save your draft as a new canvas.
 
 Lode supplies the shared link index, project search, and Canvas parsing. The graph uses the existing Plugin API v15 node color and layout extensions from enabled plugins.
 

@@ -1,0 +1,22 @@
+{
+  "name": "lode-spell-check-plugin",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dictionary-en": "4.0.0",
+    "dictionary-en-gb": "3.0.0",
+    "dictionary-es": "4.0.0",
+    "dictionary-fr": "3.0.0",
+    "hunspell-wasm": "0.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

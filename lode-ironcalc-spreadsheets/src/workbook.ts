@@ -9,6 +9,7 @@ let engine: Promise<unknown> | undefined;
 export interface Workbook {
   sheets: { name: string; index: number }[];
   value(sheet: number, cell: Cell, display?: boolean): string;
+  rowWidth(sheet: number, row: number): number;
   appearance?(sheet: number, cell: Cell): { color?: string; fill?: string; bold: boolean; italic: boolean };
   editable(sheet: number, cell: Cell): boolean;
   edit(sheet: number, cell: Cell, text: string): void;
@@ -23,6 +24,7 @@ export async function openWorkbook(path: string, bytes: Uint8Array): Promise<Wor
     return {
       sheets: [{ name: 'Sheet 1', index: 0 }],
       value: (_, { row, column }) => file.get(row, column),
+      rowWidth: (_, row) => file.rowWidth(row),
       editable: () => true,
       edit: (_, { row, column }, text) => file.set(row, column, text),
       serialize: file.serialize,
@@ -47,6 +49,9 @@ export async function openWorkbook(path: string, bytes: Uint8Array): Promise<Wor
     sheets,
     value(sheet, { row, column }, display) {
       return display ? model.getFormattedCellValue(sheet, row, column) : model.getCellContent(sheet, row, column);
+    },
+    rowWidth(sheet, row) {
+      return model.getColumnsWithData(sheet, row).reduce((last, column) => Math.max(last, column), 0);
     },
     appearance(sheet, { row, column }) {
       const { style } = model.getCellStyle(sheet, row, column);

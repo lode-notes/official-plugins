@@ -5,15 +5,18 @@
   import { inboxFormats } from './model';
   import type { InboxItem, InboxSession } from './session.svelte';
 
+  const pageSize = 60;
   let { session, platform, onopen }: { session: InboxSession; platform: 'desktop' | 'mobile'; onopen: (path: string) => void } = $props();
   let selectedPath = $state('');
-  let choice = $state('');
+  let choice = $state<{ path: string; ruleId: string }>();
   let error = $state('');
   let status = $state('');
-  let limit = $state(60);
+  let filter = $state<'all' | 'review' | 'failed'>('all');
+  let limit = $state(pageSize);
   let configuring = $state(false);
-  const item = $derived(session.items.find(({ file }) => file.path === selectedPath) ?? session.items[0]);
-  const rule = $derived(session.settings.rules.find(({ id }) => id === choice)
+  const queue = $derived(filter === 'all' ? session.items : session.items.filter(({ state }) => state === filter));
+  const item = $derived(queue.find(({ file }) => file.path === selectedPath) ?? queue[0]);
+  const rule = $derived(session.settings.rules.find(({ id }) => choice && choice.path === item?.file.path && id === choice.ruleId)
     ?? session.settings.rules.find(({ id }) => id === item?.rule?.id));
   const locked = $derived(session.busy || Boolean(session.activePath) || session.batch || configuring);
   const labels: Record<InboxItem['state'], string> = {
@@ -24,7 +27,7 @@
   const basename = (path: string) => path.split('/').pop() ?? path;
   function select(path: string) {
     selectedPath = path;
-    choice = '';
+    choice = undefined;
     error = '';
   }
 
@@ -84,18 +87,35 @@
         {:else}<span>Preparing…</span>{/if}
       </div>
     {/if}
-    {#if item}
-      <div class="inbox-content">
-        <nav aria-label="Import queue">
-          <ul>
-            {#each session.items.slice(0, limit) as entry (entry.file.path)}
-              <li><button type="button" class="queue-item" aria-pressed={entry.file.path === item.file.path} onclick={() => select(entry.file.path)}>
-                <span>{basename(entry.file.path)}</span><small>{labels[entry.state]}</small>
-              </button></li>
-            {/each}
-          </ul>
-          {#if session.items.length > limit}<button type="button" class="secondary" onclick={() => limit += 60}>Show more files</button>{/if}
-        </nav>
+    <div class="inbox-content">
+      <nav aria-label="Import queue">
+        <label class="queue-filter">Queue filter
+          <select bind:value={filter} onchange={() => { limit = pageSize; select(''); }}>
+            <option value="all">All files</option>
+            <option value="review">{labels.review}</option>
+            <option value="failed">{labels.failed}</option>
+          </select>
+        </label>
+        {#if queue.length}
+          <div class="queue-files">
+            <ul>
+              {#each queue.slice(0, limit) as entry (entry.file.path)}
+                <li><button type="button" class="queue-item" aria-pressed={entry.file.path === item?.file.path} onclick={() => select(entry.file.path)}>
+                  <span>{basename(entry.file.path)}</span><small>{labels[entry.state]}</small>
+                </button></li>
+              {/each}
+            </ul>
+            {#if queue.length > limit}<button type="button" class="secondary" onclick={() => limit += pageSize}>Show more files</button>{/if}
+          </div>
+        {:else if filter === 'review'}
+          <p class="muted">No files need review.</p>
+        {:else if filter === 'failed'}
+          <p class="muted">No failed files.</p>
+        {:else}
+          <p class="muted">{session.scanning ? 'Looking for files…' : 'No supported files in the watched folder.'}</p>
+        {/if}
+      </nav>
+      {#if item}
         <section class="details" aria-label="Selected import">
           <div>
             <h3>{basename(item.file.path)}</h3>
@@ -115,7 +135,9 @@
           {:else if item.state !== 'preparing'}
             {#if item.error}<p class="modal-error" role="alert">{item.error}</p>{/if}
             <div class="inbox-tools">
-              <label>Conversion rule <select value={rule?.id ?? ''} disabled={locked} onchange={(event) => choice = event.currentTarget.value}>
+              <label>Conversion rule <select value={rule?.id ?? ''} disabled={locked} onchange={(event) => {
+                if (item) choice = { path: item.file.path, ruleId: event.currentTarget.value };
+              }}>
                 <option value="" disabled>Choose a rule</option>
                 {#each session.settings.rules as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
               </select></label>
@@ -126,10 +148,8 @@
             </div>
           {/if}
         </section>
-      </div>
-    {:else}
-      <p class="muted">{session.scanning ? 'Looking for files…' : 'No supported files in the watched folder.'}</p>
-    {/if}
+      {/if}
+    </div>
   {:else}
     <p class="muted">Watch a project folder for PDFs, web pages, text, tables, and images.</p>
   {/if}
@@ -147,7 +167,9 @@
   .file-picker input { max-width: 165px; }
   .progress { display: grid; gap: 3px; }
   .inbox-content { display: grid; grid-template-columns: minmax(145px, 28%) minmax(0, 1fr); gap: 10px; align-items: start; }
-  nav { display: grid; gap: 5px; max-height: 53vh; overflow: auto; }
+  nav, .queue-filter, .queue-files { display: grid; gap: 5px; }
+  .queue-filter select { min-width: 0; }
+  .queue-files { max-height: 53vh; overflow: auto; }
   nav ul { display: grid; gap: 3px; list-style: none; margin: 0; padding: 0; }
   .queue-item { display: grid; justify-items: start; width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 5px; text-align: left; overflow-wrap: anywhere; background: transparent; color: var(--text); }
   .queue-item[aria-pressed="true"] { border-color: var(--accent); }
@@ -157,6 +179,6 @@
   .details > button { justify-self: start; }
   @media (max-width: 650px) {
     .inbox-content { grid-template-columns: minmax(0, 1fr); }
-    nav { max-height: 24vh; }
+    .queue-files { max-height: 24vh; }
   }
 </style>

@@ -11,28 +11,55 @@ const root = fileURLToPath(checkout);
 const pluginRoot = fileURLToPath(new URL('./', import.meta.url));
 const sourceUrl = '/@fs/' + fileURLToPath(new URL('./src/', import.meta.url)).replaceAll('\\', '/');
 
-test('vault publishing exports an offline searchable site with private notes excluded', { timeout: 45_000 }, async () => {
+test('Project Publish exports offline search and refreshes a live preview with private notes excluded', { timeout: 45_000 }, async () => {
   const server = await createServer({
     root, appType: 'custom',
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { host: '127.0.0.1', port: 0, watch: null, ws: false, fs: { allow: [root, pluginRoot] } },
   });
   const temporary = await mkdtemp(join(tmpdir(), 'lode-publish-'));
+  let liveFiles = new Map();
   let browser;
   try {
     server.middlewares.use('/__publish-test', (_req, res) => {
       res.setHeader('Content-Type', 'text/html');
       res.end('<!doctype html><title>Vault Publish fixture</title>');
     });
+    server.middlewares.use('/__publish-live', (req, res) => {
+      const path = req.url.split('?')[0].slice(1) || 'index.html';
+      const bytes = liveFiles.get(path);
+      if (!bytes) {
+        if (liveFiles.size && path.startsWith('notes/')) res.writeHead(302, { Location: '/__publish-live/' });
+        else res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', path.endsWith('.html') ? 'text/html' : path.endsWith('.js') ? 'text/javascript'
+        : path.endsWith('.css') ? 'text/css' : path.endsWith('.png') ? 'image/png' : 'text/plain');
+      res.end(bytes);
+    });
     await server.listen();
     browser = await chromium.launch(process.env.LODE_TEST_BROWSER
       ? { executablePath: process.env.LODE_TEST_BROWSER }
       : { channel: 'msedge' });
     const page = await browser.newPage();
+    await page.exposeFunction('replacePublishPreview', (values) => {
+      const bytes = Buffer.from(values);
+      const end = bytes.indexOf(10);
+      let offset = end + 1;
+      liveFiles = new Map(JSON.parse(bytes.subarray(0, end)).map(([path, size]) => {
+        const file = bytes.subarray(offset, offset + size);
+        offset += size;
+        return [path, file];
+      }));
+    });
+    await page.exposeFunction('stopPublishPreview', () => { liveFiles.clear(); });
     await page.goto(new URL('/__publish-test', server.resolvedUrls.local[0]).href);
     const site = await page.evaluate(async (sourceUrl) => {
       const { buildSite } = await import(sourceUrl + 'site.ts');
       const { saveSite } = await import(sourceUrl + 'export.ts');
+      const { browserPreview } = await import(sourceUrl + 'preview.ts');
       const { LinkResolver } = await import('/src/lib/paths.ts');
       const notes = new Map([
         ['Home.md', '# Home\n\n[[Travel#Places#Coast|To the coast]] and [Block](Guide/Routes.md#^stop){green}.\n\n![[Travel#Coast]]\n\n![[Private]]\n\n![[Unselected]]\n\n![[cover.png|80x40]]\n\n[Unsafe](javascript:alert(1))\n\n[Styled]{red,bg:yellow,size:18,u,sc}'],
@@ -93,6 +120,23 @@ test('vault publishing exports an offline searchable site with private notes exc
       fail = false;
       const index = await saveSite(site, api, source.signal);
       const withoutImages = await buildSite({ ...source, includeImages: false, paths: ['Home.md'] });
+      const controller = new AbortController();
+      const drafts = new Map(notes);
+      let listener;
+      function sendIndex() {
+        listener?.({ notes: [...notes.keys()].map((path) => ({ path })),
+          documents: [...drafts].map(([path, source]) => ({ path, source })) });
+      }
+      const live = browserPreview({ ...api, signal: controller.signal,
+        notes: { watchIndex(callback) { listener = callback; sendIndex(); return () => { listener = undefined; }; } },
+        projectFiles: { ...api.projectFiles, read: async ({ path }) => notes.has(path) ? new TextEncoder().encode(notes.get(path)) : image },
+        projectPublish: { ...host, livePreview: {
+          replace: (snapshot) => window.replacePublishPreview([...new Uint8Array(snapshot)]),
+          open: async () => {}, notify: () => {}, stop: window.stopPublishPreview,
+        } },
+      });
+      window.livePublish = { start: () => live.start(source), stop: () => controller.abort(),
+        edit: (path, markdown) => { drafts.set(path, markdown); sendIndex(); } };
       return { index, notes: site.notes, excluded: site.excluded, images: [...site.images.keys()],
         withoutImages: withoutImages.images.size, files: [...output].map(([path, bytes]) => [path.slice('/exports/lode-site-2/'.length), bytes]) };
     }, sourceUrl);
@@ -112,28 +156,46 @@ test('vault publishing exports an offline searchable site with private notes exc
 
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(pathToFileURL(join(temporary, 'index.html')).href);
-    const search = page.getByRole('searchbox', { name: 'Search notes' });
+    const exported = await browser.newPage();
+    exported.on('pageerror', (error) => errors.push(error.message));
+    await exported.goto(pathToFileURL(join(temporary, 'index.html')).href);
+    const search = exported.getByRole('searchbox', { name: 'Search notes' });
     await search.fill('travel dunes', { timeout: 6_000 });
-    const results = page.locator('#search-results');
+    const results = exported.locator('#search-results');
     await results.getByRole('link', { name: 'Routes', exact: true }).click();
-    await page.getByRole('heading', { name: 'Linked from' }).waitFor();
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
-    assert.equal(await page.getByText('A trail through the dunes.', { exact: true }).count(), 1);
-    await page.locator('img[width="80"]').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => document.querySelector('img')?.naturalWidth > 0);
-    await page.getByRole('link', { name: 'To the coast' }).click();
-    assert.match(page.url(), /#section-coast$/);
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
-    const styled = page.getByText('Styled', { exact: true });
+    await exported.getByRole('heading', { name: 'Linked from' }).waitFor();
+    await exported.getByRole('link', { name: 'Home', exact: true }).click();
+    assert.equal(await exported.getByText('A trail through the dunes.', { exact: true }).count(), 1);
+    await exported.locator('img[width="80"]').scrollIntoViewIfNeeded();
+    await exported.waitForFunction(() => document.querySelector('img')?.naturalWidth > 0);
+    await exported.getByRole('link', { name: 'To the coast' }).click();
+    assert.match(exported.url(), /#section-coast$/);
+    await exported.getByRole('link', { name: 'Home', exact: true }).click();
+    const styled = exported.getByText('Styled', { exact: true });
     assert.deepEqual(await styled.evaluate((element) => {
       const style = getComputedStyle(element);
       return [style.color, style.fontSize, style.fontVariantCaps, getComputedStyle(element.closest('[class^="lode-text-style-"]')).backgroundColor];
     }), ['rgb(255, 0, 0)', '18px', 'small-caps', 'rgb(255, 255, 0)']);
-    const block = page.getByRole('link', { name: 'Block', exact: true });
+    const block = exported.getByRole('link', { name: 'Block', exact: true });
     assert.equal(await block.locator('span').evaluate((element) => getComputedStyle(element).color), 'rgb(0, 128, 0)');
     await block.click();
-    assert.match(decodeURIComponent(page.url()), /#section-\^stop$/);
+    assert.match(decodeURIComponent(exported.url()), /#section-\^stop$/);
+
+    await page.evaluate(() => window.livePublish.start());
+    const preview = await browser.newPage();
+    preview.on('pageerror', (error) => errors.push(error.message));
+    await preview.goto(new URL('/__publish-live/', server.resolvedUrls.local[0]).href);
+    await preview.getByRole('link', { name: 'Home', exact: true }).click();
+    await preview.getByRole('link', { name: 'To the coast' }).click();
+    const route = preview.url();
+    await page.evaluate(() => window.livePublish.edit('Guide/Routes.md', '# Routes\n\n## Coast\n\nThe path changed in the editor.'));
+    await preview.getByText('The path changed in the editor.', { exact: true }).waitFor({ timeout: 8_000 });
+    assert.equal(preview.url(), route);
+    await page.evaluate(() => window.livePublish.edit('Guide/Routes.md', '---\npublish: false\n---\nNewly private marker'));
+    await preview.getByRole('heading', { name: 'All notes' }).waitFor({ timeout: 8_000 });
+    assert.equal([...liveFiles.values()].some((file) => /Newly private marker|A trail through the dunes\./.test(file.toString())), false);
+    await page.evaluate(() => window.livePublish.stop());
+    await preview.getByRole('heading', { name: 'Live preview stopped' }).waitFor({ timeout: 8_000 });
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

@@ -10,8 +10,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod conflict;
 mod sync;
-use sync::SyncTarget;
+use sync::{Direction, SyncOutcome, SyncTarget};
 
 type Result<T> = std::result::Result<T, String>;
 const OUTPUT_LIMIT: u64 = 4 * 1024 * 1024;
@@ -39,6 +40,19 @@ pub enum Action {
     Diff {
         source: DiffSource,
         path: String,
+        #[serde(default)]
+        include_revision: bool,
+    },
+    Conflict {
+        path: String,
+    },
+    ResolveConflict {
+        path: String,
+        key: String,
+        resolution: conflict::Resolution,
+    },
+    CommitMerge {
+        index_key: String,
     },
     Stage {
         path: String,
@@ -51,8 +65,13 @@ pub enum Action {
         index_key: String,
     },
     SyncTarget,
+    ScheduleTarget,
     Sync {
         target: SyncTarget,
+    },
+    ScheduledSync {
+        target: SyncTarget,
+        direction: Direction,
     },
 }
 
@@ -75,6 +94,7 @@ struct Status {
     ahead: u32,
     behind: u32,
     in_progress: bool,
+    merging: bool,
     index_key: String,
     changes: Vec<Change>,
 }
@@ -108,6 +128,8 @@ struct CommitFile {
 struct Diff {
     text: String,
     truncated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    revision: Option<String>,
 }
 
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
@@ -135,6 +157,10 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
     let repo = match Repo::open(root)? {
         Some(repo) => repo,
         None if matches!(action, Action::Status) => return Ok(serde_json::Value::Null),
+        None if matches!(action, Action::ScheduledSync { .. }) => {
+            return serde_json::to_value(SyncOutcome::Paused("This project no longer has a Git repository."))
+                .map_err(|error| error.to_string());
+        }
         None if matches!(action, Action::Init) => {
             Repo::new(root)?.read(&["init", "--template="])?;
             return Ok(serde_json::Value::Null);
@@ -148,14 +174,36 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
             serde_json::to_value(repo.history(skip, anchor.as_deref(), path.as_deref())?)
         }
         Action::CommitFiles { id } => serde_json::to_value(repo.commit_files(&id)?),
-        Action::Diff { source, path } => serde_json::to_value(repo.diff(source, &path)?),
+        Action::Diff {
+            source,
+            path,
+            include_revision,
+        } => {
+            let revision = if include_revision {
+                let DiffSource::Commit { id } = &source else {
+                    return Err("Select a commit to read a note revision.".into());
+                };
+                Some(repo.note_revision(id, &path)?)
+            } else {
+                None
+            };
+            let mut diff = repo.diff(source, &path)?;
+            diff.revision = revision;
+            serde_json::to_value(diff)
+        }
+        Action::Conflict { path } => serde_json::to_value(repo.conflict(&path)?),
+        Action::ResolveConflict { path, key, resolution } => {
+            serde_json::to_value(repo.resolve_conflict(&path, &key, resolution)?)
+        }
+        Action::CommitMerge { index_key } => serde_json::to_value(repo.commit_merge(&index_key)?),
         Action::Stage { path } => serde_json::to_value(repo.stage(&path, true)?),
         Action::Unstage { path } => serde_json::to_value(repo.stage(&path, false)?),
         Action::Commit { message, index_key } => {
             serde_json::to_value(repo.commit(&message, &index_key)?)
         }
-        Action::SyncTarget => serde_json::to_value(repo.sync_target()?),
+        Action::SyncTarget | Action::ScheduleTarget => serde_json::to_value(repo.sync_target()?),
         Action::Sync { target } => serde_json::to_value(repo.sync(&target)?),
+        Action::ScheduledSync { target, direction } => serde_json::to_value(repo.transfer(&target, direction)?),
     };
     value.map_err(|error| error.to_string())
 }
@@ -368,9 +416,18 @@ impl<'a> Repo<'a> {
                 });
             }
         }
+        let merge_head = self.root.join(".git/MERGE_HEAD");
+        if merge_head.is_file() {
+            let mut file = File::open(merge_head).map_err(|error| error.to_string())?;
+            let (heads, truncated) = read_output(&mut file, 64 * 1024)?;
+            if truncated {
+                return Err("Git returned too many merge heads for the panel.".into());
+            }
+            status.merging = true;
+            index.update(heads);
+        }
         status.index_key = format!("{:x}", index.finalize());
-        status.in_progress = [
-            "MERGE_HEAD",
+        status.in_progress = status.merging || [
             "CHERRY_PICK_HEAD",
             "REVERT_HEAD",
             "rebase-merge",
@@ -519,6 +576,32 @@ impl<'a> Repo<'a> {
         Ok(files)
     }
 
+    fn note_revision(&self, id: &str, path: &str) -> Result<String> {
+        check_oid(id)?;
+        check_path(path)?;
+        if !path.to_ascii_lowercase().ends_with(".md") {
+            return Err("Select a Markdown note to restore.".into());
+        }
+        let entry =
+            utf8(self.read(&["ls-tree", "-z", &format!("{id}^{{commit}}"), "--", path])?)?;
+        let missing = "This commit does not contain a regular Markdown note at that path.";
+        let (object, name) = entry
+            .trim_end_matches('\0')
+            .split_once('\t')
+            .ok_or(missing)?;
+        let blob = object
+            .strip_prefix("100644 blob ")
+            .or_else(|| object.strip_prefix("100755 blob "))
+            .filter(|_| name == path)
+            .ok_or(missing)?;
+        check_oid(blob)?;
+        let bytes = self.read(&["cat-file", "blob", blob])?;
+        String::from_utf8(bytes)
+            .ok()
+            .filter(|text| !text.contains('\0'))
+            .ok_or_else(|| "This revision does not contain UTF-8 Markdown text.".into())
+    }
+
     fn diff(&self, source: DiffSource, path: &str) -> Result<Diff> {
         check_path(path)?;
         let revision;
@@ -561,6 +644,7 @@ impl<'a> Repo<'a> {
         Ok(Diff {
             text: String::from_utf8_lossy(&bytes).into_owned(),
             truncated,
+            revision: None,
         })
     }
 }
@@ -571,7 +655,7 @@ fn check_writable(status: &Status) -> Result<()> {
     }
     if status.in_progress || status.changes.iter().any(|file| file.conflict) {
         return Err(
-            "Finish the Git operation or resolve conflicts outside Lode, then refresh.".into(),
+            "Finish the current Git operation before staging, committing, or syncing other changes.".into(),
         );
     }
     Ok(())
@@ -734,6 +818,23 @@ mod tests {
             .contains("+# First draft"));
         assert!(repo.diff(DiffSource::Working, "../outside.md").is_err());
         repo.stage(path, true).unwrap();
+        let staged_before = repo.status().unwrap().index_key;
+        fs::write(root.join(path), "# Unsaved to Git\n").unwrap();
+        let request = serde_json::from_value(serde_json::json!({
+            "kind": "diff", "source": { "kind": "commit", "id": history[0].id },
+            "path": path, "includeRevision": true,
+        }))
+        .unwrap();
+        let revision = dispatch(&root, request).unwrap();
+        assert_eq!(revision["revision"], "# First draft\n");
+        assert_eq!(repo.status().unwrap().index_key, staged_before);
+        assert_eq!(
+            fs::read_to_string(root.join(path)).unwrap(),
+            "# Unsaved to Git\n"
+        );
+        assert!(repo.note_revision(&history[0].id, "Missing.md").is_err());
+        assert!(repo.note_revision(&history[0].id, "../outside.md").is_err());
+        fs::write(root.join(path), "# Second draft\n").unwrap();
         repo.stage(path, false).unwrap();
         assert_eq!(
             fs::read_to_string(root.join(path)).unwrap(),
@@ -776,6 +877,88 @@ mod tests {
             .unwrap()
             .text
             .contains("+From the side branch"));
+    }
+
+    #[test]
+    fn git_integration_resolves_markdown_conflicts_and_commits_the_merge() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(folder.path()).unwrap();
+        git(&root, &["init", "-b", "main"]);
+        git(&root, &["config", "user.name", "Lode Test"]);
+        git(&root, &["config", "user.email", "lode@example.test"]);
+        git(&root, &["config", "core.autocrlf", "false"]);
+        let repo = Repo::open(&root).unwrap().unwrap();
+        let plan = "Plan ü.md";
+        let removed = "Removed.md";
+        fs::write(root.join(plan), "# Base\n").unwrap();
+        fs::write(root.join(removed), "Original\n").unwrap();
+        fs::write(root.join(".gitattributes"), "*.md conflict-marker-size=9\n").unwrap();
+        repo.read(&["add", "-A"]).unwrap();
+        repo.commit("Initial notes", &repo.status().unwrap().index_key).unwrap();
+        git(&root, &["switch", "-c", "incoming"]);
+        fs::write(root.join(plan), "# Theirs\n").unwrap();
+        fs::write(root.join("Added.md"), "Incoming\n").unwrap();
+        fs::remove_file(root.join(removed)).unwrap();
+        repo.read(&["add", "-A"]).unwrap();
+        repo.commit("Incoming edits", &repo.status().unwrap().index_key).unwrap();
+        git(&root, &["switch", "main"]);
+        fs::write(root.join(plan), "# Ours\n").unwrap();
+        fs::write(root.join("Added.md"), "Local\n").unwrap();
+        fs::write(root.join(removed), "Local edits\n").unwrap();
+        repo.read(&["add", "-A"]).unwrap();
+        repo.commit("Local edits", &repo.status().unwrap().index_key).unwrap();
+        assert!(repo.read(&["merge", "--no-edit", "incoming"]).is_err());
+
+        let request = |action| dispatch(&root, serde_json::from_value(action).unwrap());
+        let conflict = |path| request(serde_json::json!({"kind": "conflict", "path": path})).unwrap();
+        let resolve = |path: &str, snapshot: &serde_json::Value, resolution| request(serde_json::json!({
+            "kind": "resolveConflict", "path": path, "key": snapshot["key"], "resolution": resolution
+        }));
+        let text = |markdown| serde_json::json!({"kind": "text", "markdown": markdown});
+
+        let status = repo.status().unwrap();
+        assert!(status.merging && status.in_progress);
+        assert_eq!(status.changes.iter().filter(|item| item.conflict).count(), 3);
+        assert!(repo.commit_merge(&status.index_key).unwrap_err().contains("Resolve all conflicts"));
+        assert!(repo.conflict("../Outside.md").is_err());
+        assert!(repo.conflict(".gitattributes").is_err());
+        let snapshot = conflict(plan);
+        assert_eq!(snapshot["base"], "# Base\n");
+        assert_eq!(snapshot["ours"], "# Ours\n");
+        assert_eq!(snapshot["theirs"], "# Theirs\n");
+        assert_eq!(snapshot["markerSize"], 9);
+        let marked = snapshot["working"].as_str().unwrap();
+        assert!(resolve(plan, &snapshot, text(marked)).unwrap_err().contains("markers"));
+        assert!(resolve(plan, &snapshot, serde_json::json!({"kind": "delete"})).is_err());
+
+        fs::write(root.join(plan), "# External edit\n").unwrap();
+        assert!(resolve(plan, &snapshot, text("# Combined\n")).unwrap_err().contains("changed"));
+        assert_eq!(fs::read_to_string(root.join(plan)).unwrap(), "# External edit\n");
+        let snapshot = conflict(plan);
+        let index_lock = root.join(".git/index.lock");
+        fs::write(&index_lock, "").unwrap();
+        let combined = "# Combined\n\nA note ending without a newline";
+        assert!(resolve(plan, &snapshot, text(combined)).unwrap_err().contains("could not stage"));
+        assert_eq!(fs::read_to_string(root.join(plan)).unwrap(), combined);
+        assert!(conflict(plan)["working"] == combined);
+        fs::remove_file(index_lock).unwrap();
+        resolve(plan, &conflict(plan), text(combined)).unwrap();
+        assert_eq!(git(&root, &["show", &format!(":{plan}")]), combined.as_bytes());
+
+        let added = conflict("Added.md");
+        assert!(added["base"].is_null());
+        resolve("Added.md", &added, text(added["theirs"].as_str().unwrap())).unwrap();
+        let deletion = conflict(removed);
+        assert!(deletion["theirs"].is_null());
+        resolve(removed, &deletion, serde_json::json!({"kind": "delete"})).unwrap();
+        assert!(!root.join(removed).exists());
+
+        let ready = repo.status().unwrap();
+        assert!(ready.merging && ready.changes.iter().all(|item| !item.conflict));
+        assert!(repo.commit_merge(&status.index_key).unwrap_err().contains("changed"));
+        let id = repo.commit_merge(&ready.index_key).unwrap();
+        assert!(!repo.status().unwrap().in_progress);
+        assert_eq!(utf8(git(&root, &["rev-list", "--parents", "-n", "1", &id])).unwrap().split_whitespace().count(), 3);
     }
 
     #[test]
@@ -842,21 +1025,35 @@ mod tests {
             "Already up to date."
         );
         write_commit(&first_repo, "Updated upstream\n");
-        assert_eq!(
-            first_repo.sync(&first_target).unwrap(),
-            "Pushed local commits."
-        );
+        assert!(matches!(
+            first_repo.transfer(&first_target, Direction::PullOnly).unwrap(),
+            SyncOutcome::Complete("Local branch is ahead. No changes pulled.")
+        ));
+        assert_eq!(first_repo.status().unwrap().ahead, 1);
+        assert!(matches!(
+            first_repo.transfer(&first_target, Direction::PushOnly).unwrap(),
+            SyncOutcome::Complete("Pushed local commits.")
+        ));
         assert_eq!(first_repo.status().unwrap().ahead, 0);
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PushOnly).unwrap(),
+            SyncOutcome::Complete("Upstream is ahead. No commits pushed.")
+        ));
+        assert_eq!(second_repo.status().unwrap().behind, 1);
         fs::write(second.join("Scratch.md"), "Leave this local").unwrap();
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PullOnly).unwrap(),
+            SyncOutcome::Skipped(_)
+        ));
         assert!(second_repo
             .sync(&second_target)
             .unwrap_err()
             .contains("project changes"));
         fs::remove_file(second.join("Scratch.md")).unwrap();
-        assert_eq!(
-            second_repo.sync(&second_target).unwrap(),
-            "Pulled upstream changes."
-        );
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PullOnly).unwrap(),
+            SyncOutcome::Complete("Pulled upstream changes.")
+        ));
         assert_eq!(
             fs::read_to_string(second.join("Note.md")).unwrap().trim(),
             "Updated upstream"
@@ -865,6 +1062,12 @@ mod tests {
         write_commit(&second_repo, "Second edit\n");
         first_repo.sync(&first_target).unwrap();
         let second_head = second_repo.status().unwrap().head;
+        for direction in [Direction::PullOnly, Direction::PushOnly, Direction::TwoWay] {
+            assert!(matches!(
+                second_repo.transfer(&second_target, direction).unwrap(),
+                SyncOutcome::Paused(message) if message.contains("diverged")
+            ));
+        }
         assert!(second_repo
             .sync(&second_target)
             .unwrap_err()
@@ -876,5 +1079,10 @@ mod tests {
             fs::read_to_string(second.join("Note.md")).unwrap().trim(),
             "Second edit"
         );
+        git(&second, &["remote", "set-url", "origin", "https://example.test/other.git"]);
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PushOnly).unwrap(),
+            SyncOutcome::Paused(message) if message.contains("branch or remote changed")
+        ));
     }
 }

@@ -1,52 +1,53 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { isProjectCsvPath } from './source.ts';
-  import type { CsvReader } from './csv';
-  import { chartDraft, chartTypes, csvDataset } from './data';
+  import { chartFileFormat } from './source.ts';
+  import type { ChartFileReader } from './chart-file';
+  import { chartDraft, chartFileDataset, chartTypes } from './data';
   import type { ChartEdit, ChartSelection, ChartType, Dataset } from './data';
 
   let { note, selection, project, reader, paths, oninsert, oncancel }: {
     note: string;
     selection: ChartSelection;
     project: string;
-    reader: CsvReader;
+    reader: ChartFileReader;
     paths: readonly string[];
     oninsert: (changes: ChartEdit[]) => boolean;
     oncancel: () => void;
   } = $props();
   const draft = untrack(() => chartDraft(note, selection));
-  let source = $state<'table' | 'csv'>(draft.table ? 'table' : 'csv');
-  let csvPath = $state('');
-  let csv = $state.raw<Dataset>();
+  let source = $state<'table' | 'file'>(draft.table ? 'table' : 'file');
+  let filePath = $state('');
+  let dataset = $state.raw<Dataset>();
   let type = $state<ChartType>('bar');
   let x = $state(0);
   let y = $state(1);
   let reading = $state(false);
   let error = $state('');
-  const columns = $derived((source === 'table' ? draft.table : csv)?.columns ?? []);
+  const columns = $derived((source === 'table' ? draft.table : dataset)?.columns ?? []);
   const labels = { bar: 'Bar', line: 'Line', scatter: 'Scatter' };
 
   $effect(() => {
-    const file = csvPath.trim();
-    const csvSource = source === 'csv';
-    csv = undefined;
+    const path = filePath.trim();
+    const useFile = source === 'file';
+    dataset = undefined;
     error = '';
     reading = false;
     x = 0;
     y = 1;
-    if (!file || !csvSource) return;
-    if (!isProjectCsvPath(file)) {
-      error = 'Enter a project-relative CSV path, such as Data/spending.csv.';
+    if (!path || !useFile) return;
+    const format = chartFileFormat(path);
+    if (!format) {
+      error = 'Enter a project-relative CSV or TSV path, such as Data/spending.tsv.';
       return;
     }
     reading = true;
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const result = await reader.readChartCsv(file);
-        if (active && result) csv = csvDataset(result.text);
+        const result = await reader.readChartFile(path);
+        if (active && result) dataset = chartFileDataset(result.text, format);
       } catch (failure) {
-        if (active) error = failure instanceof Error ? failure.message : 'Could not read this CSV. Check the path and try again.';
+        if (active) error = failure instanceof Error ? failure.message : 'Could not read this data file. Check the path and try again.';
       } finally {
         if (active) reading = false;
       }
@@ -58,7 +59,7 @@
     event.preventDefault();
     if (!columns[x] || !columns[y] || x === y) return;
     try {
-      if (!oninsert(draft.insert({ type, x: columns[x], y: columns[y] }, source === 'csv' ? csvPath.trim() : undefined))) {
+      if (!oninsert(draft.insert({ type, x: columns[x], y: columns[y] }, source === 'file' ? filePath.trim() : undefined))) {
         error = 'The note changed while this dialog was open. Close the dialog and try again.';
       }
     } catch (failure) {
@@ -71,21 +72,21 @@
   <label for="chart-source">Data source</label>
   <select id="chart-source" bind:value={source}>
     <option value="table" disabled={!draft.table}>Selected Markdown table</option>
-    <option value="csv">Local CSV</option>
+    <option value="file">Local CSV or TSV</option>
   </select>
-  {#if source === 'csv'}
-    <label for="chart-csv">CSV path in {project}</label>
-    <input id="chart-csv" type="text" list="chart-csv-files" bind:value={csvPath} placeholder="Data/spending.csv" autocomplete="off" aria-describedby="chart-csv-help" required />
-    <datalist id="chart-csv-files">
+  {#if source === 'file'}
+    <label for="chart-file">CSV or TSV path in {project}</label>
+    <input id="chart-file" type="text" list="chart-files" bind:value={filePath} placeholder="Data/spending.tsv" autocomplete="off" aria-describedby="chart-file-help" required />
+    <datalist id="chart-files">
       {#each paths as path (path)}<option value={path}></option>{/each}
     </datalist>
-    <p id="chart-csv-help" class="muted">Use a UTF-8 CSV with headers. The chart updates when the file changes.</p>
+    <p id="chart-file-help" class="muted">Use a UTF-8 file with a header row. The chart updates when the file changes.</p>
   {:else if draft.table}
     <p class="muted">The chart appears below the table and updates with it.</p>
   {:else}
-    <p class="muted">Click inside a Markdown table or open a project with a CSV.</p>
+    <p class="muted">Click inside a Markdown table or choose a project CSV or TSV file.</p>
   {/if}
-  {#if reading}<p class="muted" role="status">Reading CSV columns…</p>{/if}
+  {#if reading}<p class="muted" role="status">Reading data columns…</p>{/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if columns.length === 1}<p class="muted">A chart needs at least two columns.</p>{/if}
   <label for="chart-type">Chart type</label>

@@ -62,7 +62,12 @@ function isReservedFileName(name: string) {
   return /^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i.test(name);
 }
 
-export function isProjectCsvPath(path: string) {
+export type ChartFileFormat = 'csv' | 'tsv';
+
+export function chartFileFormat(path: string): ChartFileFormat | undefined {
+  const format = /\.([^.]+)$/.exec(path)?.[1].toLowerCase();
+  if (format !== 'csv' && format !== 'tsv') return;
   const parts = path.split('/');
-  return /\.csv$/i.test(path) && !/^lode trash$/i.test(parts[0]) && parts.every(validName);
+  if (/^lode trash$/i.test(parts[0]) || !parts.every(validName)) return;
+  return format;
 }

@@ -16,6 +16,12 @@ export interface PublishHost {
   noteTitle(path: string): string;
   parentPath(path: string): string;
   saveArchive(name: string, files: [string, string][], attachments: [string, string][]): Promise<string | null>;
+  livePreview?: {
+    replace(snapshot: ArrayBuffer): Promise<void>;
+    open(): Promise<void>;
+    stop(): Promise<void>;
+    notify(message: string): void;
+  };
 }
 
 interface ProjectFile {
@@ -27,17 +33,23 @@ interface ProjectFile {
 export interface ProjectPublishApi {
   project: string;
   platform: 'desktop' | 'mobile';
+  signal: AbortSignal;
   projectPublish: PublishHost;
   projectFiles: {
     stat(path: string): Promise<ProjectFile>;
-    read(file: ProjectFile, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>;
+    read(file: ProjectFile, maxBytes: number, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>>;
   };
-  notes: { watchIndex(listener: (index: { notes: readonly { path: string }[] }) => void): () => void };
+  notes: { watchIndex(listener: (index: NoteIndex) => void): () => void };
   commands: { register(id: string, command: {
     title: string; keywords: string;
     available?(context: { kind: string | null; path: string | null }): boolean | null;
     run(context: { kind: string | null; path: string | null }): Promise<void>;
   }): () => void };
-  dialogs: { open(modal: { title: string; mount(root: HTMLElement): () => void }): Promise<unknown> };
+  dialogs: { open(modal: { title: string; mount(root: HTMLElement, context: { close(): void }): () => void }): Promise<unknown> };
   settingsPages: { register(id: string, page: { title: string; mount(root: HTMLElement): () => void }): () => void };
+}
+
+export interface NoteIndex {
+  notes: readonly { path: string }[];
+  documents: readonly { path: string; source: string }[];
 }

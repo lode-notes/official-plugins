@@ -11,7 +11,11 @@
   function save(event: SubmitEvent) {
     event.preventDefault();
     feedback = error = '';
-    try { saveSettings(project, settings); feedback = 'Settings saved.'; }
+    try {
+      const { inbox, view, weekStart } = settings;
+      saveSettings(project, { ...loadSettings(project), inbox, view, weekStart });
+      feedback = 'Settings saved.';
+    }
     catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
   }
 </script>

@@ -10,6 +10,8 @@ Install or update Lode AI from **Settings → Official plugins → Browse offici
 
 Right-click a Markdown note in Files and choose **Ask AI…**, or run **Ask AI…** from the command palette to use the selection or current note. The dialog also offers **Selected notes** and **Project search excerpts**. Review what will be sent before you ask your question. You can copy the response, insert it into an unchanged editor, or save it as a new note.
 
+To ask about a folder, right-click it in Files and choose **Ask AI about this folder…**. Use **Find notes** to narrow the results, then choose **Review notes** to see excerpts from up to five notes in the folder and its subfolders. If you save the response as a note, Lode saves it in that folder.
+
 Project search uses local keyword search and shares up to five excerpts only after you send. Linked notes and attachments are not added automatically. The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
 
 ### Connect a model

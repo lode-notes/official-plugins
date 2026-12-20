@@ -11,7 +11,7 @@ const { chromium } = createRequire(resolve(app, 'package.json'))('playwright-cor
 const entry = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + entry.asset, import.meta.url), 'utf8'));
 
-test('installed flashcards preserve note capture, tag review, and legacy review history', { timeout: 90_000 }, async () => {
+test('installed flashcards preserve note capture, tag review, and review history during practice', { timeout: 90_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -165,10 +165,38 @@ test('installed flashcards preserve note capture, tag review, and legacy review 
     const waitForCards = (count) => page.waitForFunction((expected) =>
       [...window.readNote().matchAll(/<!-- lode-card:/gu)].length === expected, count);
     const close = (dialog) => dialog.getByRole('button', { name: 'Close dialog' }).click();
+    const readProgress = () => page.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('lode-flashcard-review', 2);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const transaction = db.transaction(['reviews', 'activity']);
+        const reviews = transaction.objectStore('reviews').getAll();
+        const activity = transaction.objectStore('activity').getAll();
+        transaction.oncomplete = () => { db.close(); resolve({ reviews: reviews.result, activity: activity.result }); };
+        transaction.onabort = () => { db.close(); reject(transaction.error); };
+      };
+    }));
+    const startPractice = review.getByRole('button', { name: 'Practice by tag', exact: true });
+    const backToReview = review.getByRole('button', { name: 'Back to review', exact: true });
+    const reveal = review.getByRole('button', { name: 'Reveal answer', exact: true });
+    const finishPractice = review.getByRole('button', { name: 'Finish practice', exact: true });
 
     await run('Review flashcards · #legacy');
     await review.getByText('0 due · 1 card').waitFor();
     await review.getByText(/No cards are due. Next review/u).waitFor();
+    const legacyProgress = await readProgress();
+    await startPractice.click();
+    assert.equal(await review.getByLabel('Practice tag').inputValue(), 'legacy');
+    await review.getByRole('heading', { name: 'Old question' }).waitFor();
+    await reveal.click();
+    await review.getByText('Old answer', { exact: true }).waitFor();
+    assert.equal(await review.getByRole('group', { name: 'Rate your recall' }).count(), 0);
+    await finishPractice.click();
+    await review.getByText('Practice complete.', { exact: true }).waitFor();
+    await backToReview.click();
+    await review.getByText('0 due · 1 card').waitFor();
+    assert.deepEqual(await readProgress(), legacyProgress);
     await close(review);
 
     await run('Switch to Source');
@@ -246,6 +274,25 @@ test('installed flashcards preserve note capture, tag review, and legacy review 
     await review.getByRole('button', { name: 'Reveal answer' }).click();
     await review.getByRole('button', { name: /^Good/u }).click();
     await review.getByText(/reached today’s limit/u).waitFor();
+
+    const limitedProgress = await readProgress();
+    await startPractice.click();
+    await review.getByText('2 left to practice · 2 cards').waitFor();
+    await review.getByRole('heading', { name: 'Capital of France?' }).waitFor();
+    await reveal.click();
+    await review.getByRole('button', { name: 'Next card', exact: true }).click();
+    await review.getByRole('heading', { name: 'What does Earth orbit?' }).waitFor();
+    await reveal.click();
+    await finishPractice.click();
+    await review.getByText('Practice complete.', { exact: true }).waitFor();
+    await review.getByLabel('Practice tag').selectOption('legacy');
+    await review.getByRole('heading', { name: 'Old question' }).waitFor();
+    await review.getByLabel('Practice tag').selectOption('revision');
+    await review.getByText('2 left to practice · 2 cards').waitFor();
+    await backToReview.click();
+    await review.getByText('0 due · 2 cards').waitFor();
+    await review.getByText(/reached today’s limit/u).waitFor();
+    assert.deepEqual(await readProgress(), limitedProgress);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

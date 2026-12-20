@@ -5,13 +5,14 @@ import VaultGit from './VaultGit.svelte';
 export function activate(api: ProjectGitApi) {
   const host = api.projectGit;
   if (!host) throw new Error('Update Lode and allow project read access to use Project Git.');
+  const schedule = host.createSchedule?.();
 
   async function open(notePath?: string, initialMode?: 'changes' | 'history') {
     if (notePath && initialMode === 'changes' && !await host.prepareDiff(notePath)) return;
     await host.openDialog({
       title: 'Project Git',
       mount(root, { signal }) {
-        const component = mount(VaultGit, { target: root, props: { host, signal, notePath, initialMode } });
+        const component = mount(VaultGit, { target: root, props: { host, schedule, notes: api.notes, signal, notePath, initialMode } });
         return () => { void unmount(component); };
       },
     });

@@ -25,6 +25,7 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     await page.addInitScript(({ manifest, webview, listing, mobile }) => {
       localStorage.setItem('lode.guided-tour.v1', 'seen');
       const root = mobile ? '/private/Projects/Reading smoke' : 'C:/Reading smoke';
+      if (mobile) localStorage.setItem('lode.recent-vaults.v1', JSON.stringify([root]));
       localStorage.setItem('lode.reading-highlight-sync.v1.' + JSON.stringify(root), 'Exports');
       const dirs = new Set([root]);
       const files = new Map();
@@ -68,6 +69,7 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
         invoke: async (command, args = {}) => {
           const { path, rid: handle } = args;
           switch (command) {
+            case 'take_capture_request': return [];
             case 'mobile_projects': return args.action.type === 'list' ? ['Reading smoke'] : root;
             case 'plugin:dialog|open': return root;
             case 'plugin:path|join': return args.paths.join('/').replaceAll('\\', '/');
@@ -136,14 +138,13 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     };
     const openProject = async () => {
       await page.getByRole('button', { name: 'Open project', exact: true }).click();
-      await page.getByRole('dialog', { name: mobile ? 'Projects on this device' : 'Open project' })
-        .getByRole('button', { name: mobile ? 'Reading smoke' : 'Open folder…' }).click();
+      await page.getByRole('dialog', { name: 'Open project' }).getByRole('button', { name: 'Open folder…' }).click();
     };
     const dialog = page.getByRole('dialog', { name: 'Reading Highlight Sync' });
     const book = { title: 'A Book', author: 'A Reader', entries: [{ sort: 'highlight', text: 'An original quote', page: 9, time: 1555555555 }] };
     const update = { ...book, entries: [...book.entries, { sort: 'highlight', text: 'A later quote', page: 12, time: 1666666666 }] };
     await page.goto(server.resolvedUrls.local[0]);
-    await openProject();
+    if (!mobile) await openProject();
     await page.locator('.cm-content').filter({ hasText: 'Home' }).first().waitFor();
     await command('Manage plugins');
     const official = page.getByRole('dialog', { name: 'Official plugins' });
@@ -181,25 +182,32 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     if (await settings.getByRole('button', { name: 'Settings for Reading Highlight Sync' }).getAttribute('aria-expanded') === 'false') {
       await settings.getByRole('button', { name: 'Settings for Reading Highlight Sync' }).click();
     }
+    await settings.getByText('1 book updated, 1 highlight added, 1 file failed.', { exact: false }).waitFor();
     await settings.getByLabel('Destination folder').fill('New highlights');
     await settings.getByRole('button', { name: 'Save destination' }).click();
     await settings.getByText('New highlights', { exact: true }).waitFor();
+    const unchangedRetry = '0 books updated, 0 highlights added, 1 file failed.';
+    await settings.getByText(unchangedRetry, { exact: false }).waitFor();
     await official.getByRole('button', { name: 'Close dialog' }).click();
+    await command('Open Reading Highlight Sync');
     await page.evaluate(({ first, update }) => {
       window.fixture.write(first.name, first.text + '\nMy own annotation.\n');
       window.fixture.write('Exports/book.json', JSON.stringify(update));
-      window.fixture.write('Exports/copy.JSON', JSON.stringify(update));
+      window.fixture.write('Exports/copy.JSON', JSON.stringify({ ...update, entries: [...update.entries,
+        { sort: 'highlight', text: 'A highlight from the copy', page: 15, time: 1666666777 }] }));
     }, { first, update });
-    await page.waitForFunction(() => window.fixture.notes().some(({ text }) => text.includes('A later quote')));
-    await command('Open Reading Highlight Sync');
-    await dialog.getByRole('list', { name: 'Export errors' }).getByText('broken.json').waitFor();
+    await dialog.getByText('Waiting for 2 new or changed exports to settle.', { exact: false }).waitFor();
+    assert.equal(await dialog.getByText(unchangedRetry, { exact: false }).count(), 1);
+    await dialog.getByText('1 book updated, 2 highlights added, 0 files failed.', { exact: false }).waitFor();
     await dialog.getByRole('button', { name: 'Sync now' }).click();
+    await dialog.getByText(unchangedRetry, { exact: false }).waitFor();
     await dialog.getByText('Could not sync 1 of 3 exports.', { exact: false }).waitFor();
     const [saved, ...others] = await page.evaluate(() => window.fixture.notes());
     assert.equal(others.length, 0);
     assert.ok(!(await page.evaluate(() => window.fixture.snapshot().files)).some(([path]) => path.includes('/New highlights/')));
     assert.equal(saved.text.match(/An original quote/gu)?.length, 1);
     assert.equal(saved.text.match(/A later quote/gu)?.length, 1);
+    assert.equal(saved.text.match(/A highlight from the copy/gu)?.length, 1);
     assert.match(saved.text, /My own annotation\./u);
     await dialog.getByRole('button', { name: 'A Book', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });

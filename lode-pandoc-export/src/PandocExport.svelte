@@ -48,16 +48,20 @@
     </select>
     {#if format.writer === 'pptx'}<p class="muted">To start a new slide, add a blank line, then <code>---</code> on its own line.</p>{/if}
     {#if acceptsReference(format.writer)}
-      <label><input type="checkbox" bind:checked={session.options.reference} /> Choose a reference document for styles and layout</label>
+      <label><input type="checkbox" checked={session.options.reference}
+        onchange={(event) => session.setOption('reference', event.currentTarget.checked)} /> Choose a reference document for styles and layout</label>
     {/if}
     {#if format.templateExtension}
-      <label><input type="checkbox" bind:checked={session.options.template} /> Choose a custom template (.{format.templateExtension})</label>
+      <label><input type="checkbox" checked={session.options.template}
+        onchange={(event) => session.setOption('template', event.currentTarget.checked)} /> Choose a custom template (.{format.templateExtension})</label>
     {/if}
     {#if format.tableOfContents}
-      <label><input type="checkbox" bind:checked={session.options.tableOfContents} /> Add a table of contents</label>
+      <label><input type="checkbox" checked={session.options.tableOfContents}
+        onchange={(event) => session.setOption('tableOfContents', event.currentTarget.checked)} /> Add a table of contents</label>
     {/if}
     {#if format.writer !== 'pptx'}
-      <label><input type="checkbox" bind:checked={session.options.citations} /> Format citations from a bibliography</label>
+      <label><input type="checkbox" checked={session.options.citations}
+        onchange={(event) => session.setOption('citations', event.currentTarget.checked)} /> Format citations from a bibliography</label>
       {#if session.options.citations}<p class="muted">Uses the note’s Markdown source. Lode embeds and project images are skipped.</p>{/if}
     {/if}
     <button class="secondary" disabled={session.checking} onclick={save}>Export with Pandoc</button>

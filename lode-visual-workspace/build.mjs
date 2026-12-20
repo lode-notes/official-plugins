@@ -12,6 +12,7 @@ if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag
 const results = await build({
   root: fileURLToPath(new URL('.', import.meta.url)),
   configFile: false,
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   plugins: [svelte()],
   build: {
     write: false, minify: true, target: ['chrome105', 'safari16.4'],
@@ -23,7 +24,14 @@ const script = output.find(({ type }) => type === 'chunk');
 const style = output.find(({ fileName }) => fileName.endsWith('.css'));
 if (!script || !style) throw new Error('The plugin build must contain JavaScript and CSS.');
 const css = String(style.source);
-const webview = script.code + `\nvar LodeWebviewPlugin = { activate(api) {
+const flowDependencies = ['@xyflow/svelte', '@xyflow/system', '@svelte-put/shortcut', 'd3-color', 'd3-dispatch', 'd3-drag',
+  'd3-ease', 'd3-interpolate', 'd3-selection', 'd3-timer', 'd3-transition', 'd3-zoom'];
+const notices = await Promise.all(flowDependencies.map(async (name) => {
+  const license = await readFile(new URL(`./node_modules/${name}/LICENSE`, import.meta.url), 'utf8');
+  return `${name}\n${license.trim()}`;
+}));
+const webview = `/*!\n${notices.join('\n\n')}\n*/\n` +
+  script.code + `\nvar LodeWebviewPlugin = { activate(api) {
   const result = OfficialPlugin.activate(api);
   api.addStyle(${JSON.stringify(css)});
   return result;

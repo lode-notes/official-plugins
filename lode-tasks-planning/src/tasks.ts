@@ -1,13 +1,10 @@
-import { parser, GFM } from '@lezer/markdown';
-import { frontmatter, inlineTagAt, isMarkdown, tagKey, templateDate } from './markdown';
+import { frontmatter, inlineTagAt, isMarkdown, markdownParser, tagKey, templateDate } from './markdown';
 import { taskDependencyIds, taskParts, updateTaskParts, validTaskId } from './metadata';
 import type { TaskFieldUpdates, TaskPriority, TaskStatus } from './metadata';
 import { nextOccurrence, parseRepeat, taskDate } from './recurrence';
 import type { TaskDates } from './recurrence';
 
 export { blockedTasks } from './dependencies';
-
-const markdown = parser.configure(GFM);
 
 export interface PlannedTask {
   path: string;
@@ -35,7 +32,7 @@ export function scanTasks(path: string, source: string) {
   const results: PlannedTask[] = [];
   if (!/\[[ xX]\]/u.test(source)) return results;
   const start = frontmatter(source)?.end ?? 0;
-  markdown.parse(source.slice(start)).iterate({ enter(node) {
+  markdownParser.parse(source.slice(start)).iterate({ enter(node) {
     if (node.name !== 'Task' && node.name !== 'Paragraph') return;
     const parent = node.node.parent;
     if (parent?.name !== 'ListItem') return;

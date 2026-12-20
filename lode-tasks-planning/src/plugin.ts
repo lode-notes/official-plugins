@@ -1,14 +1,14 @@
 import { mount, unmount } from 'svelte';
+import MarkdownBoard from './MarkdownBoard.svelte';
 import TaskPlanner from './TaskPlanner.svelte';
 import TaskQuery from './TaskQuery.svelte';
 import TaskSettings from './TaskSettings.svelte';
-import type { JournalKind } from './markdown';
-import { loadSettings } from './settings';
+import { noteTitle, type JournalKind } from './markdown';
+import type { InboxDateFilter } from './settings';
 import { PlanningState, type NoteAccess } from './state.svelte';
 import { planTaskEdit } from './tasks';
 
 type Cleanup = () => void;
-type DateFilter = 'today' | 'upcoming' | 'overdue';
 interface Host {
   project: string;
   notes?: NoteAccess;
@@ -19,6 +19,7 @@ interface Host {
   }): Promise<unknown> };
   commands: { register(id: string, command: {
     title: string; keywords?: string;
+    available?(context: { path: string | null; kind: string | null }): boolean | null;
     run(context: { path: string | null; kind: string | null }): void | Promise<void>;
   }): Cleanup };
   settingsPages: { register(id: string, page: { title: string; mount(root: HTMLElement): Cleanup }): Cleanup };
@@ -32,15 +33,28 @@ interface Host {
 export function activate(api: Host) {
   if (!api.notes || !api.markdown.registerTaskEdit) throw new Error('Update Lode to use Tasks and Planning.');
   const planning = new PlanningState(api.notes);
+  const notes = api.notes;
   api.markdown.registerTaskEdit(planTaskEdit);
 
-  function register(id: string, title: string, keywords: string, opening: DateFilter | 'calendar' | 'create' | 'inbox') {
+  api.commands.register('open-markdown-board', {
+    title: 'Open Markdown board', keywords: 'kanban cards lanes',
+    available: (context) => context.kind === 'note' && context.path !== null ? true : null,
+    async run({ path, kind }) {
+      if (kind !== 'note' || !path) return;
+      await api.dialogs.open({ title: noteTitle(path) + ' — Markdown board', mount(root) {
+        const component = mount(MarkdownBoard, { target: root, props: { notes, path } });
+        return () => { void unmount(component); };
+      } });
+    },
+  });
+
+  function register(id: string, title: string, keywords: string, opening: InboxDateFilter | 'calendar' | 'create' | 'inbox') {
     api.commands.register(id, { title, keywords, run: async (context) => {
       const journal = api.journal;
       await api.dialogs.open({ title: 'Tasks and Planning', mount(root, { close }) {
         const stop = planning.connect();
         const component = mount(TaskPlanner, { target: root, props: {
-          planning, settings: loadSettings(api.project), initialNote: context.kind === 'note' ? context.path ?? undefined : undefined,
+          planning, project: api.project, initialNote: context.kind === 'note' ? context.path ?? undefined : undefined,
           initialCalendarDate: opening === 'calendar' ? journal?.currentDate() ?? new Date() : undefined,
           initialFilter: opening === 'today' || opening === 'upcoming' || opening === 'overdue' ? opening : undefined,
           createTask: opening === 'create',

@@ -12,6 +12,46 @@ const { TaskIndex, scanTasks, applyTaskEdits, blockedTasks, changeTaskStatus, ed
 const { nextOccurrence, parseRepeat } = await server.ssrLoadModule('/src/recurrence.ts');
 const { taskEvents } = await server.ssrLoadModule('/src/timeline.ts');
 const { parseTaskQuery } = await server.ssrLoadModule('/src/query.ts');
+const { parseMarkdownBoard, moveBoardCard } = await server.ssrLoadModule('/src/markdown-board.ts');
+
+test('board recognition skips ordinary notes and Markdown examples', () => {
+  const columns = '```md\n## Example\n- [ ] Fake\n```\n\n## To do\n\n> - [ ] Quoted\n\n- [ ] Real\n    - [ ] Nested\n';
+  assert.equal(parseMarkdownBoard(columns), undefined);
+  assert.equal(parseMarkdownBoard('---\nexample: |\n  kanban-plugin: board\n---\n' + columns), undefined);
+  for (const mode of ['board', 'basic', 'list', 'table']) {
+    const board = parseMarkdownBoard(`---\nkanban-plugin: '${mode}' # Existing view preference\n---\n\n` + columns);
+    assert.deepEqual(board.lanes.map(({ title, cards }) => [title, ...cards.map((card) => card.text)]), [
+      ['To do', 'Real\n    - [ ] Nested'],
+    ]);
+  }
+});
+
+test('board moves preserve the original Markdown, archived cards, and settings', () => {
+  const card = '- [ ] **Review** [[Draft]] #work @{2026-12-20} ^review\n    - [ ] Nested\n\n    ```md\n    ## Example\n    ```';
+  const heading = '\uFEFF---\nkanban-plugin: basic\nproject: editorial\n---\n\n';
+  const footer = '\n\n***\n\n## Archiv\n\n- [x] Archived\n\n%% kanban:settings\n```\n{"lane-width": 320}\n```\n%%\n';
+  const source = heading + '## In progress (3)\n\n' + card + '\n- [ ] Other\n\n## Done\n\n**Complete**\n- [X] Finished' + footer;
+  const crlf = (value) => value.replaceAll('\n', '\r\n');
+  const board = parseMarkdownBoard(crlf(source));
+  assert.deepEqual(board.lanes.map(({ title, complete }) => [title, complete]), [['In progress (3)', false], ['Done', true]]);
+  assert.equal(moveBoardCard(board, { lane: 0, index: 0 }, { lane: 0, index: 1 }), crlf(source));
+  const moved = moveBoardCard(board, { lane: 0, index: 0 }, { lane: 1, index: 1 });
+  assert.equal(moved, crlf(source.replace(card + '\n', '').replace('- [X] Finished', '- [X] Finished\n' + card.replace('[ ]', '[x]'))));
+
+  const reopened = moveBoardCard(parseMarkdownBoard(moved), { lane: 1, index: 1 }, { lane: 0, index: 0 });
+  assert.equal(reopened, crlf(source));
+});
+
+test('board moves distinguish duplicate cards by position and handle empty columns and missing final newlines', () => {
+  const header = '---\nkanban-plugin: board\n---\n\n';
+  const source = header + '## Backlog\n\n- [ ] Same\n- [ ] Middle\n- [ ] Same\n\n## Empty';
+  const board = parseMarkdownBoard(source);
+  const reorder = moveBoardCard(board, { lane: 0, index: 2 }, { lane: 0, index: 0 });
+  assert.equal(reorder, header + '## Backlog\n\n- [ ] Same\n- [ ] Same\n- [ ] Middle\n\n## Empty');
+  const moved = moveBoardCard(board, { lane: 0, index: 2 }, { lane: 1, index: 0 });
+  assert.equal(moved, header + '## Backlog\n\n- [ ] Same\n- [ ] Middle\n\n## Empty\n\n- [ ] Same');
+  assert.equal(moveBoardCard(parseMarkdownBoard(moved), { lane: 1, index: 0 }, { lane: 0, index: 2 }), source);
+});
 
 test('indexes nested and quoted Markdown tasks and ignores frontmatter, examples, and attachments', () => {
   const fence = String.fromCharCode(96).repeat(3);

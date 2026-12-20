@@ -36,6 +36,11 @@ const maxBytes = 16 * 1024 * 1024;
 const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
 const notify = (session: Session) => { for (const listener of session.listeners) listener(); };
 
+function markdownTableCell(text: string) {
+  return text.replace(/[&<>\\]/g, (character) => `&#${character.charCodeAt(0)};`)
+    .replace(/[|`*_~[\]$]|=(?==)|%(?=%)/g, '\\$&').replace(/\r\n?|\n/g, '<br>');
+}
+
 export function activate(api: Host) {
   if (api.platform !== 'desktop') return;
   const files = api.projectFiles;
@@ -144,6 +149,7 @@ function mountEditor(root: HTMLElement, state: Session, actions: { replace: bool
   sheetPicker.setAttribute('aria-label', 'Worksheet');
   const saveButton = actions.replace ? add(toolbar, 'button', 'ironcalc-primary', 'Save') : undefined;
   const copyButton = add(toolbar, 'button', '', 'Save a copy');
+  const copyRowButton = add(toolbar, 'button', '', 'Copy row as Markdown');
   const reload = add(toolbar, 'button', '', 'Reload');
   const feedback = add(view, 'div', 'ironcalc-feedback');
   const status = add(feedback, 'div');
@@ -215,15 +221,20 @@ function mountEditor(root: HTMLElement, state: Session, actions: { replace: bool
     }
   }
 
-  function render() {
-    book = state.book;
-    view.setAttribute('aria-busy', String(state.loading || state.saving));
+  function renderFeedback() {
     status.textContent = state.loading ? 'Opening spreadsheet…' : state.saving ? 'Saving…' : state.status
       || (!actions.replace && book ? 'Save a copy to keep edits on this Lode version.' : state.dirty ? 'Unsaved changes' : '');
     error.textContent = state.error;
+  }
+
+  function render() {
+    book = state.book;
+    view.setAttribute('aria-busy', String(state.loading || state.saving));
+    renderFeedback();
     const disabled = state.loading || state.saving;
     if (saveButton) saveButton.disabled = disabled || (!state.dirty && input.value === currentValue);
     copyButton.disabled = disabled || (!state.dirty && input.value === currentValue);
+    copyRowButton.disabled = disabled || !book;
     reload.disabled = disabled;
     if (disabled) discardPrompt.hidden = true;
     sheetPicker.hidden = !book || book.sheets.length < 2;
@@ -282,6 +293,24 @@ function mountEditor(root: HTMLElement, state: Session, actions: { replace: bool
 
   saveButton?.addEventListener('click', () => { if (commit()) actions.save(false); });
   copyButton.addEventListener('click', () => { if (commit()) actions.save(true); });
+  copyRowButton.addEventListener('click', async () => {
+    if (!book || state.loading || state.saving) return;
+    const { row } = cell;
+    renderFeedback();
+    try {
+      const clipboard = document.defaultView?.navigator.clipboard;
+      if (!clipboard) throw new Error('Clipboard access is unavailable.');
+      const width = Math.min(excelColumns, Math.max(1, book.rowWidth(sheet, row)));
+      const values: string[] = [];
+      for (let column = 1; column <= width; column++) {
+        values.push(markdownTableCell(book.value(sheet, { row, column }, true)));
+      }
+      await clipboard.writeText(`| ${values.join(' | ')} |`);
+      status.textContent = `Copied row ${row} as Markdown.`;
+    } catch (failure) {
+      error.textContent = `Could not copy row ${row}. ${describe(failure)}`;
+    }
+  });
   reload.addEventListener('click', () => {
     if (state.dirty || input.value !== currentValue) {
       discardPrompt.hidden = false;

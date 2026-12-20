@@ -1,0 +1,351 @@
+<script lang="ts">
+  import { onDestroy, setContext, untrack } from 'svelte';
+  import { Background, ConnectionMode, Controls, SvelteFlow, type Connection as FlowLink, type NodeChangeset, type ResizeParams } from '@xyflow/svelte';
+  import '@xyflow/svelte/style.css';
+  import CanvasCard from './CanvasCard.svelte';
+  import { canvasFlow, flowId, type FlowCard, type FlowConnection } from './canvas-flow';
+  import { canvasLimit, cardGeometry, cardLimit, colorPresets, duplicateCards, field, openCanvasDraft, saveCanvasDraft, side, writeCanvasDocument,
+    type CanvasDraft, type CanvasScene, type CardKind } from './canvas-document';
+  import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
+
+  let { host, context, files, drafts, onpreview }: {
+    host: VisualWorkspaceHost; context: CanvasMountContext; files: ProjectFiles;
+    drafts: Map<string, CanvasDraft>; onpreview: () => void;
+  } = $props();
+
+  const path = untrack(() => context.path);
+  const nodeTypes = { 'canvas-card': CanvasCard };
+  const fileListId = `canvas-files-${crypto.randomUUID()}`;
+  const life = new AbortController();
+  let draft: CanvasDraft | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let nodes = $state.raw<FlowCard[]>([]);
+  let edges = $state.raw<FlowConnection[]>([]);
+  let viewport = $state({ x: 0, y: 0, zoom: 1 });
+  let board = $state<HTMLDivElement>();
+  let projectPaths = $state.raw<readonly string[]>([]);
+  const paths = $derived(new Set(projectPaths));
+  const pickedNodes = $derived(nodes.filter((node) => node.selected));
+  const pickedEdges = $derived(edges.filter((edge) => edge.selected));
+  const pickedCard = $derived(pickedNodes.length === 1 && !pickedEdges.length ? pickedNodes[0].data.card : undefined);
+  const pickedEdge = $derived(pickedEdges.length === 1 && !pickedNodes.length ? pickedEdges[0].data?.connection : undefined);
+  let previous = $state.raw<CanvasScene[]>([]);
+  let next = $state.raw<CanvasScene[]>([]);
+  let loading = $state(true);
+  let ready = $state(false);
+  const duplicateLimitReached = $derived(ready && draft &&
+    draft.document.cards.length - draft.document.originals.cards.length + nodes.length + pickedNodes.length > cardLimit);
+  let loadError = $state('');
+  let saveError = $state('');
+  let status = $state<'Saved' | 'Saving…' | 'Unsaved changes'>('Saved');
+  let copying = $state(false);
+
+  setContext('lode-canvas-editor', { host: untrack(() => host), context: untrack(() => context),
+    hasFile: (file: string) => paths.has(file), resize });
+  onDestroy(untrack(() => host.watchCanvas(({ files }) => { projectPaths = files; })));
+  onDestroy(() => {
+    life.abort();
+    clearTimeout(timer);
+    if (draft && draft.scene !== draft.saved && !saveError) void persist();
+  });
+
+  $effect(() => {
+    const listener = () => life.abort();
+    context.signal.addEventListener('abort', listener, { once: true });
+    void load();
+    return () => context.signal.removeEventListener('abort', listener);
+  });
+
+  const message = (error: unknown) => error instanceof Error ? error.message : String(error);
+
+  async function load() {
+    try {
+      const cached = drafts.get(path);
+      if (cached?.pending) await cached.pending.catch(() => {});
+      life.signal.throwIfAborted();
+      draft = cached && cached.scene !== cached.saved ? cached : await openCanvasDraft(files, path, life.signal);
+      life.signal.throwIfAborted();
+      draw();
+      status = draft.scene === draft.saved ? 'Saved' : 'Unsaved changes';
+      ready = true;
+    } catch (error) {
+      if (!life.signal.aborted) loadError = message(error);
+    } finally { loading = false; }
+  }
+
+  function selection() {
+    return new Set([...pickedNodes.map(({ data }) => `n:${data.card.id}`),
+      ...pickedEdges.map(({ data }) => `e:${data?.connection.id}`)]);
+  }
+
+  function draw(selected = selection()) {
+    if (!draft) return;
+    ({ nodes, edges } = canvasFlow(draft.scene, selected));
+  }
+
+  async function persist() {
+    clearTimeout(timer);
+    if (!draft || draft.scene === draft.saved && !draft.pending) return;
+    const current = draft;
+    status = 'Saving…';
+    saveError = '';
+    try {
+      await saveCanvasDraft(files, current);
+      if (drafts.get(path) === current && current.scene === current.saved) drafts.delete(path);
+      status = current.scene === current.saved ? 'Saved' : 'Unsaved changes';
+    } catch (error) {
+      saveError = message(error);
+      status = 'Unsaved changes';
+    }
+  }
+
+  function change(scene: CanvasScene, selected?: Set<string>) {
+    if (!draft) return;
+    draft.scene = scene;
+    drafts.set(path, draft);
+    draw(selected);
+    status = 'Unsaved changes';
+    clearTimeout(timer);
+    if (!saveError) timer = setTimeout(() => { void persist(); }, 250);
+  }
+
+  function commit(scene: CanvasScene, selected?: Set<string>) {
+    if (!draft) return;
+    previous = [...previous.slice(-39), draft.scene];
+    next = [];
+    change(scene, selected);
+  }
+
+  function history(redo = false) {
+    if (!draft) return;
+    const target = (redo ? next : previous).at(-1);
+    if (!target) return;
+    if (redo) { previous = [...previous, draft.scene]; next = next.slice(0, -1); }
+    else { next = [...next, draft.scene]; previous = previous.slice(0, -1); }
+    change(target);
+  }
+
+  function addCard(type: CardKind) {
+    if (!draft || !board) return;
+    const { cards, connections } = draft.scene;
+    const { width, height } = board.getBoundingClientRect();
+    const id = crypto.randomUUID();
+    const size = type === 'group' ? { width: 420, height: 260 } : { width: 250, height: 155 };
+    // Place cards around the viewport center. A small offset keeps consecutive cards reachable.
+    const offset = cards.length % 6 * 24;
+    const x = (width / 2 - viewport.x) / viewport.zoom - size.width / 2 + offset;
+    const y = (height / 2 - viewport.y) / viewport.zoom - size.height / 2 + offset;
+    const fields = type === 'text' ? { text: '' } : type === 'file' ? { file: '' } :
+      type === 'link' ? { url: '' } : { label: 'Group' };
+    commit({ cards: [...cards, cardGeometry({ id, type, x: 0, y: 0, ...size, ...fields }, x, y)], connections }, new Set([`n:${id}`]));
+  }
+
+  function connect({ source, target, sourceHandle, targetHandle }: FlowLink): false {
+    if (!draft) return false;
+    const { cards, connections } = draft.scene;
+    const fromNode = cards.find(({ id }) => flowId(id) === source)?.id;
+    const toNode = cards.find(({ id }) => flowId(id) === target)?.id;
+    const fromSide = side(sourceHandle);
+    const toSide = side(targetHandle);
+    if (!fromNode || !toNode || fromNode === toNode || connections.some((edge) => edge.fromNode === fromNode && edge.toNode === toNode &&
+      edge.fromSide === fromSide && edge.toSide === toSide)) return false;
+    const id = crypto.randomUUID();
+    commit({ cards, connections: [...connections, { id, fromNode, toNode, fromSide, toSide, toEnd: 'arrow' }] }, new Set([`e:${id}`]));
+    return false;
+  }
+
+  function duplicateSelection() {
+    if (!draft || !pickedNodes.length || duplicateLimitReached) return;
+    const scene = draft.scene;
+    const copies = duplicateCards(pickedNodes.map(({ data }) => data.card));
+    commit({ ...scene, cards: [...scene.cards, ...copies] }, new Set(copies.map(({ id }) => `n:${id}`)));
+  }
+
+  function removeSelection() {
+    if (!draft || (!pickedNodes.length && !pickedEdges.length)) return;
+    const removed = new Set(pickedNodes.map(({ data }) => data.card.id));
+    const connections = new Set(pickedEdges.map(({ id }) => id));
+    const scene = draft.scene;
+    commit({ cards: scene.cards.filter(({ id }) => !removed.has(id)), connections: scene.connections.filter((edge) =>
+      !connections.has(flowId(edge.id)) && !removed.has(edge.fromNode) && !removed.has(edge.toNode)) }, new Set());
+  }
+
+  function move(changes: NodeChangeset<FlowCard>) {
+    const positions = new Map(changes.getByType('position').filter(({ dragging, position }) => dragging === false && position)
+      .map(({ id, position }) => [id, position!]));
+    if (!positions.size) return;
+    queueMicrotask(() => {
+      if (!draft || life.signal.aborted) return;
+      const cards = draft.scene.cards.map((card) => {
+        const position = positions.get(flowId(card.id));
+        return position ? cardGeometry(card, position.x, position.y) : card;
+      });
+      if (cards.some((card, index) => card !== draft?.scene.cards[index])) commit({ ...draft.scene, cards });
+    });
+  }
+
+  function resize(id: string, { x, y, width, height }: ResizeParams) {
+    queueMicrotask(() => {
+      if (!draft || life.signal.aborted) return;
+      const scene = draft.scene;
+      const cards = scene.cards.map((card) => card.id === id ? cardGeometry(card, x, y, width, height) : card);
+      if (cards.some((card, index) => card !== scene.cards[index])) commit({ ...scene, cards });
+    });
+  }
+
+  function editCard(id: string, key: string, value: string | undefined) {
+    if (!draft) return;
+    const scene = draft.scene;
+    const original = scene.cards.find((card) => card.id === id);
+    if (!original || original[key] === value) return;
+    const card = { ...original, [key]: value };
+    if (key === 'file') delete card.subpath;
+    commit({ ...scene, cards: scene.cards.map((entry) => entry === original ? card : entry) });
+  }
+
+  function editEdge(id: string, key: string, value: string | undefined) {
+    if (!draft) return;
+    const scene = draft.scene;
+    const original = scene.connections.find((edge) => edge.id === id);
+    if (!original || original[key] === value) return;
+    commit({ ...scene, connections: scene.connections.map((edge) => edge === original ? { ...edge, [key]: value } : edge) });
+  }
+
+  function keyboard(event: KeyboardEvent) {
+    if (event.isComposing) return;
+    const editing = event.target instanceof Element && Boolean(event.target.closest('input, textarea, select, [contenteditable="true"]'));
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && key === 's') {
+      event.preventDefault(); event.stopPropagation();
+      if (editing && event.target instanceof HTMLElement) event.target.blur();
+      void persist();
+    } else if (!editing && (event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
+      event.preventDefault(); event.stopPropagation(); history(key === 'y' || event.shiftKey);
+    } else if (!editing && !event.ctrlKey && !event.metaKey && !event.altKey && (key === 'delete' || key === 'backspace')) {
+      event.preventDefault(); event.stopPropagation(); removeSelection();
+    }
+  }
+
+  async function saveCopy() {
+    if (!draft || copying) return;
+    const original = draft;
+    const scene = original.scene;
+    copying = true;
+    try {
+      const name = host.fileName(path).replace(/\.canvas$/iu, ' copy.canvas');
+      const file = new File([writeCanvasDocument(original.document, scene)], name, { type: 'application/json' });
+      if (file.size > canvasLimit) throw new Error('A Canvas file can be up to 8 MiB.');
+      const copyPath = await files.importFile(host.parentPath(path), file);
+      if (original.scene === scene && drafts.get(path) === original) drafts.delete(path);
+      context.open(copyPath);
+    } catch (error) { saveError = message(error); }
+    finally { copying = false; }
+  }
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (shortcuts are scoped to the focused editor) -->
+<div class="canvas-editor" role="region" aria-label={`${host.fileName(path)} editor`} onkeydown={keyboard}>
+  <header class="toolbar">
+    <strong>{host.fileName(path)}</strong>
+    <button type="button" class="secondary" onclick={onpreview}>Preview</button>
+    {#if ready}
+      <button type="button" class="secondary" aria-label="Add text card" onclick={() => addCard('text')}>Text</button>
+      <button type="button" class="secondary" aria-label="Add file card" onclick={() => addCard('file')}>File</button>
+      <button type="button" class="secondary" aria-label="Add link card" onclick={() => addCard('link')}>Link</button>
+      <button type="button" class="secondary" aria-label="Add group" onclick={() => addCard('group')}>Group</button>
+      <button type="button" class="secondary" disabled={!previous.length} onclick={() => history()}>Undo</button>
+      <button type="button" class="secondary" disabled={!next.length} onclick={() => history(true)}>Redo</button>
+      <button type="button" class="secondary" disabled={!pickedNodes.length || duplicateLimitReached}
+        title={duplicateLimitReached ? `A canvas can have up to ${cardLimit.toLocaleString()} cards.` : undefined}
+        onclick={duplicateSelection}>Duplicate selected cards</button>
+      <button type="button" class="secondary" disabled={!pickedNodes.length && !pickedEdges.length} onclick={removeSelection}>Delete</button>
+      <button type="button" class="secondary" disabled={status !== 'Unsaved changes'} onclick={persist}>Save</button>
+      <span role="status" class="save-status">{status}</span>
+    {/if}
+  </header>
+  {#if loading}<p role="status">Loading canvas…</p>{/if}
+  {#if loadError}<p role="alert">{loadError}</p>{/if}
+  {#if saveError}
+    <div class="save-error" role="alert">
+      <span>Canvas changes could not be saved. {saveError}</span>
+      <button type="button" class="secondary" disabled={copying} onclick={saveCopy}>Save as a new canvas</button>
+    </div>
+  {/if}
+  {#if ready}
+    <div class="board" bind:this={board}>
+      <SvelteFlow {nodeTypes} bind:nodes bind:edges bind:viewport fitView={nodes.length > 0} minZoom={.08} maxZoom={4}
+        connectionMode={ConnectionMode.Loose} onbeforeconnect={connect} onnodeschange={move} deleteKey={null}
+        zIndexMode="manual" elementsSelectable nodesConnectable nodesDraggable elevateNodesOnSelect={false} onlyRenderVisibleElements>
+        <Background gap={24} />
+        <Controls showLock={false} />
+      </SvelteFlow>
+    </div>
+    {#if pickedCard || pickedEdge}
+      {@const color = field((pickedCard ?? pickedEdge)?.color)}
+      <div class="inspector" role="group" aria-label="Canvas selection properties">
+        {#if pickedCard}
+          {@const card = pickedCard}
+          {#key card.id}
+            {#if card.type === 'text'}
+              <label>Card text<textarea rows="3" value={field(card.text)} onchange={(event) => editCard(card.id, 'text', event.currentTarget.value)}></textarea></label>
+            {:else if card.type === 'file'}
+              <label>Project file<input type="text" list={fileListId} value={field(card.file)}
+                onchange={(event) => {
+                  const input = event.currentTarget;
+                  if (!input.value || paths.has(input.value)) editCard(card.id, 'file', input.value);
+                  else { input.setCustomValidity('Choose a file from this project.'); input.reportValidity(); input.value = field(card.file); input.setCustomValidity(''); }
+                }} /></label>
+              <datalist id={fileListId}>{#each projectPaths as file (file)}<option value={file}></option>{/each}</datalist>
+              <label>Heading or block<input type="text" value={field(card.subpath)} placeholder="#Heading"
+                onchange={(event) => {
+                  const value = event.currentTarget.value.trim();
+                  editCard(card.id, 'subpath', value ? (value.startsWith('#') ? value : `#${value}`) : undefined);
+                }} /></label>
+            {:else}
+              {@const key = card.type === 'link' ? 'url' : 'label'}
+              <label>{card.type === 'link' ? 'Web address' : 'Group label'}<input type="text" value={field(card[key])}
+                onchange={(event) => editCard(card.id, key, event.currentTarget.value)} /></label>
+            {/if}
+          {/key}
+        {:else if pickedEdge}
+          {@const edge = pickedEdge}
+          <label>Connection label<input type="text" value={field(edge.label)} onchange={(event) => editEdge(edge.id, 'label', event.currentTarget.value || undefined)} /></label>
+          <label class="check"><input type="checkbox" checked={edge.fromEnd === 'arrow'} onchange={(event) => editEdge(edge.id, 'fromEnd', event.currentTarget.checked ? 'arrow' : 'none')} /> Start arrow</label>
+          <label class="check"><input type="checkbox" checked={edge.toEnd === 'arrow' || edge.toEnd === undefined} onchange={(event) => editEdge(edge.id, 'toEnd', event.currentTarget.checked ? 'arrow' : 'none')} /> End arrow</label>
+        {/if}
+        <label>Color<select value={color} onchange={(event) => {
+          const value = event.currentTarget.value || undefined;
+          if (pickedCard) editCard(pickedCard.id, 'color', value);
+          else if (pickedEdge) editEdge(pickedEdge.id, 'color', value);
+        }}>
+          <option value="">Default</option>
+          {#each ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Purple'] as name, index (name)}
+            <option value={String(index + 1)}>{name}</option>
+          {/each}
+          {#if color && !Object.hasOwn(colorPresets, color)}<option value={color}>{color}</option>{/if}
+        </select></label>
+      </div>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .canvas-editor { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .toolbar, .inspector, .save-error { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; align-items: center; }
+  .toolbar, .save-error { border-bottom: 1px solid var(--line); }
+  .toolbar strong { margin-right: auto; overflow-wrap: anywhere; }
+  .toolbar button { min-height: 30px; }
+  .save-status { color: var(--muted); font-size: .82rem; }
+  .board { flex: 1; min-height: 130px; min-width: 0; background: var(--surface); overflow: hidden;
+    --xy-edge-stroke: var(--muted); --xy-edge-stroke-selected: var(--accent); --xy-handle-background-color: var(--muted);
+    --xy-resize-background-color: var(--accent); --xy-background-pattern-dots-color: var(--line);
+    --xy-controls-button-background-color: var(--surface); --xy-controls-button-color: var(--text);
+    --xy-controls-button-background-color-hover: var(--surface-hover); --xy-controls-button-border-color: var(--line); }
+  .inspector { border-top: 1px solid var(--line); align-items: end; max-height: 38%; overflow: auto; }
+  .inspector label { display: grid; gap: 3px; flex: 1 1 125px; min-width: 0; color: var(--muted); font-size: .83rem; }
+  .inspector input, .inspector textarea, .inspector select { width: 100%; min-width: 0; }
+  .inspector .check { display: flex; flex: 0 0 auto; align-items: center; padding: 7px 0; }
+  .inspector .check input { width: auto; }
+  .save-error, p[role='alert'] { color: var(--danger, var(--text)); }
+  p { margin: 8px; }
+</style>

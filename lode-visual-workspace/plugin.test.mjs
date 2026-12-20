@@ -3,6 +3,80 @@ import { test } from 'node:test';
 import { boardColumns } from './src/notes.ts';
 import { boundsFor, edgeGeometry, fitView } from './src/scene.ts';
 import { exploreGraph, graphDistances, graphNodeColors, graphNodeKinds, graphPluginLayout } from './src/graph.ts';
+import { cardGeometry, duplicateCards, openCanvasDraft, readCanvasDocument, saveCanvasDraft, writeCanvasDocument } from './src/canvas-document.ts';
+
+test('canvas editing preserves unknown records, extension fields, ordering, and file subpaths', () => {
+  const raw = { appMetadata: { layout: 'custom' }, nodes: [
+    { id: 'group', type: 'group', x: -80, y: -90, width: 600, height: 400, background: 'image.png' },
+    { id: 'future', type: 'future-kind', fields: [false, 42] },
+    { id: 'file', type: 'file', x: -40, y: 50, width: 180, height: 90, file: 'Notes/Plan.md', subpath: '#^first', color: '4', plugin: { key: 'stay' } },
+    { id: 'duplicate', type: 'text', x: 0, y: 0, width: 1, height: 1 },
+    { id: 'duplicate', type: 'future-kind' },
+  ], edges: [
+    { id: 'valid', fromNode: 'group', toNode: 'file', toEnd: 'none', color: '1', styleAttributes: { path: 'keep' } },
+    { id: 'hidden', fromNode: 'file', toNode: 'future', preview: false },
+  ] };
+  const document = readCanvasDocument('\uFEFF' + JSON.stringify(raw, null, '\t').replaceAll('\n', '\r\n') + '\r\n');
+  assert.deepEqual(document.originals.cards.map(({ id }) => id), ['group', 'file']);
+  assert.deepEqual(document.originals.connections.map(({ id }) => id), ['valid']);
+  const moved = cardGeometry(document.originals.cards[1], -102.6, 72, 198, 90);
+  const text = writeCanvasDocument(document, { ...document.originals, cards: [document.originals.cards[0], moved] });
+  assert.ok(text.startsWith('\uFEFF{\r\n\t') && text.endsWith('\r\n'));
+  assert.deepEqual(JSON.parse(text.slice(1)), { ...raw, nodes: raw.nodes.map((node) => node.id === 'file'
+    ? { ...node, x: -103, y: 72, width: 198 } : node) });
+  const deleted = JSON.parse(writeCanvasDocument(document, { cards: document.originals.cards.slice(0, 1), connections: [] }).slice(1));
+  assert.deepEqual(deleted.nodes, raw.nodes.filter(({ id }) => id !== 'file'));
+  assert.deepEqual(deleted.edges, []);
+  assert.equal(writeCanvasDocument(readCanvasDocument('{"extra":true}'), { cards: [], connections: [] }), '{"extra":true}');
+});
+
+test('canvas card copies retain their fields and spacing at the coordinate limit', () => {
+  const raw = { nodes: [
+    { id: 'file', type: 'file', x: 10_000_000, y: 20.5, width: 150, height: 100, file: 'Plan.md', subpath: '#Plan', color: '4', plugin: { key: 'stay' } },
+    { id: 'text', type: 'text', x: 9_999_820.5, y: -50, width: 200, height: 100, text: 'First' },
+  ], edges: [{ id: 'edge', fromNode: 'file', toNode: 'text' }] };
+  const document = readCanvasDocument(JSON.stringify(raw));
+  const copies = duplicateCards(document.originals.cards);
+  assert.equal(new Set([...raw.nodes, ...copies].map(({ id }) => id)).size, 4);
+  const scene = { ...document.originals, cards: [...document.originals.cards, ...copies] };
+  const saved = readCanvasDocument(writeCanvasDocument(document, scene)).originals;
+  assert.deepEqual(saved, {
+    cards: [...raw.nodes, ...raw.nodes.map((card, index) => ({
+      ...card, id: copies[index].id, x: card.x - 24, y: card.y + 24,
+    }))],
+    connections: raw.edges,
+  });
+});
+
+test('canvas autosave serializes edits and keeps the draft after a file conflict', async () => {
+  const source = new TextEncoder().encode('{"nodes":[],"edges":[]}');
+  const card = { id: 'card', type: 'text', text: 'First', x: 0, y: 0, width: 150, height: 100 };
+  let stamp = 1;
+  const writes = [];
+  const files = {
+    stat: async (path) => ({ path, size: source.length, stamp: String(stamp) }),
+    read: async () => source,
+    async replace(file, blob) {
+      assert.equal(file.stamp, String(stamp));
+      writes.push(JSON.parse(await blob.text()));
+      return { ...file, size: blob.size, stamp: String(++stamp) };
+    },
+  };
+  const draft = await openCanvasDraft(files, 'Planning.canvas', new AbortController().signal);
+  draft.scene = { cards: [card], connections: [] };
+  const saving = saveCanvasDraft(files, draft);
+  draft.scene = { ...draft.scene, cards: [{ ...card, text: 'Latest' }] };
+  assert.equal(saveCanvasDraft(files, draft), saving);
+  await saving;
+  assert.deepEqual(writes.map(({ nodes }) => nodes[0].text), ['First', 'Latest']);
+  assert.equal(draft.saved, draft.scene);
+  stamp += 1;
+  draft.scene = { ...draft.scene, cards: [{ ...card, text: 'Unsaved' }] };
+  await assert.rejects(saveCanvasDraft(files, draft));
+  assert.equal(draft.pending, undefined);
+  assert.equal(draft.saved.cards[0].text, 'Latest');
+  assert.equal(draft.scene.cards[0].text, 'Unsaved');
+});
 
 test('the property board groups scalar values and keeps ungrouped notes', () => {
   const property = (name, type, input) => ({ name, value: { type, input } });

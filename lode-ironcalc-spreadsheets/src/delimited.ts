@@ -37,6 +37,7 @@ export function openDelimited(bytes: Uint8Array, separator: ',' | '\t') {
 
   return {
     get(row: number, column: number) { return rows[row - 1]?.[column - 1] ?? ''; },
+    rowWidth(row: number) { return rows[row - 1]?.length ?? 0; },
     set(row: number, column: number, value: string) {
       while (rows.length < row) rows.push([]);
       const fields = rows[row - 1];

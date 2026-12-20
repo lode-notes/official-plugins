@@ -1,4 +1,4 @@
-import { watchCsv, type CsvReader } from './csv';
+import { watchChartFile, type ChartFileReader } from './chart-file';
 import { chartPoints, parseChartConfig } from './data';
 import type { ChartChoices, Dataset } from './data';
 import './render.css';
@@ -97,7 +97,7 @@ export function drawChart(config: ChartChoices, data: Dataset) {
 }
 
 export async function renderChart(output: HTMLElement, settings: string,
-  table: (id: string) => Promise<Dataset>, csv: CsvReader, signal: AbortSignal, onLayout: () => void) {
+  table: (id: string) => Promise<Dataset>, reader: ChartFileReader, signal: AbortSignal, onLayout: () => void) {
   const show = (content: HTMLElement) => {
     if (signal.aborted) return;
     output.replaceChildren(content);
@@ -116,8 +116,8 @@ export async function renderChart(output: HTMLElement, settings: string,
     if (config.source.kind === 'table') {
       draw(config, await table(config.source.id));
     } else {
-      show(message('Reading linked CSV…'));
-      watchCsv(csv, config.source.path, () => !signal.aborted && output.isConnected, (state) => {
+      show(message(`Reading linked ${config.source.kind.toUpperCase()}…`));
+      watchChartFile(reader, config.source, () => !signal.aborted && output.isConnected, (state) => {
         if ('error' in state) fail(state.error);
         else draw(config, state.data);
       });

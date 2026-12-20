@@ -2,9 +2,9 @@
   "id": "lode-tools.project-publish",
   "name": "Project Publish",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Export selected project notes as a searchable static website with links, backlinks, and local images.",
+  "description": "Export selected notes as a searchable website and preview changes live in your desktop browser.",
   "platforms": [
     "desktop",
     "mobile"

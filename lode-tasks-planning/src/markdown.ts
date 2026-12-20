@@ -1,9 +1,11 @@
+import { GFM, parser } from '@lezer/markdown';
 import { isMap, parseDocument } from 'yaml';
 
 const fileName = (path: string) => path.split('/').at(-1) ?? path;
 export const noteTitle = (path: string) => fileName(path).replace(/\.md$/i, '');
 export const isMarkdown = (path: string) => /\.md$/i.test(path);
 export const doingTaskComment = '<!-- lode-task:doing -->';
+export const markdownParser = parser.configure(GFM);
 export type JournalKind = 'daily' | 'weekly';
 
 export function templateDate(date: Date) {

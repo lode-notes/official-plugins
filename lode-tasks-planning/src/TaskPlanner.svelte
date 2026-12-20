@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -9,23 +9,23 @@
   import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import { calendarDate, shiftDay, templateDate, type JournalKind } from './markdown';
-  import { defaultTasks, type TaskSettings } from './settings';
+  import { loadSettings, maxPlannerFilterName, saveSettings } from './settings';
+  import type { InboxDateFilter, PlannerFilters, PlannerView, SavedPlannerFilter } from './settings';
   import type { PlanningState } from './state.svelte';
   import { taskPriorities, taskStatuses } from './metadata';
-  import type { TaskPriority, TaskStatus } from './metadata';
+  import type { TaskStatus } from './metadata';
   import { taskDate } from './recurrence';
   import { changeTaskStatus, editTaskDetails, newTaskLine } from './tasks';
   import type { PlannedTask, TaskDetails } from './tasks';
   import { compareTasks, taskEvents, taskKey } from './timeline';
-  import type { PlanningDate, TaskEvent } from './timeline';
+  import type { TaskEvent } from './timeline';
   import TaskCalendar from './TaskCalendar.svelte';
   import TaskCard from './TaskCard.svelte';
   import TaskForm from './TaskForm.svelte';
 
-  let { planning, settings = defaultTasks, initialNote, initialCalendarDate, initialFilter, createTask, onopen, onjournal }: {
-    planning: PlanningState; initialNote?: string; initialCalendarDate?: Date;
-    settings?: TaskSettings;
-    initialFilter?: 'today' | 'upcoming' | 'overdue'; createTask?: boolean;
+  let { planning, project, initialNote, initialCalendarDate, initialFilter, createTask, onopen, onjournal }: {
+    planning: PlanningState; project: string; initialNote?: string; initialCalendarDate?: Date;
+    initialFilter?: InboxDateFilter; createTask?: boolean;
     onopen: (task: PlannedTask) => void | Promise<void>;
     onjournal?: (kind: JournalKind, date: Date) => void | Promise<void>;
   } = $props();
@@ -42,13 +42,17 @@
   const now = new Date();
   const today = templateDate(now);
   const calendarStart = untrack(() => initialCalendarDate ?? now);
-  let view = $state<typeof views[number]['id']>(untrack(() => initialCalendarDate ? 'calendar' : initialFilter ? 'inbox' : settings.view));
-  let query = $state('');
-  let priority = $state<TaskPriority | ''>('');
-  let showDone = $state(false);
-  let dateMode = $state<PlanningDate>('all');
-  let inboxFilter = $state(untrack(() => initialFilter ?? ''));
-  let dependencyFilter = $state('');
+  const settings = untrack(() => loadSettings(project));
+  let view = $state<PlannerView>(untrack(() => initialCalendarDate ? 'calendar' : initialFilter ? 'inbox' : settings.view));
+  let filters = $state<PlannerFilters>({
+    query: '', priority: '', showDone: false, dateMode: 'all', inboxFilter: untrack(() => initialFilter ?? ''), dependencyFilter: '',
+  });
+  let savedFilters = $state.raw(settings.savedFilters);
+  let selectedFilter = $state('');
+  let namingFilter = $state(false);
+  let filterName = $state('');
+  let filterNameInput = $state<HTMLInputElement>();
+  let saveFilterButton: HTMLButtonElement;
   let month = $state(calendarDate(calendarStart.getFullYear(), calendarStart.getMonth(), 1));
   let day = $state(templateDate(calendarStart));
   let agendaStart = $state(today);
@@ -63,16 +67,16 @@
   const busy = $derived(saving);
   const blocked = $derived(planning.blocked);
   const matches = $derived.by(() => {
-    const words = query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
+    const words = filters.query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
     return planning.tasks.filter((task) => {
-      if (priority && task.priority !== priority) return false;
+      if (filters.priority && task.priority !== filters.priority) return false;
       const text = (task.title + ' ' + task.path + ' ' + (task.repeat ?? '')).toLowerCase();
       return words.every((word) => text.includes(word));
     }).sort(compareTasks);
   });
-  const visible = $derived(matches.filter((task) => showDone || !task.checked));
+  const visible = $derived(matches.filter((task) => filters.showDone || !task.checked));
   const columns = $derived(taskStatuses.map((lane) => ({ ...lane, tasks: matches.filter((task) => task.status === lane.id) })));
-  const events = $derived(taskEvents(visible, dateMode));
+  const events = $derived(taskEvents(visible, filters.dateMode));
   const selectedDate = $derived(taskDate(day) ?? now);
   const selectedEvents = $derived(events.get(day) ?? []);
   const agendaDays = $derived.by(() => {
@@ -82,6 +86,7 @@
   });
   const agendaCount = $derived(agendaDays.reduce((total, current) => total + current.tasks.length, 0));
   const inbox = $derived(visible.filter((task) => {
+    const { dependencyFilter, inboxFilter } = filters;
     if (dependencyFilter === 'blocked' && !blocked.has(task)) return false;
     if (dependencyFilter === 'unblocked' && (task.checked || blocked.has(task))) return false;
     if (inboxFilter === 'overdue') return !task.checked && task.due && task.due < today;
@@ -91,10 +96,70 @@
   }));
   const overdue = $derived(inbox.filter((task) => !task.checked && task.due && task.due < today).length);
 
-  function switchView(next: typeof view) {
+  function filtersChanged() {
+    selectedFilter = '';
+    limit = pageSize;
+  }
+
+  function switchView(next: PlannerView) {
+    if (next !== view) selectedFilter = '';
     view = next;
     limit = pageSize;
     endDrag();
+  }
+
+  function applyFilter(name: string) {
+    const saved = savedFilters.find((item) => item.name === name);
+    if (!saved) return;
+    const { name: selected, view: savedView, ...values } = saved;
+    switchView(savedView);
+    filters = values;
+    selectedFilter = selected;
+  }
+
+  async function toggleFilterName() {
+    namingFilter = !namingFilter;
+    filterName = '';
+    if (namingFilter) {
+      await tick();
+      filterNameInput?.focus();
+    } else saveFilterButton.focus();
+  }
+
+  function changeSavedFilters(change: (current: SavedPlannerFilter[]) => SavedPlannerFilter[], message: string) {
+    error = feedback = '';
+    try {
+      const current = loadSettings(project);
+      const next = change(current.savedFilters);
+      saveSettings(project, { ...current, savedFilters: next });
+      savedFilters = next;
+      feedback = message;
+      return true;
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+      return false;
+    }
+  }
+
+  function saveFilter(event: SubmitEvent) {
+    event.preventDefault();
+    const name = filterName.trim();
+    if (changeSavedFilters((current) => {
+      if (!name || name.length > maxPlannerFilterName) throw new Error('Enter a name for the saved filter.');
+      if (current.some((filter) => filter.name.toLowerCase() === name.toLowerCase())) {
+        throw new Error('A saved filter already uses that name.');
+      }
+      return [...current, { ...filters, view, name }];
+    }, 'Filter saved.')) {
+      selectedFilter = name;
+      void toggleFilterName();
+    }
+  }
+
+  function removeFilter() {
+    if (changeSavedFilters((current) => current.filter(({ name }) => name !== selectedFilter), 'Filter removed.')) {
+      selectedFilter = '';
+    }
   }
 
   function chooseMonth(next: Date) {
@@ -197,26 +262,44 @@
     </div>
   </div>
   <div class="planner-filters">
-    <input type="search" placeholder="Filter tasks" aria-label="Filter tasks" bind:value={query} oninput={() => limit = pageSize} />
-    <select aria-label="Filter by priority" bind:value={priority} onchange={() => limit = pageSize}>
+    <input type="search" placeholder="Filter tasks" aria-label="Filter tasks" bind:value={filters.query} oninput={filtersChanged} />
+    <select aria-label="Filter by priority" bind:value={filters.priority} onchange={filtersChanged}>
       <option value="">All priorities</option>
       {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label} priority</option>{/each}
     </select>
-    {#if view !== 'board'}<label><input type="checkbox" bind:checked={showDone} /> Show completed</label>{/if}
+    {#if view !== 'board'}<label><input type="checkbox" bind:checked={filters.showDone} onchange={filtersChanged} /> Show completed</label>{/if}
     {#if view === 'inbox'}
-      <select aria-label="Filter by date" bind:value={inboxFilter} onchange={() => limit = pageSize}>
+      <select aria-label="Filter by date" bind:value={filters.inboxFilter} onchange={filtersChanged}>
         <option value="">All dates</option><option value="today">Today</option>
         <option value="upcoming">Upcoming</option><option value="overdue">Overdue</option>
       </select>
-      <select aria-label="Filter by dependencies" bind:value={dependencyFilter} onchange={() => limit = pageSize}>
+      <select aria-label="Filter by dependencies" bind:value={filters.dependencyFilter} onchange={filtersChanged}>
         <option value="">All dependencies</option><option value="unblocked">Unblocked</option><option value="blocked">Blocked</option>
       </select>
     {/if}
     {#if view === 'calendar' || view === 'agenda'}
-      <select aria-label="Planning dates" bind:value={dateMode}>
+      <select aria-label="Planning dates" bind:value={filters.dateMode} onchange={filtersChanged}>
         <option value="all">All dates</option><option value="due">Due dates</option>
         <option value="scheduled">Scheduled dates</option><option value="start">Start dates</option>
       </select>
+    {/if}
+  </div>
+
+  <div class="planner-filters" role="group" aria-label="Saved planner filters">
+    {#if savedFilters.length}
+      <select class="saved-filter-name" aria-label="Saved filters" value={selectedFilter} onchange={(event) => applyFilter(event.currentTarget.value)}>
+        <option value="" disabled>Saved filters</option>
+        {#each savedFilters as saved (saved.name)}<option value={saved.name}>{saved.name}</option>{/each}
+      </select>
+    {/if}
+    <button type="button" class="secondary" bind:this={saveFilterButton} aria-expanded={namingFilter} onclick={toggleFilterName}>Save current filters</button>
+    {#if selectedFilter}<button type="button" class="secondary" onclick={removeFilter}>Remove saved filter</button>{/if}
+    {#if namingFilter}
+      <form class="planner-filters" onsubmit={saveFilter}>
+        <label>Filter name <input class="saved-filter-name" bind:this={filterNameInput} bind:value={filterName} maxlength={maxPlannerFilterName} required /></label>
+        <button type="submit" class="primary">Save filter</button>
+        <button type="button" class="secondary" onclick={toggleFilterName}>Cancel</button>
+      </form>
     {/if}
   </div>
 
@@ -305,6 +388,7 @@
   nav button[aria-pressed='true'] { background: var(--highlight); color: var(--accent); border-color: var(--accent); }
   .planner-filters input[type='search'] { flex: 1; min-width: min(100%, 160px); }
   .planner-filters label { display: flex; align-items: center; gap: 4px; }
+  .saved-filter-name { min-width: 0; max-width: 100%; }
   .planner-count, p, h3 { margin: 0; }
   .planner-count { font-size: .82em; }
   h3 { font-size: .94rem; margin-bottom: 4px; }

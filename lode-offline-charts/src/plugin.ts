@@ -1,10 +1,10 @@
 import { mount, unmount } from 'svelte';
 import type { TrustedPluginContextV15 } from '@lode/plugin-sdk';
 import ChartSetup from './ChartSetup.svelte';
-import type { CsvReader } from './csv';
+import type { ChartFileReader } from './chart-file';
 import { indexedTables } from './data';
 import { renderChart } from './render';
-import { isProjectCsvPath } from './source.ts';
+import { chartFileFormat } from './source.ts';
 
 export function activate(api: TrustedPluginContextV15) {
   const files = api.projectFiles;
@@ -14,22 +14,22 @@ export function activate(api: TrustedPluginContextV15) {
   if (!files || !attachmentPaths || !notes || !capture) {
     throw new Error('Update Lode to a version that supports the Offline Charts plugin.');
   }
-  const maxCsvBytes = 2 * 1024 * 1024;
-  const reader: CsvReader = {
-    async readChartCsv(path, previous) {
-      if (!isProjectCsvPath(path)) throw new Error('Choose a CSV inside this project.');
+  const maxFileBytes = 2 * 1024 * 1024;
+  const reader: ChartFileReader = {
+    async readChartFile(path, previous) {
+      if (!chartFileFormat(path)) throw new Error('Choose a CSV or TSV file inside this project.');
       const file = await files.stat(path);
       const stamp = file.modified === undefined ? undefined : file.stamp;
       if (previous !== undefined && stamp === previous) return;
-      if (file.size > maxCsvBytes) throw new Error('This CSV exceeds the 2 MiB chart limit.');
-      const bytes = await files.read(file, maxCsvBytes, api.signal);
+      if (file.size > maxFileBytes) throw new Error('This data file exceeds the 2 MiB chart limit.');
+      const bytes = await files.read(file, maxFileBytes, api.signal);
       return { stamp, text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
     },
   };
 
   api.commands.register('offline-chart', {
     title: 'Create offline chart',
-    keywords: 'table csv plot graph bar line scatter axis',
+    keywords: 'table csv tsv plot graph bar line scatter axis',
     available: ({ kind, view }) => kind === 'note' && view !== 'read' ? true : null,
     async run({ pane }) {
       const target = capture(pane);
@@ -37,7 +37,7 @@ export function activate(api: TrustedPluginContextV15) {
       const { anchor, head } = target.ranges[0];
       const selection = { from: Math.min(anchor, head), to: Math.max(anchor, head) };
       let paths: string[] = [];
-      try { paths = attachmentPaths().filter(isProjectCsvPath).sort(); }
+      try { paths = attachmentPaths().filter((path) => chartFileFormat(path)).sort(); }
       catch { /* Table setup can proceed without attachment access. */ }
       const project = api.project.split(/[\\/]/).filter(Boolean).at(-1) ?? 'this project';
       await api.dialogs.open({

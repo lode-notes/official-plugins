@@ -25,6 +25,7 @@ export class ReadingHighlightSession {
   error = $state('');
   exports = $state(0);
   settling = $state(0);
+  lastSync = $state.raw<{ booksUpdated: number; highlightsAdded: number; filesFailed: number }>();
   issues = $state.raw<{ path: string; error: string }[]>([]);
   recent = $state.raw<{ path: string; title: string; added: number }[]>([]);
   private observed = new Map<string, ObservedExport>();
@@ -99,6 +100,7 @@ export class ReadingHighlightSession {
     this.observed.clear();
     this.error = '';
     this.exports = this.settling = 0;
+    this.lastSync = undefined;
     this.issues = [];
     this.recent = [];
   }
@@ -123,22 +125,30 @@ export class ReadingHighlightSession {
       this.exports = files.length;
       this.settling = files.length - [...next.values()].filter(({ settled }) => settled).length;
       let destinations: Map<string, string> | undefined;
+      const additions = { books: new Set<string>(), highlights: 0 };
+      let filesAttempted = 0;
+      let filesFailed = 0;
       for (const file of files) {
         const entry = next.get(file.path)!;
         if (!this.active || signal.aborted) return;
         if (!entry.settled || (!retry && (entry.done || entry.invalid))) continue;
+        filesAttempted++;
         try {
           destinations ??= this.existingDestinations();
-          await this.syncExport(file, entry, destinations, signal);
+          await this.syncExport(file, entry, destinations, additions, signal);
           entry.done = true;
           entry.error = undefined;
         } catch (error) {
+          filesFailed++;
           entry.done = false;
           entry.error = message(error);
         }
       }
       if (this.active && !signal.aborted) {
         this.issues = [...next].flatMap(([path, { error }]) => error ? [{ path, error }] : []);
+        if (filesAttempted) {
+          this.lastSync = { booksUpdated: additions.books.size, highlightsAdded: additions.highlights, filesFailed };
+        }
       }
     } catch (error) {
       if (this.active && !signal.aborted) this.error = 'Could not scan the export folder. ' + message(error);
@@ -159,7 +169,8 @@ export class ReadingHighlightSession {
     return destinations;
   }
 
-  private async syncExport(file: PluginProjectFile, entry: ObservedExport, destinations: Map<string, string>, signal: AbortSignal) {
+  private async syncExport(file: PluginProjectFile, entry: ObservedExport, destinations: Map<string, string>,
+    additions: { books: Set<string>; highlights: number }, signal: AbortSignal) {
     if (file.size > highlightExportLimit) {
       entry.invalid = true;
       throw new Error('KOReader JSON exports must be no larger than 8 MiB.');
@@ -186,6 +197,8 @@ export class ReadingHighlightSession {
       }, signal);
       destinations.set(id, saved);
       if (added && this.active && !signal.aborted) {
+        additions.books.add(id);
+        additions.highlights += added;
         const prior = this.recent.find(({ path }) => path === saved);
         this.recent = [{ path: saved, title, added: added + (prior?.added ?? 0) }, ...this.recent.filter(({ path }) => path !== saved)].slice(0, 12);
       }

@@ -1,6 +1,6 @@
 # Bases Map
 
-Plot notes from a saved or embedded Base on an offline world map. Filters, sorting, limits, and calculated columns come from the Base. Select a marker to see the view’s properties, then choose **Open note** to open the source.
+Plot notes from a saved or embedded Base on an offline world map. Filters, sorting, limits, and calculated columns come from the Base. Select a marker or an entry in **Places** to see the view’s properties, then choose **Open note** to open the source or **Copy coordinates** to copy its latitude and longitude.
 
 ## Set up a map
 

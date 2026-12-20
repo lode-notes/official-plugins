@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { initSync, Model } from '@ironcalc/wasm-xlsx';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { JSDOM } from 'jsdom';
 import { openDelimited } from './src/delimited.ts';
+import { activate } from './src/plugin.ts';
 import { address, openXlsx, parseAddress } from './src/xlsx.ts';
 
 const { window } = new JSDOM();
 globalThis.DOMParser = window.DOMParser;
 globalThis.XMLSerializer = window.XMLSerializer;
-initSync({ module: readFileSync(new URL('./node_modules/@ironcalc/wasm-xlsx/wasm_bg.wasm', import.meta.url)) });
+const wasm = readFileSync(new URL('./node_modules/@ironcalc/wasm-xlsx/wasm_bg.wasm', import.meta.url));
+initSync({ module: wasm });
+globalThis.LODE_SPREADSHEET_CSS = '';
+globalThis.LODE_IRONCALC_WASM = gzipSync(wasm).toString('base64');
 
 test('CSV retains literal values, BOM, quoted newlines and line endings', () => {
   const file = openDelimited(strToU8('\ufeffid,description\r\n0001,"a ""quote""\nand a comma, here"\r\n'), ',');
@@ -89,3 +94,57 @@ test('shared formula ranges and protected worksheets are read-only', () => withM
   files[path] = strToU8(sheet.replace('</sheetData>', '</sheetData><sheetProtection sheet="1"/>'));
   assert.equal(openXlsx(zipSync(files)).canEdit('Sheet1'), false);
 }));
+
+test('copy row uses formatted values from the selected worksheet, including off-page cells', async (t) => {
+  const bytes = withModel((model) => {
+    model.newSheet();
+    model.setUserInput(0, 2, 1, 'Wrong sheet');
+    model.setUserInput(1, 2, 1, '20%');
+    model.setUserInput(1, 2, 3, '=A2*100');
+    model.setUserInput(1, 2, 13, 'North | South\nTotal');
+    return model.toXlsx();
+  });
+  const { window } = new JSDOM('<main></main>');
+  const path = 'test.xlsx';
+  const copied = [];
+  let denyClipboard = false;
+  Object.defineProperty(window.navigator, 'clipboard', { value: {
+    async writeText(text) {
+      if (denyClipboard) throw new Error('Permission denied.');
+      copied.push(text);
+    },
+  } });
+  let mount;
+  const signal = new AbortController().signal;
+  const stop = activate({
+    platform: 'desktop', signal, addStyle: () => () => {},
+    projectFiles: { stat: async () => ({ path, size: bytes.length, stamp: '1' }), read: async () => bytes },
+    workspace: { registerFileViewer(extension, viewer) {
+      if (extension === 'xlsx') mount = viewer;
+      return () => {};
+    } },
+  });
+  const root = window.document.querySelector('main');
+  const close = mount(root, { path, signal });
+  t.after(() => { close(); stop(); window.close(); });
+  const copy = [...root.querySelectorAll('button')].find((button) => button.textContent === 'Copy row as Markdown');
+  assert.equal(copy.disabled, true);
+  await new Promise(setImmediate);
+  assert.equal(copy.disabled, false);
+  const sheets = root.querySelector('select');
+  sheets.value = '1';
+  sheets.dispatchEvent(new window.Event('change'));
+  root.querySelector('[data-cell="A2"]').click();
+  assert.equal(root.querySelector('[data-cell="A2"]').textContent, '20%');
+  assert.equal(root.querySelector('[data-cell="C2"]').textContent, '20');
+  assert.equal(root.querySelector('[data-cell="M2"]'), null);
+  copy.click();
+  await new Promise(setImmediate);
+  const values = ['20%', '', '20', ...Array(9).fill(''), 'North \\| South<br>Total'];
+  assert.deepEqual(copied, [`| ${values.join(' | ')} |`]);
+  assert.equal(root.querySelector('[role="status"]').textContent, 'Copied row 2 as Markdown.');
+  denyClipboard = true;
+  copy.click();
+  await new Promise(setImmediate);
+  assert.match(root.querySelector('[role="alert"]').textContent, /Could not copy row 2.*Permission denied/);
+});

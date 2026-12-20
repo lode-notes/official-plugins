@@ -23,7 +23,7 @@ const script = output.find(({ type }) => type === 'chunk');
 const style = output.find(({ fileName }) => fileName.endsWith('.css'));
 if (!script || !style) throw new Error('The planner build must contain JavaScript and CSS.');
 const css = String(style.source) + '\n' +
-  'dialog[data-dialog="trusted-modal"]:has(.task-planner) { width: min(1100px, calc(100vw - 28px)); }';
+  'dialog[data-dialog="trusted-modal"]:has(.task-planner, .markdown-board) { width: min(1100px, calc(100vw - 28px)); }';
 const webview = script.code + `\nvar LodeWebviewPlugin = { activate(api) {
   const result = TasksPlanning.activate(api);
   api.addStyle(${JSON.stringify(css)});

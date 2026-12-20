@@ -110,13 +110,25 @@ function mount(container, context) {
     card.replaceChildren();
     if (!pin) return;
     const heading = element('strong', '', pin.title);
+    const coordinateText = `${pin.lat}, ${pin.lon}`;
     const details = element('dl');
     for (const [index, column] of columns.entries()) {
       const value = text(pin.values[index]);
       if (value) details.append(element('dt', '', column.title), element('dd', '', value));
     }
-    card.append(heading, element('p', 'meta', `${pin.lat}, ${pin.lon}`), details,
-      button('Open note', () => context.open(pin.path)));
+    const actions = element('div', 'tools');
+    const copyStatus = element('p', 'meta');
+    copyStatus.setAttribute('role', 'status');
+    actions.append(button('Open note', () => context.open(pin.path)), button('Copy coordinates', async () => {
+      copyStatus.textContent = '';
+      try {
+        await navigator.clipboard.writeText(coordinateText);
+        copyStatus.textContent = 'Coordinates copied';
+      } catch {
+        copyStatus.textContent = 'Could not copy coordinates';
+      }
+    }));
+    card.append(heading, element('p', 'meta', coordinateText), details, actions, copyStatus);
   }
 
   function renderList() {

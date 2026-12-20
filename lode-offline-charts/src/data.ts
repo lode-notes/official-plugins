@@ -1,12 +1,13 @@
 import { Lexer } from 'marked';
 import type { Token, Tokens } from 'marked';
-import { chartLanguage, chartTableMarker, delimitedRows, frontmatter, isProjectCsvPath,
-  numericTableValue, tableFormulaComment } from './source.ts';
+import { chartFileFormat, chartLanguage, chartTableMarker, delimitedRows, frontmatter,
+  numericTableValue, tableFormulaComment, type ChartFileFormat } from './source.ts';
 
 export const chartTypes = ['bar', 'line', 'scatter'] as const;
 export type ChartType = typeof chartTypes[number];
 export type Column = { name: string; occurrence: number };
-export type ChartSource = { kind: 'table'; id: string } | { kind: 'csv'; path: string };
+export type ChartFileSource = { kind: ChartFileFormat; path: string };
+export type ChartSource = { kind: 'table'; id: string } | ChartFileSource;
 export type ChartConfig = { version: 1; source: ChartSource; type: ChartType; x: Column; y: Column };
 export type ChartChoices = Pick<ChartConfig, 'type' | 'x' | 'y'>;
 export type ChartEdit = { from: number; insert: string };
@@ -26,7 +27,8 @@ export function parseChartConfig(text: string): ChartConfig {
   const source = config?.source;
   if (config?.version !== 1 || !chartTypes.includes(config.type!) || !column(config.x) || !column(config.y)
       || !(source?.kind === 'table' && typeof source.id === 'string' && /^[a-f0-9-]{36}$/.test(source.id)
-        || source?.kind === 'csv' && typeof source.path === 'string' && isProjectCsvPath(source.path))) {
+        || (source?.kind === 'csv' || source?.kind === 'tsv') && typeof source.path === 'string'
+          && chartFileFormat(source.path) === source.kind)) {
     throw new Error('Invalid chart settings. Check the lode-chart block in Source view.');
   }
   return config as ChartConfig;
@@ -43,10 +45,10 @@ function dataset(header: string[], rows: string[][]): Dataset {
   return { columns, rows };
 }
 
-export function csvDataset(text: string) {
-  const rows = delimitedRows(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), ',')
+export function chartFileDataset(text: string, format: ChartFileFormat) {
+  const rows = delimitedRows(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), format === 'tsv' ? '\t' : ',')
     ?.filter((row) => row.length > 1 || row[0]?.trim());
-  if (!rows?.length) throw new Error('Use a UTF-8, comma-separated CSV with a header row.');
+  if (!rows?.length) throw new Error(`Use a UTF-8 ${format.toUpperCase()} file with a header row.`);
   const [header, ...body] = rows;
   return dataset(header, body);
 }
@@ -100,12 +102,14 @@ export function chartDraft(note: string, selection: ChartSelection) {
   const target = content[index];
   const table = target ? tableDataset(target.token as Tokens.Table) : undefined;
 
-  function insert(choices: ChartChoices, csvPath?: string): ChartEdit[] {
+  function insert(choices: ChartChoices, filePath?: string): ChartEdit[] {
     const changes: ChartEdit[] = [];
     let source: ChartSource;
     let position: number;
-    if (csvPath !== undefined) {
-      source = { kind: 'csv', path: csvPath };
+    if (filePath !== undefined) {
+      const kind = chartFileFormat(filePath);
+      if (!kind) throw new Error('Choose a CSV or TSV file inside this project.');
+      source = { kind, path: filePath };
       const block = content.find(({ from, to }) => from <= selection.to && selection.to <= to);
       // Put the fence after the current block, never inside prose, a table, or frontmatter.
       position = block?.to ?? Math.max(selection.to, frontmatter(note)?.end ?? 0);

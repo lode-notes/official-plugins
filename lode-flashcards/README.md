@@ -6,6 +6,8 @@ Install the release from **Settings → Official plugins → Browse official** w
 
 Run **Turn line into flashcard** from the command palette or editor context menu. A line written as `Question :: Answer` fills the form. Run **Review flashcards** to study due cards or choose **Review flashcards · #tag**. Set daily limits and the scheduling preset in the plugin’s settings. [Flashcard Review guide](https://docs.lodenotes.com/workflows/flashcards/)
 
+Choose a tag in the review dialog and select **Practice by tag** to study its cards at any time. Practice includes cards that are due later and works outside the daily review limits. Select **Back to review** to return to the scheduled queue.
+
 ## Development
 
 ```sh

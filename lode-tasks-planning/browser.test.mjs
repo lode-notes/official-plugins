@@ -7,23 +7,23 @@ import { test } from 'node:test';
 import { createServer } from 'vite';
 
 const app = process.env.LODE_APP_DIR ? resolve(process.env.LODE_APP_DIR) : fileURLToPath(new URL('../../Lode/', import.meta.url));
-const { chromium } = createRequire(resolve(app, 'package.json'))('playwright-core');
+const { chromium, devices } = createRequire(resolve(app, 'package.json'))('playwright-core');
 const entry = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + entry.asset, import.meta.url), 'utf8'));
 
-test('installed planner uses existing settings, updates task queries, and preserves recurring Markdown edits', { timeout: 90_000 }, async () => {
+async function withPlanner({ mobile = false, modify = true }, check) {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
     await server.listen();
     browser = await chromium.launch(process.env.LODE_TEST_BROWSER
       ? { executablePath: process.env.LODE_TEST_BROWSER } : { channel: 'msedge' });
-    const page = await browser.newPage({ viewport: { width: 1320, height: 880 }, locale: 'en-US' });
+    const page = await browser.newPage(mobile ? devices['Pixel 7'] : { viewport: { width: 1320, height: 880 }, locale: 'en-US' });
     page.setDefaultTimeout(12_000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(({ manifest, webview, sha256 }) => {
-      const root = 'C:/Tasks fixture';
+    await page.addInitScript(({ manifest, webview, sha256, mobile, modify }) => {
+      const root = mobile ? '/private/Projects/Tasks fixture' : 'C:/Tasks fixture';
       const fence = String.fromCharCode(96).repeat(3);
       const text = new TextEncoder();
       const dirs = new Set([root]);
@@ -31,6 +31,7 @@ test('installed planner uses existing settings, updates task queries, and preser
         '00 Dashboard.md': '# Task dashboard\n\n' + fence + 'tasks\nnot done\nis not blocked\n' + fence + '\n',
         'Work.md': '# Work\n\n- [ ] Draft 🆔 draft\n- [ ] Review ⛔ draft 🔁 every week 📅 2026-12-15\n' +
           '- [ ] Editorial 🔁 every month 📅 2026-12-20\n',
+        'Board.md': '---\nkanban-plugin: board\n---\n\n## Backlog\n\n- [ ] First\n- [ ] Second\n    Details\n\n## Done\n\n**Complete**\n',
       }).map(([path, source]) => [root + '/' + path, text.encode(source)]));
       const handles = new Map();
       let handle = 0;
@@ -46,9 +47,11 @@ test('installed planner uses existing settings, updates task queries, and preser
       localStorage.setItem('lode.built-in-settings.v1.' + JSON.stringify([root, 'tasks']),
         JSON.stringify({ inbox: 'Planning/Tasks.md', view: 'calendar', weekStart: 0 }));
       localStorage.setItem('lode.community-plugin-grants.v1', JSON.stringify([{
-        project: root, id: manifest.id, fingerprint: sha256, permissions: manifest.permissions,
+        project: root, id: manifest.id, fingerprint: sha256,
+        permissions: manifest.permissions.filter((permission) => modify || permission !== 'vault:modify'),
       }]));
       window.readNote = (name) => new TextDecoder().decode(files.get(root + '/' + name));
+      window.writeNote = (name, source) => files.set(root + '/' + name, text.encode(source));
       window.isTauri = true;
       window.__TAURI_INTERNALS__ = {
         metadata: { currentWindow: { label: 'main' } },
@@ -56,6 +59,7 @@ test('installed planner uses existing settings, updates task queries, and preser
         async invoke(command, args = {}) {
           const { path, rid } = args;
           switch (command) {
+            case 'mobile_projects': return args.action.type === 'list' ? ['Tasks fixture'] : root;
             case 'plugin:dialog|open': return root;
             case 'plugin:path|join': return args.paths.join('/').replace(/\\/g, '/');
             case 'plugin:event|listen': return 1;
@@ -98,6 +102,7 @@ test('installed planner uses existing settings, updates task queries, and preser
                 activate(api) {
                   try {
                     load(modules).activate(api);
+                    window.plannerPlatform = api.platform;
                     window.plannerActivation = 'ready';
                   } catch (error) {
                     window.plannerActivation = String(error);
@@ -111,18 +116,29 @@ test('installed planner uses existing settings, updates task queries, and preser
           }
         },
       };
-    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256 });
+    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify });
     await page.goto(server.resolvedUrls.local[0]);
     await page.getByRole('button', { name: 'Open project', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Open folder…', exact: true }).click();
+    await page.getByRole('button', { name: mobile ? 'Tasks fixture' : 'Open folder…', exact: true }).click();
     await page.waitForFunction(() => window.plannerActivation, undefined, { timeout: 15_000 });
     assert.equal(await page.evaluate(() => window.plannerActivation), 'ready');
+    assert.equal(await page.evaluate(() => window.plannerPlatform), mobile ? 'mobile' : 'desktop');
 
     const run = async (name) => {
-      await page.keyboard.press('Control+k');
+      await page.getByRole('button', { name: 'Command palette', exact: true }).click();
       await page.getByRole('combobox', { name: 'Search the command palette' }).fill('>' + name);
       await page.getByRole('option').filter({ has: page.locator('strong').and(page.getByText(name, { exact: true })) }).click();
     };
+    await check(page, run);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+}
+
+test('installed planner updates task queries, recurring tasks, and Markdown boards', { timeout: 90_000 }, () =>
+  withPlanner({}, async (page, run) => {
     await run('Open task planner');
     const planner = page.getByRole('dialog', { name: 'Tasks and Planning', exact: true });
     await planner.getByLabel('Task calendar month').waitFor();
@@ -157,6 +173,37 @@ test('installed planner uses existing settings, updates task queries, and preser
     await editorial.first().click();
     await page.waitForFunction(() => window.readNote('Work.md').includes('📅 2027-01-20'));
 
+    await page.locator('button[data-tree-path="Board.md"]').click();
+    await page.locator('[data-note-path="Board.md"]').waitFor();
+    await run('Open Markdown board');
+    const board = page.getByRole('dialog', { name: 'Board — Markdown board', exact: true });
+    const backlog = board.getByRole('region', { name: 'Backlog' });
+    const done = board.getByRole('region', { name: 'Done' });
+    await backlog.getByRole('button', { name: 'Move Second' }).dragTo(backlog.getByRole('button', { name: 'Move First' }), { targetPosition: { x: 15, y: 4 } });
+    await board.getByRole('status').filter({ hasText: 'Card moved to Backlog.' }).waitFor();
+    assert.match(await page.evaluate(() => window.readNote('Board.md')), /## Backlog\n\n- \[ \] Second\n    Details\n- \[ \] First/u);
+    await backlog.getByRole('button', { name: 'Move Second' }).press('Enter');
+    await board.getByLabel('Destination').selectOption({ label: 'End of Done' });
+    await board.getByRole('button', { name: 'Move card', exact: true }).click();
+    await done.getByRole('button', { name: 'Move Second (completed)', exact: true }).waitFor();
+    assert.match(await page.evaluate(() => window.readNote('Board.md')), /## Done\n\n\*\*Complete\*\*\n\n- \[x\] Second\n    Details/u);
+
+    const external = await page.evaluate(() => {
+      const changed = window.readNote('Board.md').replace('First', 'Externally edited');
+      window.writeNote('Board.md', changed);
+      return changed;
+    });
+    await backlog.getByRole('button', { name: 'Move First' }).click();
+    await board.getByLabel('Destination').selectOption({ label: 'End of Done' });
+    await board.getByRole('button', { name: 'Move card', exact: true }).click();
+    await board.getByRole('alert').filter({ hasText: 'The note changed' }).waitFor();
+    assert.equal(await page.evaluate(() => window.readNote('Board.md')), external);
+    await board.getByRole('button', { name: 'Reload board' }).click();
+    await backlog.getByRole('button', { name: 'Move Externally edited' }).waitFor();
+    await board.getByRole('button', { name: 'Close dialog' }).click();
+    await page.locator('button[data-tree-path="Work.md"]').click();
+    await page.locator('[data-note-path="Work.md"]').waitFor();
+
     await run('Manage plugins');
     const settings = page.getByRole('dialog', { name: 'Official plugins' });
     await settings.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Tasks and Planning/ }).click();
@@ -165,9 +212,81 @@ test('installed planner uses existing settings, updates task queries, and preser
     await editorial.last().click();
     await page.waitForFunction(() => window.readNote('Work.md').includes('- [x] Editorial 🔁 every month 📅 2027-01-20'));
     assert.doesNotMatch(await page.evaluate(() => window.readNote('Work.md')), /📅 2027-02-20/u);
-    assert.deepEqual(errors, []);
-  } finally {
-    await browser?.close();
-    await server.close();
-  }
-});
+  }));
+
+test('named planner filters restore the view and filter fields across planner sessions', { timeout: 60_000 }, () =>
+  withPlanner({}, async (page, run) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
+    await run('Open task planner');
+    const planner = page.getByRole('dialog', { name: 'Tasks and Planning', exact: true });
+    const close = planner.getByRole('button', { name: 'Close dialog' });
+    const saved = planner.getByLabel('Saved filters', { exact: true });
+    const search = planner.getByLabel('Filter tasks', { exact: true });
+    const priority = planner.getByLabel('Filter by priority');
+    const date = planner.getByLabel('Filter by date');
+    const dependencies = planner.getByLabel('Filter by dependencies');
+    const completed = planner.getByLabel('Show completed');
+    const planningDates = planner.getByLabel('Planning dates');
+    await planningDates.selectOption('due');
+    await planner.getByRole('button', { name: 'Inbox', exact: true }).click();
+    await search.fill('Work.md');
+    await priority.selectOption('normal');
+    await date.selectOption('overdue');
+    await dependencies.selectOption('unblocked');
+    await completed.check();
+    await planner.getByRole('button', { name: 'Save current filters' }).click();
+    await planner.getByLabel('Filter name').fill('Overdue and unblocked');
+    await planner.getByRole('button', { name: 'Save filter', exact: true }).click();
+    await planner.getByText('Filter saved.', { exact: true }).waitFor();
+    await close.click();
+
+    await run('Open task planner');
+    assert.equal(await planningDates.inputValue(), 'all');
+    await saved.selectOption('Overdue and unblocked');
+    assert.equal(await search.inputValue(), 'Work.md');
+    assert.equal(await priority.inputValue(), 'normal');
+    assert.equal(await date.inputValue(), 'overdue');
+    assert.equal(await dependencies.inputValue(), 'unblocked');
+    assert.equal(await completed.isChecked(), true);
+    const tasks = planner.getByRole('list', { name: 'Task inbox' });
+    await tasks.getByText('Editorial', { exact: true }).waitFor();
+    assert.equal(await tasks.getByRole('listitem').count(), 1);
+    await planner.getByRole('button', { name: 'Calendar', exact: true }).click();
+    assert.equal(await planningDates.inputValue(), 'due');
+    await saved.selectOption('Overdue and unblocked');
+    await planner.getByRole('button', { name: 'Remove saved filter' }).click();
+    await planner.getByText('Filter removed.', { exact: true }).waitFor();
+    await close.click();
+
+    await run('Open task planner');
+    await planningDates.waitFor();
+    assert.equal(await saved.count(), 0);
+  }));
+
+test('mobile board moves use the touch controls and save to the note', { timeout: 60_000 }, () =>
+  withPlanner({ mobile: true }, async (page, run) => {
+    await page.getByRole('button', { name: 'Toggle project sidebar' }).tap();
+    await page.locator('button[data-tree-path="Board.md"]').tap();
+    await page.locator('[data-note-path="Board.md"]').waitFor();
+    await run('Open Markdown board');
+    const board = page.getByRole('dialog', { name: 'Board — Markdown board' });
+    await board.getByRole('button', { name: 'Move First' }).tap();
+    await board.getByLabel('Destination').selectOption({ label: 'End of Done' });
+    await board.getByRole('button', { name: 'Move card', exact: true }).tap();
+    await board.getByRole('status').filter({ hasText: 'Card moved to Done.' }).waitFor();
+    assert.match(await page.evaluate(() => window.readNote('Board.md')), /\*\*Complete\*\*\n\n- \[x\] First/u);
+  }));
+
+test('board moves respect a denied note modification grant', { timeout: 60_000 }, () =>
+  withPlanner({ modify: false }, async (page, run) => {
+    const source = await page.evaluate(() => window.readNote('Board.md'));
+    await page.locator('button[data-tree-path="Board.md"]').click();
+    await page.locator('[data-note-path="Board.md"]').waitFor();
+    await run('Open Markdown board');
+    const board = page.getByRole('dialog', { name: 'Board — Markdown board' });
+    await board.getByRole('button', { name: 'Move First' }).click();
+    await board.getByLabel('Destination').selectOption({ label: 'End of Done' });
+    await board.getByRole('button', { name: 'Move card', exact: true }).click();
+    await board.getByRole('alert').filter({ hasText: 'needs vault:modify' }).waitFor();
+    assert.equal(await page.evaluate(() => window.readNote('Board.md')), source);
+  }));

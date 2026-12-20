@@ -3,7 +3,9 @@
   import type { CanvasMountContext, VisualWorkspaceHost } from './host';
   import SpatialView from './SpatialView.svelte';
 
-  let { host, context }: { host: VisualWorkspaceHost; context: CanvasMountContext } = $props();
+  let { host, context, onedit, editError = '' }: {
+    host: VisualWorkspaceHost; context: CanvasMountContext; onedit?: () => void; editError?: string;
+  } = $props();
   const { path, embedded, open, navigate, copy, onLayout } = untrack(() => context);
   let files = $state.raw(new Set<string>());
   let fileRevision = $state(0);
@@ -104,9 +106,10 @@
       {#if copy}<button class="secondary" onclick={() => copy?.(host.canvasEmbedLink(path))}>Copy embed link</button>{/if}
       <button class="secondary" onclick={() => revision++}>Reload canvas</button>
       <button class="secondary" onclick={saveCopy}>Save a copy</button>
+      {#if onedit}<button class="secondary" onclick={onedit}>Edit canvas</button>{/if}
     {/if}
   </header>
-  {#if exportError}<p role="alert">{exportError}</p>{/if}
+  {#if exportError || editError}<p role="alert">{exportError || editError}</p>{/if}
   {#if error}
     <p role="alert">Could not preview canvas. {error}</p>
   {:else if !canvas}

@@ -12,7 +12,7 @@
     { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' },
     { id: 'outline', name: 'Create an outline', text: 'Organize the main points in the attached material into a Markdown outline.' },
   ];
-  let { host, initialScope, path, selection, notes, checkNote, read, search, active, copy, insert, save, openNote }: AiChatView = $props();
+  let { host, initialScope, path, folder, selection, notes, checkNote, read, search, active, copy, insert, save, openNote }: AiChatView = $props();
 
   const promptStorage = 'lode.ai-prompts.v1';
   function loadPrompts(): Prompt[] {
@@ -69,14 +69,14 @@
   const slashQuery = $derived(/^\/([^\n]*)$/.exec(draft)?.[1].toLowerCase());
   const matchingPrompts = $derived(slashQuery === undefined ? [] :
     prompts.filter((prompt) => prompt.name.toLowerCase().includes(slashQuery)).slice(0, 6));
-  const mention = $derived(side ? null : /(?:^|\n)@([^\n]*)$/.exec(draft));
+  const mention = $derived(side || folder ? null : /(?:^|\n)@([^\n]*)$/.exec(draft));
   const noteQuery = $derived(mention?.[1].trim().toLowerCase());
   const matchingNotes = $derived(noteQuery !== undefined && (scope !== 'selected-notes' || chosen.length < aiNoteLimit) ?
     notes.filter((note) => (scope !== 'selected-notes' || !chosen.includes(note))
       && note.toLowerCase().includes(noteQuery)).slice(0, 6) : []);
   const candidates = $derived(notes.filter((note) => note.toLowerCase().includes(filter.trim().toLowerCase())).slice(0, 50));
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
-    : scope === 'selected-notes' ? chosen.length > 0 : !!term.trim());
+    : scope === 'selected-notes' ? chosen.length > 0 : !!folder || !!term.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
     && connectionReady && !loading && !request && !saving);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
@@ -111,7 +111,9 @@
         }
       }
       if (controller.signal.aborted || !active()) return;
-      if (!list.length) throw new Error('No readable notes matched. Try another search.');
+      if (!list.length) throw new Error(folder
+        ? query ? 'No notes in this folder matched. Try another search.' : 'There are no readable notes in this folder.'
+        : 'No readable notes matched. Try another search.');
       if (list.reduce((size, source) => size + utf8Size(source.markdown), 0) > aiContextBytes) {
         throw new Error('That context is over 48 KiB. Use a smaller selection, fewer notes, or project search excerpts.');
       }
@@ -244,16 +246,18 @@
   <AiConnectionSettings {host} disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
 
   <fieldset disabled={side || !!request || saving}>
-    <legend>Context</legend>
-    <label>Include
-      <select bind:value={scope} onchange={invalidate}>
-        <option value="none">No notes</option>
-        <option value="selection" disabled={!selection.trim()}>Selection</option>
-        <option value="note" disabled={!path}>One note</option>
-        <option value="selected-notes">Selected notes</option>
-        <option value="project-search">Project search excerpts</option>
-      </select>
-    </label>
+    <legend>{folder ? `Notes in ${folder}` : 'Context'}</legend>
+    {#if !folder}
+      <label>Include
+        <select bind:value={scope} onchange={invalidate}>
+          <option value="none">No notes</option>
+          <option value="selection" disabled={!selection.trim()}>Selection</option>
+          <option value="note" disabled={!path}>One note</option>
+          <option value="selected-notes">Selected notes</option>
+          <option value="project-search">Project search excerpts</option>
+        </select>
+      </label>
+    {/if}
     {#if scope === 'note'}<p class="muted">{path}</p>{/if}
     {#if scope === 'selected-notes'}
       <label>Filter project notes <input placeholder="Filter by path or title" bind:value={filter} /></label>
@@ -264,11 +268,13 @@
         {:else}<p class="muted">No matching notes.</p>{/each}
       </div>
     {:else if scope === 'project-search'}
-      <label>Search words or phrase <input bind:value={term} oninput={invalidate} placeholder="Search local notes" /></label>
-      <p class="muted">Review up to five matching excerpts before sending.</p>
+      <label>{folder ? 'Find notes (optional)' : 'Search words or phrase'}
+        <input bind:value={term} oninput={invalidate} placeholder={folder ? 'Enter a word or phrase' : 'Search local notes'} />
+      </label>
+      <p class="muted">{folder ? 'Review excerpts from up to five notes in this folder and its subfolders.' : 'Review up to five matching excerpts before sending.'}</p>
     {/if}
     {#if scope !== 'none'}
-      <button class="secondary" disabled={!canPreview || loading} onclick={preview}>{loading ? 'Preparing…' : 'Preview context'}</button>
+      <button class="secondary" disabled={!canPreview || loading} onclick={preview}>{loading ? 'Preparing…' : folder ? 'Review notes' : 'Preview context'}</button>
     {/if}
     {#each sources as source, index (source)}
       <details>
@@ -336,7 +342,9 @@
       bind:this={composer} value={draft} oninput={(event) => setDraft(event.currentTarget.value)}
       aria-describedby="plugin-ai-shortcuts"></textarea>
     <p class="muted" id="plugin-ai-shortcuts">
-      {#if side}This temporary conversation uses the current context. Returning discards the side conversation.{:else}
+      {#if side}This temporary conversation uses the current context. Returning discards the side conversation.{:else if folder}
+        Type / to find a prompt.
+      {:else}
         Type / to find a prompt or @ on a new line to choose notes for context.
       {/if}
     </p>
@@ -356,7 +364,7 @@
   </fieldset>
   {#if utf8Size(draft) > aiQuestionBytes}<p class="modal-error" role="alert">Keep the question under 8 KiB.</p>{/if}
   <p class="muted">
-    You’ll send your question{scope === 'none' ? '' : ' and the previewed context'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
+    You’ll send your question{folder ? ' and the excerpts you review' : scope === 'none' ? '' : ' and the previewed context'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
     {#if totalTurns}
       {#if history.length}This request includes the last {history.length} question and reply {history.length === 1 ? 'pair' : 'pairs'}.{/if}
       {#if history.length < totalTurns}Earlier messages are outside the request limit.{/if}

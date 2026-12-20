@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartDraft, chartPoints, csvDataset, indexedTables, parseChartConfig } from './src/data.ts';
-import { watchCsv } from './src/csv.ts';
+import { chartDraft, chartFileDataset, chartPoints, indexedTables, parseChartConfig } from './src/data.ts';
+import { watchChartFile } from './src/chart-file.ts';
 
 function apply(note, changes) {
   return changes.slice().reverse().reduce((value, { from, insert }) => value.slice(0, from) + insert + value.slice(from), note);
@@ -33,7 +33,7 @@ test('chart saved next to a selected table follows edits, recognizes formatted c
 test('linked CSV uses project-relative paths and inserts a portable fence without splitting a block', () => {
   const note = 'First paragraph.\nContinued.\n\nNext paragraph.';
   const draft = chartDraft(note, { from: 3, to: 5 });
-  const [x, y] = csvDataset('Week,Spent\nMon,10').columns;
+  const [x, y] = chartFileDataset('Week,Spent\nMon,10', 'csv').columns;
   const result = apply(note, draft.insert({ type: 'bar', x, y }, 'Budget/weekly.csv'));
   assert.ok(result.startsWith('First paragraph.\nContinued.\n\n```lode-chart'));
   const config = block(result);
@@ -46,14 +46,30 @@ test('linked CSV uses project-relative paths and inserts a portable fence withou
 });
 
 test('CSV handles BOM, commas, escaped quotes, multiline cells, duplicate headers, and invalid rows', () => {
-  const data = csvDataset('\ufeffLabel,Amount,Amount\r\n"Market, ""local""",10,11\r\n"New\r\nline",12,13\r\nMissing,0,\r\n');
+  const data = chartFileDataset('\ufeffLabel,Amount,Amount\r\n"Market, ""local""",10,11\r\n"New\r\nline",12,13\r\nMissing,0,\r\n', 'csv');
   const [x, , y] = data.columns;
   assert.deepEqual(y, { name: 'Amount', occurrence: 2 });
   const result = chartPoints({ x, y, type: 'bar' }, data);
   assert.deepEqual(result.points.map(({ label, y }) => [label, y]), [['Market, "local"', 11], ['New\nline', 13]]);
   assert.equal(result.skipped, 1);
-  assert.throws(() => csvDataset('Week,Spent\n"unclosed,32'), /CSV/);
-  assert.throws(() => chartPoints({ x, y, type: 'bar' }, csvDataset('Label,Cost\nMon,10')), /column is missing/);
+  assert.throws(() => chartFileDataset('Week,Spent\n"unclosed,32', 'csv'), /CSV/);
+  assert.throws(() => chartPoints({ x, y, type: 'bar' }, chartFileDataset('Label,Cost\nMon,10', 'csv')), /column is missing/);
+});
+
+test('a TSV chart round trips with a case-insensitive extension and tab-delimited spreadsheet data', () => {
+  const data = chartFileDataset('\ufeffLabel\tAmount\tAmount\r\n"Local\t""market"""\t10\t11\r\n"New\r\nline, Inc."\t12\t13\r\nMissing\t0\t', 'tsv');
+  const [x, , y] = data.columns;
+  assert.deepEqual(y, { name: 'Amount', occurrence: 2 });
+  const draft = chartDraft('', { from: 0, to: 0 });
+  const config = block(apply('', draft.insert({ type: 'bar', x, y }, 'Budget/weekly.TSV')));
+  assert.deepEqual(config.source, { kind: 'tsv', path: 'Budget/weekly.TSV' });
+  const { points, skipped } = chartPoints(config, data);
+  assert.deepEqual(points.map(({ label, y }) => [label, y]), [['Local\t"market"', 11], ['New\nline, Inc.', 13]]);
+  assert.equal(skipped, 1);
+  for (const path of ['../weekly.tsv', 'Lode Trash/weekly.tsv', 'Budget/weekly.csv']) {
+    assert.throws(() => parseChartConfig(JSON.stringify({ ...config, source: { kind: 'tsv', path } })), /Invalid/);
+  }
+  assert.throws(() => chartFileDataset('Week\tSpent\n"unclosed\t32', 'tsv'), /TSV/);
 });
 
 test('visible CSV charts share reads, redraw when rows are added, and recover after file removal', async () => {
@@ -61,7 +77,7 @@ test('visible CSV charts share reads, redraw when rows are added, and recover af
   let contents = 'Week,Spent\nJun 1,42';
   let alive = true;
   let received = 0;
-  const vault = { async readChartCsv(path, previous) {
+  const reader = { async readChartFile(path, previous) {
     assert.equal(path, 'Budget/weekly.csv');
     if (contents === null) throw new Error('Missing CSV');
     if (previous !== stamp) return { stamp, text: contents };
@@ -87,7 +103,8 @@ test('visible CSV charts share reads, redraw when rows are added, and recover af
         }
       } catch (error) { fail(error); }
     };
-    watchCsv(vault, 'Budget/weekly.csv', () => alive, chart, 5);
-    watchCsv(vault, 'Budget/weekly.csv', () => alive, chart, 5);
+    const source = { kind: 'csv', path: 'Budget/weekly.csv' };
+    watchChartFile(reader, source, () => alive, chart, 5);
+    watchChartFile(reader, source, () => alive, chart, 5);
   });
 });

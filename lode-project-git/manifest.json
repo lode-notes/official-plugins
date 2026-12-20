@@ -2,9 +2,9 @@
   "id": "lode-tools.project-git",
   "name": "Project Git",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Review Git history and diffs, stage files, commit, and sync the current project using the local Git installation.",
+  "description": "Review history and diffs, restore note revisions, commit changes, and schedule free Git backups to your own remote.",
   "platforms": [
     "desktop"
   ],

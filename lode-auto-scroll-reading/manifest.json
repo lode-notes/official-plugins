@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.auto-scroll-reading",
+  "name": "Auto-scroll Reading",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Auto-scroll rendered notes at a chosen reading pace, with keyboard controls and a teleprompter mirror.",
+  "platforms": ["desktop", "mobile"],
+  "permissions": ["app:trusted"]
+}

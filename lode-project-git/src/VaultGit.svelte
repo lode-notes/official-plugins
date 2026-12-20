@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import GitBranch from '@lucide/svelte/icons/git-branch';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-  import type { ProjectGitHost } from './host';
-  import { gitClient, type Commit, type CommitFile, type Diff, type DiffSource, type GitStatus } from './git';
+  import type { ProjectGitApi, ProjectGitHost, ProjectGitSchedule } from './host';
+  import ConflictEditor from './ConflictEditor.svelte';
+  import SyncSchedule from './SyncSchedule.svelte';
+  import { gitClient, type Commit, type CommitFile, type Conflict, type Diff, type DiffSource, type GitStatus, type Resolution } from './git';
 
-  let { host, signal, notePath, initialMode }: {
-    host: ProjectGitHost; signal: AbortSignal; notePath?: string; initialMode?: 'changes' | 'history';
+  let { host, schedule, notes, signal, notePath, initialMode }: {
+    host: ProjectGitHost; schedule?: ProjectGitSchedule; notes: ProjectGitApi['notes']; signal: AbortSignal;
+    notePath?: string; initialMode?: 'changes' | 'history';
   } = $props();
   const git = untrack(() => gitClient(host, signal));
   let access = $state.raw({ busy: true, writable: false });
@@ -18,6 +21,9 @@
   let selectedCommit = $state.raw<Commit>();
   let files = $state.raw<CommitFile[]>([]);
   let selectedDiff = $state.raw<{ path: string; source: DiffSource; result: Diff }>();
+  let conflict = $state.raw<Conflict>();
+  let restore = $state.raw<{ path: string; expected: string; markdown: string }>();
+  let cancelRestore = $state<HTMLButtonElement>();
   let pending = $state('');
   let error = $state('');
   let notice = $state('');
@@ -26,12 +32,17 @@
   const changes = $derived(status?.changes.filter((file) => !notePath || file.path === notePath) ?? []);
   const staged = $derived(changes.filter((file) => !file.conflict && file.index !== '.'));
   const working = $derived(changes.filter((file) => file.conflict || file.worktree !== '.'));
-  const hasConflicts = $derived(status?.inProgress || status?.changes.some((file) => file.conflict));
-  const canWrite = $derived(!!status && !status.detached && !hasConflicts && !access.busy && access.writable && !pending);
+  const hasConflicts = $derived(status?.changes.some((file) => file.conflict) ?? false);
+  const operationActive = $derived(status?.inProgress || hasConflicts);
+  const canChange = $derived(!access.busy && access.writable && !pending);
+  const canWrite = $derived(!!status && !status.detached && !operationActive && canChange);
+  const canRestore = $derived(!operationActive && canChange);
+  const canCommitMerge = $derived(!!host.conflictResolution && !!status?.merging && !status.detached && !hasConflicts && canChange);
   const syncBlocked = $derived(!status?.upstream ? 'Configure an upstream in Git to sync.'
     : status.changes.length ? 'Commit or set aside all project changes before syncing.' : '');
   const diffLines = $derived(selectedDiff?.result.text.split('\n', 3001) ?? []);
   const changeLabel: Record<string, string> = { A: 'Added', D: 'Deleted', M: 'Modified', T: 'Type changed', '?': 'Untracked' };
+  const editorText = (markdown: string) => markdown.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n');
 
   onMount(() => {
     void refresh();
@@ -56,6 +67,8 @@
   async function refreshStatus() {
     status = await git.status();
     selectedDiff = undefined;
+    conflict = undefined;
+    restore = undefined;
     selectedCommit = undefined;
     files = [];
     history = undefined;
@@ -116,7 +129,9 @@
 
   function showMode(next: typeof mode) {
     mode = next;
+    conflict = undefined;
     selectedDiff = undefined;
+    restore = undefined;
     if (next === 'history' && !history) void run('Loading history…', () => loadHistory());
     else if (next === 'changes' && notePath) {
       const path = notePath;
@@ -127,6 +142,7 @@
   function selectCommit(commit: Commit) {
     void run('Loading commit files…', async () => {
       selectedDiff = undefined;
+      restore = undefined;
       if (notePath) {
         selectedCommit = commit;
         await loadDiff(notePath, { kind: 'commit', id: commit.id });
@@ -138,13 +154,79 @@
     });
   }
 
+  function copyCommitId(id: string) {
+    void run('Copying commit ID…', async () => {
+      notice = '';
+      if (!navigator.clipboard) throw new Error('Clipboard access is unavailable.');
+      await navigator.clipboard.writeText(id);
+      if (!signal.aborted) notice = 'Copied commit ID.';
+    });
+  }
+
   function showDiff(path: string, source: DiffSource) {
     void run('Loading diff…', () => loadDiff(path, source));
   }
 
+  function showConflict(path: string) {
+    void run('Loading conflicting versions…', async () => {
+      notice = '';
+      conflict = await git.conflict(path);
+    });
+  }
+
+  function resolveConflict(resolution: Resolution) {
+    if (!canChange || !conflict) return;
+    const { path, key } = conflict;
+    void run('Staging conflict resolution…', async () => {
+      await git.resolveConflict(path, key, resolution);
+      notice = `Resolved and staged ${path}.`;
+      await refreshStatus();
+    });
+  }
+
+  function commitMerge() {
+    if (!status || !canCommitMerge) return;
+    const { indexKey } = status;
+    void run('Committing merge…', async () => {
+      const id = await git.commitMerge(indexKey);
+      notice = `Created merge commit ${id}.`;
+      await refreshStatus();
+    });
+  }
+
   async function loadDiff(path: string, source: DiffSource) {
     selectedDiff = undefined;
+    restore = undefined;
     selectedDiff = { path, source, result: await git.diff(source, path) };
+  }
+
+  async function prepareRestore() {
+    if (!canRestore || selectedDiff?.source.kind !== 'commit') return;
+    const { path, source } = selectedDiff;
+    await run('Loading note revision…', async () => {
+      notice = '';
+      const [expected, markdown] = await Promise.all([notes.read(path), git.noteRevision(source.id, path)]);
+      signal.throwIfAborted();
+      if (editorText(markdown) === editorText(expected)) {
+        notice = 'The note already matches this revision.';
+        return;
+      }
+      restore = { path, expected, markdown };
+    });
+    await tick();
+    cancelRestore?.focus();
+  }
+
+  function restoreRevision() {
+    if (!canRestore || !restore) return;
+    const { path, expected, markdown } = restore;
+    restore = undefined;
+    void run('Restoring note…', async () => {
+      signal.throwIfAborted();
+      await notes.update(path, expected, markdown);
+      notice = `Restored ${path}.`;
+      await refreshStatus();
+    });
   }
 
   async function loadNoteDiff(path: string) {
@@ -180,14 +262,23 @@
   {#if pending}<p class="muted operation" role="status">{pending}</p>{/if}
   {#if notice}<p class="muted operation" role="status">{notice}</p>{/if}
   {#if !access.writable && !notePath}
-    <p class="muted">Allow project changes in Official plugins settings to initialize, stage, commit, or sync.</p>
+    <p class="muted">Allow project changes in Official plugins settings to save resolutions and use other Git write actions.</p>
+  {/if}
+  {#if schedule && !notePath && status !== undefined}
+    <SyncSchedule {schedule} {signal} writable={access.writable} busy={access.busy || !!pending}
+      ready={!!status?.head && !!status.upstream && !status.detached && !operationActive}
+      onresult={() => { if (!pending) void refresh(); }} />
   {/if}
   {#if status === null}
     <p class="muted">No Git repository in this project.</p>
     {#if !notePath}<div><button class="primary" disabled={!!pending || access.busy || !access.writable} onclick={init}>Initialize Git</button></div>{/if}
   {:else if status}
-    {#if hasConflicts}
-      <p class="muted">Finish the Git operation or resolve conflicts outside Lode, then refresh.</p>
+    {#if hasConflicts && host.conflictResolution}
+      <p class="muted">Resolve Markdown conflicts here. Use Git for other file types.</p>
+    {:else if status.merging && !status.detached && host.conflictResolution}
+      <p class="muted">Review the staged files before committing the merge.</p>
+    {:else if operationActive}
+      <p class="muted">Finish the current operation in Git, then refresh.</p>
     {:else if status.detached}
       <p class="muted">Switch to a branch in Git to stage, commit, or sync.</p>
     {:else if syncBlocked && status.upstream}
@@ -198,6 +289,11 @@
       <button class:primary={mode === 'history'} class:secondary={mode !== 'history'} disabled={!!pending} aria-pressed={mode === 'history'} onclick={() => showMode('history')}>History</button>
     </nav>
     {#if notePath}<p><strong>{notePath}</strong></p>{/if}
+    {#if conflict}
+      {#key conflict}
+        <ConflictEditor {conflict} writable={access.writable} busy={access.busy || !!pending} onresolve={resolveConflict} oncancel={() => conflict = undefined} />
+      {/key}
+    {:else}
     <div class="git-columns">
       <div class="git-list">
         {#if mode === 'changes'}
@@ -211,7 +307,10 @@
                   <button class="entry" disabled={!!pending} aria-pressed={diffSelected(file.path, source)} onclick={() => showDiff(file.path, { kind: source })}>
                     <span>{file.path}</span><small>{file.conflict ? 'Conflict' : changeLabel[file.worktree] ?? file.worktree}</small>
                   </button>
-                  {#if !notePath && !file.submodule && !file.path.endsWith('/')}
+                  {#if file.conflict && host.conflictResolution && !file.submodule && /\.md$/i.test(file.path)}
+                    <button class="secondary stage" disabled={!!pending} aria-label={`${access.writable ? 'Resolve' : 'Review'} ${file.path}`}
+                      onclick={() => showConflict(file.path)}>{access.writable ? 'Resolve' : 'Review'}</button>
+                  {:else if !notePath && !file.conflict && !file.submodule && !file.path.endsWith('/')}
                     <button class="secondary stage" disabled={!canWrite} aria-label={`Stage ${file.path}`} onclick={() => stage(file.path, true)}>Stage</button>
                   {/if}
                 </li>
@@ -255,7 +354,10 @@
           {@const commit = selectedCommit}
           <header>
             <h3>{commit.subject || '(No subject)'}</h3>
-            <p class="muted"><code title={commit.id}>{commit.shortId}</code> · {commit.author} · <time datetime={commit.date}>{new Date(commit.date).toLocaleString()}</time></p>
+            <div class="toolbar-actions">
+              <p class="muted"><code title={commit.id}>{commit.shortId}</code> · {commit.author} · <time datetime={commit.date}>{new Date(commit.date).toLocaleString()}</time></p>
+              <button class="secondary" disabled={!!pending} onclick={() => copyCommitId(commit.id)}>Copy commit ID</button>
+            </div>
           </header>
           {#if notePath}
             <!-- The note diff is shown below. -->
@@ -275,6 +377,21 @@
         {/if}
         {#if selectedDiff}
           <h3 class="diff-title">{selectedDiff.path}</h3>
+          {#if mode === 'history' && selectedDiff.source.kind === 'commit' && /\.md$/i.test(selectedDiff.path) &&
+            !files.some((file) => file.path === selectedDiff?.path && file.status === 'D')}
+            {#if restore}
+              <div class="restore-revision">
+                <p>Replace the note with this revision? File Recovery keeps its current content.</p>
+                <div class="toolbar-actions">
+                  <button class="secondary" bind:this={cancelRestore} onclick={() => restore = undefined}>Cancel</button>
+                  <button class="primary" disabled={!canRestore} onclick={restoreRevision}>Restore note</button>
+                </div>
+              </div>
+            {:else}
+              <button class="secondary" disabled={!canRestore} onclick={prepareRestore}
+                title={!access.writable ? 'Allow project changes in Official plugins settings.' : undefined}>Restore this revision</button>
+            {/if}
+          {/if}
           {#if selectedDiff.result.text}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to scroll the diff.) -->
             <pre class="patch" tabindex="0" aria-label="Unified diff">{#each diffLines.slice(0, 3000) as line}<span
@@ -294,12 +411,15 @@
         {/if}
       </section>
     </div>
-    {#if !notePath && mode === 'changes' && staged.length}
+    {#if !notePath && mode === 'changes' && host.conflictResolution && status.merging && !hasConflicts}
+      <div><button class="primary" disabled={!canCommitMerge} onclick={commitMerge}>Commit merge</button></div>
+    {:else if !notePath && mode === 'changes' && !operationActive && staged.length}
       <form class="git-commit" onsubmit={commit}>
         <label for="git-commit-message">Commit message</label>
         <textarea id="git-commit-message" rows="2" maxlength="4000" bind:value={commitMessage} disabled={!canWrite} required></textarea>
         <div><button class="primary" type="submit" disabled={!canWrite || !commitMessage.trim()}>Commit {staged.length} {staged.length === 1 ? 'file' : 'files'}</button></div>
       </form>
+    {/if}
     {/if}
   {/if}
 </div>
@@ -328,6 +448,7 @@
   .git-commit textarea { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--lode-control-radius); background: var(--field); color: var(--text); resize: vertical; }
   .older { margin-top: 8px; }
   .commit-files { max-height: 150px; overflow: auto; border-block: 1px solid var(--line); }
+  .restore-revision { display: grid; gap: 8px; }
   .patch { margin: 0; max-height: min(46vh, 440px); overflow: auto; padding: 8px 0; background: var(--field); border-radius: var(--lode-control-radius); font-size: 0.82rem; }
   .patch span { display: block; min-width: max-content; padding-inline: 8px; white-space: pre; }
   .patch .add { background: color-mix(in srgb, #26a65b 20%, var(--field)); }

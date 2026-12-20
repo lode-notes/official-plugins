@@ -5,7 +5,25 @@ import type { ProjectPublishApi } from './host';
 import type { PublishedSite } from './site';
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8', { fatal: true });
 const maxImageBytes = 32 * 1024 * 1024;
+const maxNoteBytes = 4 * 1024 * 1024;
+
+export async function readPublishNote(api: ProjectPublishApi, path: string, signal: AbortSignal) {
+  try {
+    return decoder.decode(await api.projectFiles.read(await api.projectFiles.stat(path), maxNoteBytes, signal));
+  } catch (error) {
+    throw new Error(`Could not read “${path}”. ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+export async function readSiteImage(api: ProjectPublishApi, source: string, signal: AbortSignal) {
+  try {
+    return await api.projectFiles.read(await api.projectFiles.stat(source), maxImageBytes, signal);
+  } catch (error) {
+    throw new Error(`Could not include “${source}”. ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 async function createSiteFolder(parent: string, signal: AbortSignal) {
   for (let number = 1; ; number++) {
@@ -52,11 +70,7 @@ export async function saveSite(site: PublishedSite, api: ProjectPublishApi, sign
       created.push(path);
     }
     for (const [source, relative] of site.images) {
-      try {
-        await write(relative, await api.projectFiles.read(await api.projectFiles.stat(source), maxImageBytes, signal));
-      } catch (error) {
-        throw new Error(`Could not include “${source}”. ${error instanceof Error ? error.message : String(error)}`);
-      }
+      await write(relative, await readSiteImage(api, source, signal));
     }
     for (const [relative, html] of site.files) await write(relative, encoder.encode(html));
     signal.throwIfAborted();

@@ -69,6 +69,15 @@
       {:else}{session.exports} {session.exports === 1 ? 'export' : 'exports'} up to date.
       {/if}
     </p>
+    {#if session.lastSync}
+      {@const { booksUpdated, highlightsAdded, filesFailed } = session.lastSync}
+      <p class="muted" role="status">
+        <strong>Last sync</strong><br />
+        {booksUpdated} {booksUpdated === 1 ? 'book' : 'books'} updated,
+        {highlightsAdded} {highlightsAdded === 1 ? 'highlight' : 'highlights'} added,
+        {filesFailed} {filesFailed === 1 ? 'file' : 'files'} failed.
+      </p>
+    {/if}
     {#if session.issues.length}
       <ul aria-label="Export errors" class="issues">
         {#each session.issues.slice(0, 12) as issue (issue.path)}

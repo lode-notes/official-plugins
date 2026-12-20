@@ -1,0 +1,82 @@
+<script lang="ts">
+  import { getContext } from 'svelte';
+  import { Handle, NodeResizer, Position, type NodeProps, type ResizeParams } from '@xyflow/svelte';
+  import { canvasColor, field, sides, webUrl } from './canvas-document';
+  import { cardTitle, type FlowCard } from './canvas-flow';
+  import type { CanvasMountContext, VisualWorkspaceHost } from './host';
+
+  let { data, selected }: NodeProps<FlowCard> = $props();
+  const editor = getContext<{
+    host: VisualWorkspaceHost; context: CanvasMountContext; resize(id: string, geometry: ResizeParams): void;
+    hasFile(path: string): boolean;
+  }>('lode-canvas-editor');
+  const positions = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
+  const labels = { text: 'Text', file: 'Project file', link: 'Web link', group: 'Group' };
+  const card = $derived(data.card);
+  const text = $derived(field(card.text));
+  const html = $derived(card.type === 'text' && text ? markdown(text) : undefined);
+  const file = $derived(field(card.file));
+  const url = $derived(field(card.url));
+
+  function markdown(source: string) {
+    try { return editor.host.renderMarkdown(source); }
+    catch { return undefined; }
+  }
+
+  function follow(event: MouseEvent) {
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    if (!link) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const { target, kind } = (link as HTMLElement).dataset;
+    if (event.type === 'click' && target && (kind === 'wiki' || kind === 'link')) {
+      editor.context.navigate({ target, wiki: kind === 'wiki', from: editor.context.path });
+    }
+  }
+</script>
+
+<NodeResizer isVisible={selected} minWidth={80} minHeight={45}
+  onResizeEnd={(_, geometry) => editor.resize(card.id, geometry)} />
+{#each sides as side (side)}
+  <Handle type="source" id={side} position={positions[side]} aria-label={`Connect ${side}`} />
+{/each}
+<article class:group={card.type === 'group'} class:selected style:--card-color={canvasColor(card.color) ?? 'var(--line)'}>
+  <header class="lode-canvas-card-header">
+    {card.type === 'group' ? cardTitle(card) : labels[card.type]}
+  </header>
+  {#if card.type === 'text'}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (delegates native anchor activation) -->
+    <div class="card-body nodrag nopan nowheel" onclick={follow} onauxclick={follow}>
+      {#if html !== undefined}{@html html}{:else}{text || 'Empty text card'}{/if}
+    </div>
+  {:else if card.type === 'file'}
+    <div class="card-body nodrag nopan nowheel">
+      <strong>{file ? editor.host.fileName(file) : 'Choose a project file'}</strong>
+      {#if file && editor.hasFile(file)}
+        <button type="button" class="secondary" onclick={() => editor.context.open(file, field(card.subpath))}>Open file</button>
+      {:else if file}<small>File not found in this project</small>{/if}
+    </div>
+  {:else if card.type === 'link'}
+    <div class="card-body nodrag nopan nowheel">
+      <strong>{url || 'Add a web address'}</strong>
+      {#if webUrl(url)}
+        <button type="button" class="secondary" onclick={() => editor.context.navigate({ target: url, wiki: false })}>Open link</button>
+      {/if}
+    </div>
+  {/if}
+</article>
+
+<style>
+  article { display: flex; flex-direction: column; width: 100%; height: 100%; color: var(--text); background: var(--surface);
+    border: 1px solid var(--card-color); border-radius: 8px; overflow: hidden; }
+  article.group { background: color-mix(in srgb, var(--card-color) 13%, transparent); pointer-events: none; }
+  article.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+  header { padding: 5px 9px; font-size: .83rem; font-weight: 600; color: var(--muted); cursor: grab;
+    background: color-mix(in srgb, var(--card-color) 17%, var(--surface)); border-bottom: 1px solid var(--card-color);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .group header { align-self: flex-start; pointer-events: auto; max-width: 100%; }
+  .card-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 9px; overflow-wrap: anywhere; }
+  .card-body :global(:first-child) { margin-top: 0; }
+  .card-body button, .card-body small { display: block; margin-top: 6px; }
+  :global(.lode-canvas-group-node) { pointer-events: none !important; }
+</style>

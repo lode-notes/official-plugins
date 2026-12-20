@@ -24,6 +24,7 @@ export interface AiChatView {
   host: AiConnectionHost;
   initialScope: SelectedAiScope | 'auto';
   path: string;
+  folder?: string;
   selection: string;
   notes: readonly string[];
   checkNote(path: string, signal: AbortSignal): Promise<void>;

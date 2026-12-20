@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import type { Readable } from 'svelte/store';
   import { defaultFlashcards, templateDate, type FlashcardSettings } from './settings';
   import { FlashcardIndex, type Flashcard, type ParseMarkdown } from './cards';
@@ -34,7 +35,11 @@
   let saving = $state(false);
   let error = $state('');
   let notice = $state('');
+  let practicing = $state(false);
+  const practiced = new SvelteSet<string>();
   let revealed = $state.raw<Flashcard>();
+  let practiceButton = $state<HTMLButtonElement>();
+  let nextButton = $state<HTMLButtonElement>();
   let revealButton = $state<HTMLButtonElement>();
   let gradeButtons = $state<HTMLDivElement>();
   let mounted = false;
@@ -46,7 +51,8 @@
     return allDue.filter(({ id }) => reviews.has(id)
       ? !settings.reviewLimit || repeat++ < settings.reviewLimit : !settings.newLimit || fresh++ < settings.newLimit);
   });
-  const card = $derived(due.find(({ id }) => id === revealed?.id) ?? due[0]);
+  const queue = $derived(practicing ? cards.filter(({ id }) => !practiced.has(id)) : due);
+  const card = $derived(queue.find(({ id }) => id === revealed?.id) ?? queue[0]);
   const showingAnswer = $derived(Boolean(card && revealed?.id === card.id && revealed.question === card.question && revealed.answer === card.answer));
   const nextDue = $derived.by(() => {
     let earliest = Infinity;
@@ -95,16 +101,36 @@
     return () => { mounted = false; stop(); clearInterval(timer); };
   });
 
+  function resetQueue() {
+    practiced.clear();
+    revealed = undefined;
+    notice = '';
+  }
+
+  function togglePractice() {
+    practicing = !practicing;
+    error = '';
+    resetQueue();
+  }
+
   async function reveal() {
     if (!card) return;
     revealed = card;
     notice = '';
     await tick();
-    gradeButtons?.querySelector('button')?.focus();
+    (nextButton ?? gradeButtons?.querySelector('button'))?.focus();
+  }
+
+  async function advancePractice() {
+    if (!practicing || !card || !showingAnswer) return;
+    practiced.add(card.id);
+    revealed = undefined;
+    await tick();
+    (revealButton ?? practiceButton)?.focus();
   }
 
   async function grade(rating: Rating) {
-    if (!card || !showingAnswer || saving) return;
+    if (practicing || !card || !showingAnswer || saving) return;
     const { id } = card;
     saving = true;
     error = '';
@@ -136,12 +162,15 @@
     <p class="modal-error" role="alert">{error}</p>
     <button class="secondary" onclick={load}>Retry</button>
   {:else}
-    <label for="flashcard-tag">Review tag</label>
-    <select id="flashcard-tag" bind:value={tag} disabled={saving} onchange={() => { revealed = undefined; notice = ''; }}>
+    <label for="flashcard-tag">{practicing ? 'Practice tag' : 'Review tag'}</label>
+    <select id="flashcard-tag" bind:value={tag} disabled={saving} onchange={resetQueue}>
       <option value="">All tags</option>
       {#each tags as { key, name } (key)}<option value={key}>#{name}</option>{/each}
     </select>
-    <p class="muted" role="status">{due.length} due · {cards.length} {cards.length === 1 ? 'card' : 'cards'}{snapshot.indexing ? ' · Indexing notes…' : ''}</p>
+    <button class="secondary" type="button" bind:this={practiceButton} disabled={saving} onclick={togglePractice}>
+      {practicing ? 'Back to review' : 'Practice by tag'}
+    </button>
+    <p class="muted" role="status">{queue.length} {practicing ? 'left to practice' : 'due'} · {cards.length} {cards.length === 1 ? 'card' : 'cards'}{snapshot.indexing ? ' · Indexing notes…' : ''}</p>
     {#if deck.conflicts}
       <p class="muted">{deck.conflicts} {deck.conflicts === 1 ? 'card ID has' : 'card IDs have'} conflicting copies. Remove the copied marker to save a separate card.</p>
     {/if}
@@ -152,7 +181,11 @@
         <h3>{card.question}</h3>
         {#if showingAnswer}<p class="answer">{card.answer}</p>{/if}
       </article>
-      {#if showingAnswer}
+      {#if showingAnswer && practicing}
+        <button class="primary" type="button" bind:this={nextButton} onclick={advancePractice}>
+          {queue.length === 1 ? 'Finish practice' : 'Next card'}
+        </button>
+      {:else if showingAnswer}
         <div class="grades" role="group" aria-label="Rate your recall" bind:this={gradeButtons}>
           {#each ratings as rating (rating)}
             <button type="button" class:primary={rating === 'Good'} class:secondary={rating !== 'Good'} disabled={saving} onclick={() => grade(rating)}>
@@ -166,6 +199,10 @@
       <button class="source muted" type="button" disabled={saving} title={card.path} onclick={() => void openSource(card)}>Open {card.path.split('/').at(-1)?.replace(/\.md$/i, '')}</button>
     {:else if !snapshot.indexing && !deck.cards.length}
       <p>On a note line, run <strong>Turn line into flashcard</strong>.</p>
+    {:else if practicing}
+      {#if !snapshot.indexing}
+        <p>{cards.length ? 'Practice complete.' : 'No flashcards match this tag.'}</p>
+      {/if}
     {:else if allDue.length}
       <p>You reached today’s limit. More cards will be available tomorrow.</p>
     {:else if Number.isFinite(nextDue)}

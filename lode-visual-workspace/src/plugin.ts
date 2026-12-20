@@ -2,13 +2,31 @@ import { mount, unmount } from 'svelte';
 import type { VisualWorkspaceApi } from './host';
 import GraphExplorer from './GraphExplorer.svelte';
 import PropertyBoard from './PropertyBoard.svelte';
-import CanvasPreview from './CanvasPreview.svelte';
+import CanvasTab from './CanvasTab.svelte';
+import CanvasCreate from './CanvasCreate.svelte';
+import type { CanvasDraft } from './canvas-document';
 import Settings from './Settings.svelte';
 import { loadSettings } from './settings';
 
 export function activate(api: VisualWorkspaceApi) {
   const host = api.visualWorkspace;
   if (!host) throw new Error('Update Lode and allow project read access to use Visual Workspace.');
+  const files = api.projectFiles;
+  const drafts = new Map<string, CanvasDraft>();
+  const editors = new Set<string>();
+
+  if (files?.replace) api.commands.register('new-canvas', {
+    title: 'New Canvas',
+    keywords: 'create .canvas board cards JSON Canvas',
+    async run({ path }) {
+      await host.openDialog({ title: 'New Canvas', mount(root, { close }) {
+        const component = mount(CanvasCreate, { target: root, props: {
+          host, files, folder: path ? host.parentPath(path) : '', close,
+        } });
+        return () => { void unmount(component); };
+      } });
+    },
+  });
 
   async function openGraph(center?: string) {
     const { filters, views } = loadSettings(api.project);
@@ -63,7 +81,7 @@ export function activate(api: VisualWorkspaceApi) {
   });
   host.registerCanvas((root, context) => {
     root.classList.add('visual-canvas-host');
-    const component = mount(CanvasPreview, { target: root, props: { host, context } });
+    const component = mount(CanvasTab, { target: root, props: { host, context, files, drafts, editors } });
     return () => { void unmount(component); root.classList.remove('visual-canvas-host'); };
   });
 }

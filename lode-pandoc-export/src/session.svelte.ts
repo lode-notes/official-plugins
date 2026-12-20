@@ -5,19 +5,46 @@ export const defaultOptions: PandocOptions = {
   reference: false, template: false, tableOfContents: false, citations: false,
 };
 
+const optionsKey = (writer: string) => `lode.pandoc-export.options.v1:${writer}`;
+
 export const acceptsReference = (writer: string) => ['docx', 'odt', 'pptx'].includes(writer);
 
 export class PandocSession {
+  private unsavedOptions = new Map<string, PandocOptions>();
   info = $state.raw<PandocInfo | null>(null);
   checking = $state(false);
   busy = $state(false);
   error = $state('');
   writer = $state('docx');
-  options = $state({ ...defaultOptions });
+  options = $state.raw(this.savedOptions(this.writer));
 
   selectWriter(writer: string) {
     this.writer = writer;
-    this.options = { ...defaultOptions };
+    this.options = this.savedOptions(writer);
+  }
+
+  setOption(option: keyof PandocOptions, value: boolean) {
+    const writer = this.writer;
+    const options = { ...this.savedOptions(writer), [option]: value };
+    this.options = options;
+    try {
+      localStorage.setItem(optionsKey(writer), JSON.stringify(options));
+      this.unsavedOptions.delete(writer);
+    } catch { this.unsavedOptions.set(writer, options); }
+  }
+
+  private savedOptions(writer: string): PandocOptions {
+    const remembered = this.unsavedOptions.get(writer);
+    if (remembered) return remembered;
+    try {
+      const value = JSON.parse(localStorage.getItem(optionsKey(writer)) ?? 'null') as Partial<PandocOptions> | null;
+      return {
+        reference: value?.reference === true,
+        template: value?.template === true,
+        tableOfContents: value?.tableOfContents === true,
+        citations: value?.citations === true,
+      };
+    } catch { return { ...defaultOptions }; }
   }
 
   constructor(private document: DocumentHost, private formatsChanged: (formats: PandocFormat[]) => void) {}

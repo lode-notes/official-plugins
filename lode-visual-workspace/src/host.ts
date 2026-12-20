@@ -26,6 +26,14 @@ export type NoteField = { name: string; value?: { type: string; input: string } 
 type CanvasNode = SceneNode & { type: 'text' | 'file' | 'link' | 'group'; text: string; color?: string; subpath?: string };
 type Link = { target: string; wiki: boolean; from?: string };
 
+export interface ProjectFile { path: string; size: number; stamp: string; modified?: number }
+export interface ProjectFiles {
+  stat(path: string): Promise<ProjectFile>;
+  read(file: ProjectFile, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>>;
+  importFile(folder: string, file: File): Promise<string>;
+  replace?(file: ProjectFile, content: Blob, signal?: AbortSignal): Promise<ProjectFile>;
+}
+
 export interface CanvasMountContext {
   path: string;
   signal: AbortSignal;
@@ -64,6 +72,7 @@ export interface VisualWorkspaceHost {
 
 export interface VisualWorkspaceApi {
   project: string;
+  projectFiles?: ProjectFiles;
   visualWorkspace: VisualWorkspaceHost;
   commands: { register(id: string, command: {
     title: string; keywords: string;

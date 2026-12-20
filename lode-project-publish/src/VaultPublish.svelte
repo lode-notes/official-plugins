@@ -1,14 +1,16 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import type { ProjectPublishApi } from './host';
-  import type { PublishProfile } from './profiles';
-  import { saveSite } from './export';
+  import { loadProfiles, saveProfiles, updateProfile, type PublishProfile } from './profiles';
+  import { readPublishNote, saveSite } from './export';
+  import type { BrowserPreview } from './preview';
   import { buildSite } from './site';
   import type { PublishedSite } from './site';
 
-  let { api, initialNote, profiles = [] }: {
-    api: ProjectPublishApi; initialNote?: string; profiles?: PublishProfile[];
+  let { api, initialNote, preview, close }: {
+    api: ProjectPublishApi; initialNote?: string; preview?: BrowserPreview; close: () => void;
   } = $props();
+  const project = untrack(() => api.project);
   const host = untrack(() => api.projectPublish);
   const mobileApp = untrack(() => api.platform === 'mobile');
   let notes = $state.raw<readonly { path: string }[]>([]);
@@ -19,8 +21,6 @@
     resolveIndex();
   }));
   const message = (failure: unknown) => failure instanceof Error ? failure.message : String(failure);
-  const maxNoteBytes = 4 * 1024 * 1024;
-  const decoder = new TextDecoder('utf-8', { fatal: true });
   const controller = new AbortController();
   const { signal } = controller;
   onDestroy(() => {
@@ -33,10 +33,18 @@
   let query = $state('');
   let selection = $state.raw(untrack(() => new Set(initialNote ? [initialNote] : [])));
   let includeImages = $state(true);
-  let busy = $state<'prepare' | 'write'>();
+  let busy = $state<'prepare' | 'write' | 'preview'>();
   let review = $state.raw<PublishedSite>();
+  let reviewedOptions: { title: string; paths: string[]; includeImages: boolean };
   let output = $state('');
   let error = $state('');
+  let profiles = $state.raw(loadProfiles(project));
+  let namingProfile = $state(false);
+  let profileName = $state('');
+  let profileError = $state('');
+  let profileStatus = $state('');
+  let profileNameInput = $state<HTMLInputElement>();
+  let profileButton = $state<HTMLButtonElement>();
   const visible = $derived(notes.filter(({ path }) => path.toLowerCase().includes(query.trim().toLowerCase())));
   const selected = $derived(notes.filter(({ path }) => selection.has(path)).map(({ path }) => path));
 
@@ -57,6 +65,35 @@
     error = '';
   }
 
+  async function openProfileForm() {
+    profileName = profileError = profileStatus = '';
+    namingProfile = true;
+    await tick();
+    profileNameInput?.focus();
+  }
+
+  function closeProfileForm() {
+    namingProfile = false;
+    profileButton?.focus();
+  }
+
+  function saveSelection(event: SubmitEvent) {
+    event.preventDefault();
+    if (busy || !selected.length) return;
+    profileError = '';
+    try {
+      const next = updateProfile(loadProfiles(project), '', {
+        name: profileName, title, notes: selected, images: includeImages,
+      });
+      saveProfiles(project, next);
+      profiles = next;
+      profileStatus = `Profile “${profileName.trim()}” saved.`;
+      closeProfileForm();
+    } catch (failure) {
+      profileError = message(failure);
+    }
+  }
+
   onMount(() => { if (initialNote) void firstIndex.then(() => prepare()); });
 
   async function prepare(event?: SubmitEvent) {
@@ -65,24 +102,31 @@
     busy = 'prepare';
     error = '';
     output = '';
-    const paths = selected;
+    const options = { title: title.trim() || host.projectName, paths: selected, includeImages };
     try {
       await host.flush();
       signal.throwIfAborted();
       review = await buildSite({
-        title: title.trim() || host.projectName,
-        paths,
+        ...options,
         host,
-        includeImages,
         signal,
-        readNote: async (path) => {
-          try {
-            return decoder.decode(await api.projectFiles.read(await api.projectFiles.stat(path), maxNoteBytes, signal));
-          } catch (error) {
-            throw new Error(`Could not read “${path}”. ${message(error)}`);
-          }
-        },
+        readNote: (path) => readPublishNote(api, path, signal),
       });
+      reviewedOptions = options;
+    } catch (failure) {
+      if (!signal.aborted) error = message(failure);
+    } finally {
+      busy = undefined;
+    }
+  }
+
+  async function openPreview() {
+    if (!preview || !review || busy || signal.aborted) return;
+    busy = 'preview';
+    error = '';
+    try {
+      await preview.start(reviewedOptions);
+      if (!signal.aborted) close();
     } catch (failure) {
       if (!signal.aborted) error = message(failure);
     } finally {
@@ -132,50 +176,70 @@
     {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
     <div class="publish-actions">
       <button type="button" class="secondary" disabled={!!busy} onclick={() => { review = undefined; error = ''; }}>{output ? 'Change selection' : 'Back to selection'}</button>
-      {#if !output}<button type="button" class="primary" disabled={!!busy} onclick={write}>{busy ? 'Exporting…' : mobileApp ? 'Export website ZIP' : 'Export website'}</button>{/if}
+      {#if preview}<button type="button" class="secondary" disabled={!!busy} onclick={openPreview}>{busy === 'preview' ? 'Opening…' : 'Open live preview in browser'}</button>{/if}
+      {#if !output}<button type="button" class="primary" disabled={!!busy} onclick={write}>{busy === 'write' ? 'Exporting…' : mobileApp ? 'Export website ZIP' : 'Export website'}</button>{/if}
     </div>
   </div>
 {:else}
-  <form class="modal-form" aria-busy={!!busy} onsubmit={prepare}>
-    {#if profiles.length}
-      <label>Export profile <select value="" disabled={!!busy} onchange={(event) => {
-        const profile = profiles.find(({ name }) => name === event.currentTarget.value);
-        if (profile) applyProfile(profile);
-        event.currentTarget.value = '';
-      }}>
-        <option value="" disabled>Choose export profile</option>
-        {#each profiles as profile (profile.name)}<option value={profile.name}>{profile.name}</option>{/each}
-      </select></label>
-    {/if}
-    <label for="publish-title">Website title</label>
-    <input id="publish-title" type="text" placeholder={host.projectName} bind:value={title} maxlength="160" disabled={!!busy} />
-    <label for="publish-filter">Find notes to include</label>
-    <input id="publish-filter" type="search" bind:value={query} disabled={!!busy} />
-    <fieldset class="publish-selection" disabled={!!busy}>
-      <legend>Notes to publish</legend>
-      <div class="publish-actions">
-        <button type="button" class="secondary" disabled={!visible.length} onclick={() => select(visible.map(({ path }) => path), true)}>Select shown</button>
-        <button type="button" class="secondary" disabled={!selected.length} onclick={() => { selection = new Set(); }}>Clear selection</button>
-        <span role="status">{selected.length} selected</span>
-      </div>
-      {#if visible.length}
-        <ul class="publish-list">
-          {#each visible as { path } (path)}
-            <li><label><input type="checkbox" checked={selection.has(path)} onchange={(event) => select([path], event.currentTarget.checked)} /> <span>{path}</span></label></li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="muted">No notes match.</p>
+  <div class="modal-form" aria-busy={!!busy}>
+    <form class="publish-fields" onsubmit={prepare}>
+      {#if profiles.length}
+        <label>Export profile <select value="" disabled={!!busy} onchange={(event) => {
+          const profile = profiles.find(({ name }) => name === event.currentTarget.value);
+          if (profile) applyProfile(profile);
+          event.currentTarget.value = '';
+        }}>
+          <option value="" disabled>Choose export profile</option>
+          {#each profiles as profile (profile.name)}<option value={profile.name}>{profile.name}</option>{/each}
+        </select></label>
       {/if}
-    </fieldset>
-    <label class="publish-option"><input type="checkbox" bind:checked={includeImages} disabled={!!busy} /> Include referenced local images</label>
-    <p class="muted">The export skips notes marked <code>publish: false</code>.</p>
-    {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
-    <button class="primary" type="submit" disabled={!!busy || !selected.length}>{busy ? 'Preparing…' : 'Review export'}</button>
-  </form>
+      <label for="publish-title">Website title</label>
+      <input id="publish-title" type="text" placeholder={host.projectName} bind:value={title} maxlength="160" disabled={!!busy} />
+      <label for="publish-filter">Find notes to include</label>
+      <input id="publish-filter" type="search" bind:value={query} disabled={!!busy} />
+      <fieldset class="publish-selection" disabled={!!busy}>
+        <legend>Notes to publish</legend>
+        <div class="publish-actions">
+          <button type="button" class="secondary" disabled={!visible.length} onclick={() => select(visible.map(({ path }) => path), true)}>Select shown</button>
+          <button type="button" class="secondary" disabled={!selected.length} onclick={() => { selection = new Set(); }}>Clear selection</button>
+          <span role="status">{selected.length} selected</span>
+        </div>
+        {#if visible.length}
+          <ul class="publish-list">
+            {#each visible as { path } (path)}
+              <li><label><input type="checkbox" checked={selection.has(path)} onchange={(event) => select([path], event.currentTarget.checked)} /> <span>{path}</span></label></li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted">No notes match.</p>
+        {/if}
+      </fieldset>
+      <label class="publish-option"><input type="checkbox" bind:checked={includeImages} disabled={!!busy} /> Include referenced local images</label>
+      <p class="muted">The export skips notes marked <code>publish: false</code>.</p>
+      {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
+      <div class="publish-actions">
+        <button class="primary" type="submit" disabled={!!busy || !selected.length}>{busy ? 'Preparing…' : 'Review export'}</button>
+        <button class="secondary" type="button" bind:this={profileButton} aria-expanded={namingProfile}
+          disabled={!!busy || !selected.length} onclick={() => namingProfile ? closeProfileForm() : openProfileForm()}>Save selection as profile</button>
+      </div>
+    </form>
+    {#if namingProfile}
+      <form class="publish-fields" onsubmit={saveSelection}>
+        <label for="publish-profile-name">Profile name</label>
+        <input id="publish-profile-name" type="text" bind:this={profileNameInput} bind:value={profileName} maxlength="80" required disabled={!!busy} />
+        {#if profileError}<p class="modal-error" role="alert">{profileError}</p>{/if}
+        <div class="publish-actions">
+          <button class="primary" type="submit" disabled={!!busy || !selected.length}>Save profile</button>
+          <button class="secondary" type="button" disabled={!!busy} onclick={closeProfileForm}>Cancel</button>
+        </div>
+      </form>
+    {/if}
+    {#if profileStatus}<p role="status">{profileStatus}</p>{/if}
+  </div>
 {/if}
 
 <style>
+  .publish-fields { display: grid; gap: inherit; }
   .publish-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .publish-actions span { color: var(--muted); font-size: .85rem; }
   .publish-selection { border: 1px solid var(--line); border-radius: 6px; min-width: 0; margin: 0; }

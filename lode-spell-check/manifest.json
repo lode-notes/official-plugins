@@ -1,0 +1,20 @@
+{
+  "id": "lode-tools.spell-check",
+  "name": "Spell Check",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Choose an offline spelling dictionary for Markdown prose in Source and Live Preview.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "editor:extensions"],
+  "settings": [
+    {
+      "id": "language",
+      "label": "Spell-check language",
+      "description": "Choose the dictionary used in the editor. System default uses the WebView’s spell checker.",
+      "type": "select",
+      "default": "System default",
+      "options": ["System default", "English (US)", "English (UK)", "Español", "Français"]
+    }
+  ]
+}
