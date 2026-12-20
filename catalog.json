@@ -173,13 +173,13 @@
       "id": "lode-tools.excalidraw",
       "name": "Excalidraw",
       "author": "Lode",
-      "description": "Open and embed Excalidraw drawings and Obsidian Excalidraw notes offline.",
+      "description": "Create, edit, and embed offline Excalidraw drawings, export editable PNGs, and make copies of Obsidian drawing notes.",
       "apiVersion": 15,
-      "version": "0.1.0",
+      "version": "0.2.0",
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-excalidraw-v0.1.0",
-      "asset": "lode-tools.excalidraw-0.1.0.lode-plugin",
-      "sha256": "81292ff9977aacb550fde57a5affcf7b226f8462f9ad9a59cca5f7e2ea94ffbd"
+      "tag": "lode-excalidraw-v0.2.0",
+      "asset": "lode-tools.excalidraw-0.2.0.lode-plugin",
+      "sha256": "6e69c2e9b02ed965478830d753b2211a1641a61f0b10236d1785c7fbbbfe8df9"
     }
   ],
   "blocked": []
