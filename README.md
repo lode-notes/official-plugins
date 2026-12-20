@@ -13,6 +13,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
 - [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
 - [Project Importer](lode-importer/) previews note exports and spreadsheet rows before importing Markdown and attachments on desktop builds with Plugin API 15.
+- [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.
 - [Auto-scroll Reading](lode-auto-scroll-reading/) scrolls rendered notes at an adjustable pace and mirrors the text for teleprompter use on desktop and mobile.
 - [Project Publish](lode-project-publish/) exports a searchable website from selected project notes on desktop and mobile.

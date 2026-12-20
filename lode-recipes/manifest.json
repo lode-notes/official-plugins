@@ -1,0 +1,11 @@
+{
+  "id": "lode-tools.recipes",
+  "name": "Recipe Cards",
+  "author": "Lode",
+  "version": "0.2.0",
+  "apiVersion": 15,
+  "description": "Render recipe cards and scale ingredient quantities by serving size.",
+  "permissions": ["vault:read"],
+  "platforms": ["desktop"],
+  "renderers": [{ "id": "card", "kind": "block" }]
+}
