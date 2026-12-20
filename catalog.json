@@ -192,6 +192,18 @@
       "tag": "lode-auto-scroll-reading-v0.1.0",
       "asset": "lode-tools.auto-scroll-reading-0.1.0.lode-plugin",
       "sha256": "6dc20aa3672eb5ea53b8c3ca45de5ea15d62fc04b7b02a94d339587b94053072"
+    },
+    {
+      "id": "lode-tools.importer",
+      "name": "Project Importer",
+      "author": "Lode",
+      "description": "Preview and migrate note exports, attachments, and spreadsheet rows into Markdown.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-importer-v0.1.0",
+      "asset": "lode-tools.importer-0.1.0.lode-plugin",
+      "sha256": "1cb93ba34860de3d6de38e48dc5499b4d57afe1b41887f58eac523c6fdfb36a4"
     }
   ],
   "blocked": []
