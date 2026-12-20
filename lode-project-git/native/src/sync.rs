@@ -12,13 +12,30 @@ pub struct SyncTarget {
     url: String,
 }
 
+#[derive(Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Direction {
+    PullOnly,
+    PushOnly,
+    TwoWay,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "status", content = "message", rename_all = "camelCase")]
+pub(super) enum SyncOutcome {
+    Complete(&'static str),
+    Skipped(String),
+    Paused(&'static str),
+}
+
 impl Repo<'_> {
     pub(super) fn sync_target(&self) -> Result<SyncTarget> {
-        self.target(&self.status()?)
+        let status = self.status()?;
+        check_writable(&status)?;
+        self.target(&status)
     }
 
     fn target(&self, status: &Status) -> Result<SyncTarget> {
-        check_writable(status)?;
         let upstream = status
             .upstream
             .clone()
@@ -87,12 +104,25 @@ impl Repo<'_> {
     }
 
     pub(super) fn sync(&self, expected: &SyncTarget) -> Result<&'static str> {
-        let before = self.status()?;
-        let target = self.target(&before)?;
-        if &target != expected {
-            return Err("The branch or remote changed. Reopen the sync confirmation.".into());
+        match self.transfer(expected, Direction::TwoWay)? {
+            SyncOutcome::Complete(message) => Ok(message),
+            SyncOutcome::Skipped(message) => Err(message),
+            SyncOutcome::Paused(message) => Err(message.into()),
         }
-        let local = clean_head(&before)?;
+    }
+
+    pub(super) fn transfer(&self, expected: &SyncTarget, direction: Direction) -> Result<SyncOutcome> {
+        use SyncOutcome::{Complete, Paused, Skipped};
+        const TARGET_CHANGED: &str = "The branch or remote changed. Review the Git destination before syncing again.";
+        let before = self.status()?;
+        let target = match self.target(&before) {
+            Ok(target) if &target == expected => target,
+            _ => return Ok(Paused(TARGET_CHANGED)),
+        };
+        let local = match clean_head(&before) {
+            Ok(head) => head,
+            Err(message) => return Ok(Skipped(message)),
+        };
         self.read(&[
             "fetch",
             "--no-tags",
@@ -106,10 +136,13 @@ impl Repo<'_> {
         ])?;
         self.check_config()?;
         let current = self.status()?;
-        if clean_head(&current)? != local || self.target(&current)? != target {
-            return Err(
-                "The branch or remote changed during fetch. Refresh and sync again.".into(),
-            );
+        if self.target(&current).as_ref() != Ok(&target) {
+            return Ok(Paused(TARGET_CHANGED));
+        }
+        match clean_head(&current) {
+            Ok(head) if head == local => {}
+            Ok(_) => return Ok(Skipped("The local commit changed during fetch. Try again.".into())),
+            Err(message) => return Ok(Skipped(message)),
         }
         let remote = utf8(self.read(&[
             "rev-parse",
@@ -126,18 +159,20 @@ impl Repo<'_> {
             "--",
         ])?)?;
         match counts.trim().split_once('\t') {
-            Some(("0", "0")) => Ok("Already up to date."),
+            Some(("0", "0")) => Ok(Complete("Already up to date.")),
+            Some(("0", _)) if direction == Direction::PushOnly => Ok(Complete("Upstream is ahead. No commits pushed.")),
             Some(("0", _)) => {
                 self.read(&["merge", "--ff-only", "--no-edit", "--no-autostash", "--no-verify-signatures",
                     "--no-overwrite-ignore", remote])?;
-                Ok("Pulled upstream changes.")
+                Ok(Complete("Pulled upstream changes."))
             }
+            Some((_, "0")) if direction == Direction::PullOnly => Ok(Complete("Local branch is ahead. No changes pulled.")),
             Some((_, "0")) => {
                 self.read(&["push", "--no-follow-tags", "--no-signed", "--recurse-submodules=no",
                     "--", &target.remote, &format!("{local}:{}", target.remote_ref)])?;
-                Ok("Pushed local commits.")
+                Ok(Complete("Pushed local commits."))
             }
-            Some(_) => Err("Local and upstream histories have diverged. Reconcile them in Git, then refresh the panel.".into()),
+            Some(_) => Ok(Paused("Local and upstream histories have diverged. Reconcile them in Git before syncing again.")),
             None => Err("Could not compare local and upstream history.".into()),
         }
     }

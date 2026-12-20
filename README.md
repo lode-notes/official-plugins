@@ -18,7 +18,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [IronCalc Spreadsheets](lode-ironcalc-spreadsheets/) edits Excel workbooks, CSV, and TSV files offline on desktop.
 - [Visual Workspace](lode-visual-workspace/) opens project and local graphs, a note property board, and JSON Canvas previews on desktop and mobile.
 - [Excalidraw](lode-excalidraw/) opens and embeds Excalidraw and Obsidian drawings offline on desktop.
-- [Project Git](lode-project-git/) reviews diffs and history, stages changes, commits, and syncs desktop projects through the installed Git.
+- [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and offers free scheduled backups of commits to your own remote using the Git installed on your desktop.
 
 Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
 

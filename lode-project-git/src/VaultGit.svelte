@@ -3,11 +3,12 @@
   import GitBranch from '@lucide/svelte/icons/git-branch';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-  import type { ProjectGitHost } from './host';
+  import type { ProjectGitHost, ProjectGitSchedule } from './host';
+  import SyncSchedule from './SyncSchedule.svelte';
   import { gitClient, type Commit, type CommitFile, type Diff, type DiffSource, type GitStatus } from './git';
 
-  let { host, signal, notePath, initialMode }: {
-    host: ProjectGitHost; signal: AbortSignal; notePath?: string; initialMode?: 'changes' | 'history';
+  let { host, schedule, signal, notePath, initialMode }: {
+    host: ProjectGitHost; schedule?: ProjectGitSchedule; signal: AbortSignal; notePath?: string; initialMode?: 'changes' | 'history';
   } = $props();
   const git = untrack(() => gitClient(host, signal));
   let access = $state.raw({ busy: true, writable: false });
@@ -181,6 +182,11 @@
   {#if notice}<p class="muted operation" role="status">{notice}</p>{/if}
   {#if !access.writable && !notePath}
     <p class="muted">Allow project changes in Official plugins settings to initialize, stage, commit, or sync.</p>
+  {/if}
+  {#if schedule && !notePath && status !== undefined}
+    <SyncSchedule {schedule} {signal} writable={access.writable} busy={access.busy || !!pending}
+      ready={!!status?.head && !!status.upstream && !status.detached && !hasConflicts}
+      onresult={() => { if (!pending) void refresh(); }} />
   {/if}
   {#if status === null}
     <p class="muted">No Git repository in this project.</p>

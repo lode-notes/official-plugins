@@ -11,7 +11,7 @@ use std::{
 };
 
 mod sync;
-use sync::SyncTarget;
+use sync::{Direction, SyncOutcome, SyncTarget};
 
 type Result<T> = std::result::Result<T, String>;
 const OUTPUT_LIMIT: u64 = 4 * 1024 * 1024;
@@ -51,8 +51,13 @@ pub enum Action {
         index_key: String,
     },
     SyncTarget,
+    ScheduleTarget,
     Sync {
         target: SyncTarget,
+    },
+    ScheduledSync {
+        target: SyncTarget,
+        direction: Direction,
     },
 }
 
@@ -135,6 +140,10 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
     let repo = match Repo::open(root)? {
         Some(repo) => repo,
         None if matches!(action, Action::Status) => return Ok(serde_json::Value::Null),
+        None if matches!(action, Action::ScheduledSync { .. }) => {
+            return serde_json::to_value(SyncOutcome::Paused("This project no longer has a Git repository."))
+                .map_err(|error| error.to_string());
+        }
         None if matches!(action, Action::Init) => {
             Repo::new(root)?.read(&["init", "--template="])?;
             return Ok(serde_json::Value::Null);
@@ -154,8 +163,9 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
         Action::Commit { message, index_key } => {
             serde_json::to_value(repo.commit(&message, &index_key)?)
         }
-        Action::SyncTarget => serde_json::to_value(repo.sync_target()?),
+        Action::SyncTarget | Action::ScheduleTarget => serde_json::to_value(repo.sync_target()?),
         Action::Sync { target } => serde_json::to_value(repo.sync(&target)?),
+        Action::ScheduledSync { target, direction } => serde_json::to_value(repo.transfer(&target, direction)?),
     };
     value.map_err(|error| error.to_string())
 }
@@ -842,21 +852,35 @@ mod tests {
             "Already up to date."
         );
         write_commit(&first_repo, "Updated upstream\n");
-        assert_eq!(
-            first_repo.sync(&first_target).unwrap(),
-            "Pushed local commits."
-        );
+        assert!(matches!(
+            first_repo.transfer(&first_target, Direction::PullOnly).unwrap(),
+            SyncOutcome::Complete("Local branch is ahead. No changes pulled.")
+        ));
+        assert_eq!(first_repo.status().unwrap().ahead, 1);
+        assert!(matches!(
+            first_repo.transfer(&first_target, Direction::PushOnly).unwrap(),
+            SyncOutcome::Complete("Pushed local commits.")
+        ));
         assert_eq!(first_repo.status().unwrap().ahead, 0);
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PushOnly).unwrap(),
+            SyncOutcome::Complete("Upstream is ahead. No commits pushed.")
+        ));
+        assert_eq!(second_repo.status().unwrap().behind, 1);
         fs::write(second.join("Scratch.md"), "Leave this local").unwrap();
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PullOnly).unwrap(),
+            SyncOutcome::Skipped(_)
+        ));
         assert!(second_repo
             .sync(&second_target)
             .unwrap_err()
             .contains("project changes"));
         fs::remove_file(second.join("Scratch.md")).unwrap();
-        assert_eq!(
-            second_repo.sync(&second_target).unwrap(),
-            "Pulled upstream changes."
-        );
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PullOnly).unwrap(),
+            SyncOutcome::Complete("Pulled upstream changes.")
+        ));
         assert_eq!(
             fs::read_to_string(second.join("Note.md")).unwrap().trim(),
             "Updated upstream"
@@ -865,6 +889,12 @@ mod tests {
         write_commit(&second_repo, "Second edit\n");
         first_repo.sync(&first_target).unwrap();
         let second_head = second_repo.status().unwrap().head;
+        for direction in [Direction::PullOnly, Direction::PushOnly, Direction::TwoWay] {
+            assert!(matches!(
+                second_repo.transfer(&second_target, direction).unwrap(),
+                SyncOutcome::Paused(message) if message.contains("diverged")
+            ));
+        }
         assert!(second_repo
             .sync(&second_target)
             .unwrap_err()
@@ -876,5 +906,10 @@ mod tests {
             fs::read_to_string(second.join("Note.md")).unwrap().trim(),
             "Second edit"
         );
+        git(&second, &["remote", "set-url", "origin", "https://example.test/other.git"]);
+        assert!(matches!(
+            second_repo.transfer(&second_target, Direction::PushOnly).unwrap(),
+            SyncOutcome::Paused(message) if message.contains("branch or remote changed")
+        ));
     }
 }
