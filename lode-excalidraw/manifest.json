@@ -2,7 +2,7 @@
   "id": "lode-tools.excalidraw",
   "name": "Excalidraw",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apiVersion": 15,
   "description": "Create, edit, and embed offline Excalidraw drawings, export editable PNGs, and make copies of Obsidian drawing notes.",
   "platforms": ["desktop"],
