@@ -216,6 +216,18 @@
       "tag": "lode-recipes-v0.2.0",
       "asset": "lode-tools.recipes-0.2.0.lode-plugin",
       "sha256": "761f9d6b602abeaf3a30827ed59b4ad73558bbd2fbd9d2f4728d38ce39fb6bd3"
+    },
+    {
+      "id": "lode-tools.spell-check",
+      "name": "Spell Check",
+      "author": "Lode",
+      "description": "Choose an offline spelling dictionary for Markdown prose in Source and Live Preview.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-spell-check-v0.1.0",
+      "asset": "lode-tools.spell-check-0.1.0.lode-plugin",
+      "sha256": "ff9a2ef5bef8f2d46d6c14717646894c59e670125d5e9111253c9780842c49b2"
     }
   ],
   "blocked": []
