@@ -1,0 +1,31 @@
+.lode-excalidraw-view {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 1rem;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+}
+
+.lode-excalidraw-embed {
+  display: block;
+  max-width: 100%;
+}
+
+.lode-excalidraw-view img,
+.lode-excalidraw-embed img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.lode-excalidraw-open {
+  display: block;
+  max-width: 100%;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+}
