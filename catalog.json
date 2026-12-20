@@ -126,12 +126,12 @@
       "name": "Tasks and Planning",
       "author": "Lode",
       "description": "Plan Markdown tasks with an inbox, calendar, agenda, Kanban, recurrence, dependencies, and live task queries.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-tasks-planning-v0.1.0",
-      "asset": "lode-tools.tasks-planning-0.1.0.lode-plugin",
-      "sha256": "fe9069de0988f0b450b23e904bc38f795ccd61ce6ddc8fa9d24b9e39273f9b87"
+      "tag": "lode-tasks-planning-v0.2.0",
+      "asset": "lode-tools.tasks-planning-0.2.0.lode-plugin",
+      "sha256": "fb63f7b6df4aee273f36c62883a0ae5edd131efc9e7d5bcc47bced9d48f283f0"
     },
     {
       "id": "lode-tools.pandoc-export",
