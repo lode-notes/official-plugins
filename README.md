@@ -9,22 +9,22 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
 - [Spell Check](lode-spell-check/) lets you choose an offline dictionary for prose in Source and Live Preview on desktop builds with Plugin API 15.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
-- [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, Kanban, and live Markdown task queries on desktop and mobile.
+- [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, Kanban, and live task queries, and edits existing Markdown Kanban boards on desktop and mobile.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
 - [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
 - [Project Importer](lode-importer/) previews note exports and spreadsheet rows before importing Markdown and attachments on desktop builds with Plugin API 15.
 - [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.
 - [Auto-scroll Reading](lode-auto-scroll-reading/) scrolls rendered notes at an adjustable pace and mirrors the text for teleprompter use on desktop and mobile.
-- [Project Publish](lode-project-publish/) exports a searchable website from selected project notes on desktop and mobile.
+- [Project Publish](lode-project-publish/) exports a searchable website on desktop and mobile and offers live browser previews on compatible desktop builds.
 - [Pandoc Export](lode-pandoc-export/) converts notes to Word, EPUB, PowerPoint, and more using an installed copy of Pandoc on desktop.
-- [Offline Charts](lode-offline-charts/) creates bar, line, and scatter charts from Markdown tables and project CSVs on desktop and mobile.
+- [Offline Charts](lode-offline-charts/) creates bar, line, and scatter charts from Markdown tables and project CSV or TSV files on desktop and mobile.
 - [IronCalc Spreadsheets](lode-ironcalc-spreadsheets/) edits Excel workbooks, CSV, and TSV files offline on desktop.
-- [Visual Workspace](lode-visual-workspace/) opens project and local graphs, a note property board, and JSON Canvas previews on desktop and mobile.
+- [Visual Workspace](lode-visual-workspace/) opens note graphs and property boards and creates, edits, or embeds JSON Canvas files on desktop and mobile.
 - [Excalidraw](lode-excalidraw/) opens and embeds Excalidraw and Obsidian drawings offline on desktop.
-- [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and offers free scheduled backups of commits to your own remote using the Git installed on your desktop.
+- [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and adds Markdown conflict resolution and scheduled backups on compatible Lode desktop builds with Git installed.
 
-Looking for third-party plugins? See the [community catalog](https://github.com/lode-notes/community-plugins).
+See [Lode Docs](https://docs.lodenotes.com/settings/plugins/#downloadable-official-plugins) for installation and platform requirements, or browse the [community catalog](https://github.com/lode-notes/community-plugins) for third-party plugins.
 
 ## Release a plugin
 
