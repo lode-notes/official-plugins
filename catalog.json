@@ -42,12 +42,12 @@
       "name": "Bases Map",
       "author": "Lode",
       "description": "Plot the notes in a Base on a world map that works offline.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-bases-map-v0.1.0",
-      "asset": "lode-tools.bases-map-0.1.0.lode-plugin",
-      "sha256": "e495975be781e6c96d6a9c26eae0d1b4a59041b5d394413eaf3f6a0286362fcf"
+      "tag": "lode-bases-map-v0.1.1",
+      "asset": "lode-tools.bases-map-0.1.1.lode-plugin",
+      "sha256": "b623ff9a3cb7632b8d0ec986ec91bda43dd0df2dcbeb7bc1357c03e709cf7555"
     },
     {
       "id": "lode-tools.flashcards",
