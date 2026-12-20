@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.ironcalc-spreadsheets",
+  "name": "IronCalc Spreadsheets",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Edit Excel workbooks with live formulas, and edit CSV and TSV files offline.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "attachments:read", "attachments:write"]
+}

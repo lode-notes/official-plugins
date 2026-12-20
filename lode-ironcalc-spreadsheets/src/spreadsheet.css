@@ -1,0 +1,83 @@
+.lode-ironcalc {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  color: var(--text, CanvasText);
+  box-sizing: border-box;
+}
+.lode-ironcalc [hidden] { display: none !important; }
+.lode-ironcalc .ironcalc-toolbar, .lode-ironcalc .ironcalc-editor,
+.lode-ironcalc .ironcalc-value, .lode-ironcalc .ironcalc-navigation {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.lode-ironcalc .ironcalc-toolbar { flex-wrap: wrap; }
+.lode-ironcalc .ironcalc-toolbar select { max-width: min(22rem, 100%); }
+.lode-ironcalc button, .lode-ironcalc select, .lode-ironcalc input, .lode-ironcalc textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line, GrayText);
+  border-radius: 5px;
+  background: var(--surface, Canvas);
+  padding: 5px 8px;
+}
+.lode-ironcalc button:disabled { opacity: .52; }
+.lode-ironcalc button:not(:disabled) { cursor: pointer; }
+.lode-ironcalc :focus-visible { outline: 2px solid var(--accent, Highlight); outline-offset: 1px; }
+.lode-ironcalc .ironcalc-primary:not(:disabled) { color: HighlightText; background: var(--accent, Highlight); }
+.lode-ironcalc .ironcalc-value { flex: 1; }
+.lode-ironcalc .ironcalc-location input { width: 12ch; }
+.lode-ironcalc .ironcalc-value textarea { min-width: 5ch; flex: 1; resize: vertical; max-height: 8rem; }
+.lode-ironcalc .ironcalc-feedback { font-size: .9em; overflow-wrap: anywhere; }
+.lode-ironcalc .ironcalc-feedback:has(> :empty + :empty) { display: none; }
+.lode-ironcalc .ironcalc-error { color: var(--danger, #c83b45); }
+.lode-ironcalc .ironcalc-viewport { max-height: 65vh; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.lode-ironcalc table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.lode-ironcalc td, .lode-ironcalc th {
+  min-width: 112px;
+  width: 112px;
+  border-right: 1px solid var(--line, GrayText);
+  border-bottom: 1px solid var(--line, GrayText);
+  padding: 0;
+}
+.lode-ironcalc th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-top: 1px solid var(--line, GrayText);
+  background: var(--panel, Canvas);
+  padding: 3px;
+  font-size: .85em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.lode-ironcalc th.ironcalc-row-number {
+  min-width: 62px;
+  width: auto;
+  left: 0;
+  border-left: 1px solid var(--line, GrayText);
+}
+.lode-ironcalc tbody th { top: auto; border-top: 0; }
+.lode-ironcalc thead .ironcalc-row-number { z-index: 2; }
+.lode-ironcalc .ironcalc-axis-active { color: var(--accent, Highlight); }
+.lode-ironcalc td button {
+  display: block;
+  width: 112px;
+  height: 27px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+.lode-ironcalc td button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent, Highlight); }
+.lode-ironcalc td button:focus-visible { outline-offset: -2px; }

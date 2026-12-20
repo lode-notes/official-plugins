@@ -1,0 +1,19 @@
+{
+  "name": "lode-ironcalc-spreadsheets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test plugin.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@ironcalc/wasm-xlsx": "0.9.1",
+    "fflate": "0.8.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "jsdom": "26.1.0"
+  }
+}

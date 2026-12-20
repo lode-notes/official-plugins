@@ -15,6 +15,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Project Publish](lode-project-publish/) exports a searchable website from selected project notes on desktop and mobile.
 - [Pandoc Export](lode-pandoc-export/) converts notes to Word, EPUB, PowerPoint, and more using an installed copy of Pandoc on desktop.
 - [Offline Charts](lode-offline-charts/) creates bar, line, and scatter charts from Markdown tables and project CSVs on desktop and mobile.
+- [IronCalc Spreadsheets](lode-ironcalc-spreadsheets/) edits Excel workbooks, CSV, and TSV files offline on desktop.
 - [Visual Workspace](lode-visual-workspace/) opens project and local graphs, a note property board, and JSON Canvas previews on desktop and mobile.
 - [Project Git](lode-project-git/) reviews diffs and history, stages changes, commits, and syncs desktop projects through the installed Git.
 
