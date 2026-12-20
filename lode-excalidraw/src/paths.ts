@@ -14,6 +14,13 @@ function relativePath(folder: string, name: string) {
 
 const pathKey = (path: string) => path.normalize('NFC').toLowerCase();
 export const basename = (path: string) => path.split('/').at(-1) ?? path;
+export const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+
+export function embedLink(path: string) {
+  if (!/[#|\[\]\r\n]/.test(path) && path.trim() === path) return `![[/${path}]]`;
+  const target = path.split('/').map((part) => encodeURIComponent(part).replaceAll('(', '%28').replaceAll(')', '%29')).join('/');
+  return `![](/${target})`;
+}
 
 export function fileTarget(target: string, wiki: boolean) {
   const path = target.split('#', 1)[0].trim();
@@ -29,7 +36,7 @@ export function drawingTarget(target: string, wiki: boolean) {
 }
 
 export function resolveProjectPath(paths: readonly string[], source: string, name: string, wiki: boolean, allowMarkdownSuffix = false) {
-  const folder = source.slice(0, Math.max(0, source.lastIndexOf('/')));
+  const folder = folderOf(source);
   const root = relativePath('', name);
   const absolute = name.startsWith('/');
   const parentRelative = name.startsWith('../');

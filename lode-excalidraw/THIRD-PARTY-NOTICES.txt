@@ -1,4 +1,4 @@
-The Excalidraw renderer is distributed with this plugin. Its font files come
+The Excalidraw editor is distributed with this plugin. Its font files come
 from https://github.com/excalidraw/excalidraw/tree/v0.18.1/packages/excalidraw/fonts.
 
 MIT License

@@ -3,6 +3,7 @@ import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
 
 export type Drawing = { elements: readonly ExcalidrawElement[]; appState: Partial<AppState>; files: BinaryFiles };
+export type DrawingDocument = Drawing & { original: Record<string, unknown> };
 export const maxDrawingBytes = 12 * 1024 * 1024;
 export const isDrawing = (path: string) => /\.excalidraw(?:\.md)?$/i.test(path);
 export const isDrawingNote = (path: string) => /\.excalidraw\.md$/i.test(path);
@@ -22,7 +23,7 @@ function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function readDrawing(path: string, source: string): Drawing {
+export function readDrawing(path: string, source: string): DrawingDocument {
   if (isDrawingNote(path)) {
     const block = source.match(drawingBlock);
     if (!block) throw new Error('This drawing note is missing its Drawing block.');
@@ -52,5 +53,22 @@ export function readDrawing(path: string, source: string): Drawing {
     }
   }
   const appState = object(scene.appState) ? scene.appState : {};
-  return { elements: scene.elements, appState, files };
+  return { elements: scene.elements, appState, files, original: scene };
+}
+
+export function writeDrawing(serialized: string, original: Record<string, unknown> = {}, theme?: AppState['theme']) {
+  const updated = JSON.parse(serialized);
+  const originalFiles = object(original.files) ? original.files : {};
+  const files: Record<string, unknown> = Object.create(null);
+  for (const element of updated.elements) {
+    if (element.type !== 'image' || typeof element.fileId !== 'string') continue;
+    const id = element.fileId;
+    if (Object.hasOwn(updated.files, id)) files[id] = updated.files[id];
+    else if (Object.hasOwn(originalFiles, id)) files[id] = originalFiles[id];
+  }
+  return JSON.stringify({
+    ...original, ...updated,
+    appState: { ...(object(original.appState) ? original.appState : {}), ...updated.appState, ...(theme ? { theme } : {}) },
+    files,
+  }, null, 2) + '\n';
 }

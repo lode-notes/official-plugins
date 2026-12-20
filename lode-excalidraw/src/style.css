@@ -1,3 +1,71 @@
+.lode-excalidraw-editor,
+.lode-excalidraw-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.lode-excalidraw-canvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+
+/* The pinned editor shares this selector between web embeds and Mermaid import. */
+.lode-excalidraw-canvas [data-testid='toolbar-embeddable'] {
+  display: none;
+}
+
+.lode-excalidraw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lode-excalidraw-actions button,
+.lode-excalidraw-create button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.3rem 0.55rem;
+}
+
+.lode-excalidraw-actions button:disabled {
+  opacity: 0.55;
+}
+
+.lode-excalidraw-actions > [role='status'] {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.lode-excalidraw-create,
+.lode-excalidraw-export,
+.lode-excalidraw-create label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lode-excalidraw-export label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lode-excalidraw-create .lode-excalidraw-actions,
+.lode-excalidraw-export .lode-excalidraw-actions {
+  justify-content: flex-end;
+  border: 0;
+}
+
 .lode-excalidraw-view {
   box-sizing: border-box;
   display: grid;
@@ -5,7 +73,8 @@
   align-content: start;
   padding: 1rem;
   min-width: 0;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 

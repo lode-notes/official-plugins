@@ -1,0 +1,35 @@
+import type { PluginProjectFile, PluginProjectFiles } from '@lode/plugin-sdk';
+import { maxDrawingBytes } from './scene.ts';
+
+const mimeType = 'application/json';
+
+export type DrawingFile = { file: PluginProjectFile; bytes: Uint8Array<ArrayBuffer> };
+
+function drawingBytes(json: string) {
+  const bytes = new TextEncoder().encode(json);
+  if (bytes.byteLength > maxDrawingBytes) throw new Error('This drawing exceeds the 12 MiB file limit. Remove some images and try again.');
+  return bytes;
+}
+
+export function sceneFile(json: string, name: string) {
+  return new File([drawingBytes(json)], name, { type: mimeType });
+}
+
+export async function replaceDrawing(
+  files: Pick<PluginProjectFiles, 'read' | 'replace'> | undefined,
+  source: DrawingFile,
+  json: string,
+  signal: AbortSignal,
+): Promise<DrawingFile> {
+  if (!files?.replace) throw new Error('This Lode build cannot replace drawings. Use Save a copy.');
+  const bytes = drawingBytes(json);
+  // Some sync tools preserve file timestamps. Check the bytes before handing
+  // the write to Lode's version-checked replacement.
+  const disk = await files.read(source.file, maxDrawingBytes, signal);
+  if (disk.length !== source.bytes.length || !disk.every((byte, index) => byte === source.bytes[index])) {
+    throw new Error('The drawing changed on disk. Save a copy or reload the drawing before saving.');
+  }
+  signal.throwIfAborted();
+  const file = await files.replace(source.file, new Blob([bytes], { type: mimeType }), signal);
+  return { file, bytes };
+}

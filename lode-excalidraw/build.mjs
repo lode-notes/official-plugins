@@ -12,35 +12,28 @@ if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag
 
 const sdkEntry = fileURLToPath(import.meta.resolve('@excalidraw/excalidraw'));
 const sdkDirectory = dirname(sdkEntry);
-const sdkSource = await readFile(sdkEntry, 'utf8');
-
-// Use the pinned SDK's public exports but follow their re-exports directly. The
-// package's entry also initializes the editor UI, its translations, and Mermaid.
-function rendererExport(name) {
-  const exports = /\bexport\{([^{}]+)\};?\s*$/.exec(sdkSource)?.[1];
-  const alias = exports?.split(',').find((entry) => entry.endsWith(` as ${name}`))?.split(' as ')[0];
-  for (const [, imports, source] of sdkSource.matchAll(/\bimport\{([^{}]+)\}from"(\.\/chunk-[\w]+\.js)"/g)) {
-    const original = imports.split(',').find((entry) => entry.endsWith(` as ${alias}`))?.split(' as ')[0];
-    if (original) return `export { ${original} as ${name} } from ${JSON.stringify(join(sdkDirectory, source).replaceAll('\\', '/'))};`;
-  }
-  throw new Error(`The pinned Excalidraw SDK no longer exposes ${name} from its renderer chunk.`);
-}
-
-const renderer = '\0lode-excalidraw-renderer';
+const sdkPath = sdkDirectory.replaceAll('\\', '/') + '/';
 const svgFontSubset = '\0lode-excalidraw-unused-svg-font-subset';
+const mermaid = '\0lode-excalidraw-mermaid';
+const english = (await readdir(join(sdkDirectory, 'locales'))).find((name) => /^en-[\w]+\.js$/.test(name));
+if (!english) throw new Error('The pinned Excalidraw SDK is missing its English locale.');
 const results = await build({
   root,
   configFile: false,
   define: { 'process.env.NODE_ENV': '"production"' },
   plugins: [{
-    name: 'lode-excalidraw-renderer',
+    name: 'lode-excalidraw-offline',
     enforce: 'pre',
     resolveId(id, importer) {
-      if (id === '@excalidraw/excalidraw') return renderer;
-      if (importer?.replaceAll('\\', '/').startsWith(sdkDirectory.replaceAll('\\', '/') + '/') && /^\.\/subset-(?:worker|shared)\.chunk\.js$/.test(id)) return svgFontSubset;
+      if (!importer?.replaceAll('\\', '/').startsWith(sdkPath)) return;
+      if (/^\.\/locales\/[\w-]+\.js$/.test(id)) return sdkPath + 'locales/' + english;
+      if (/^\.\/subset-(?:worker|shared)\.chunk\.js$/.test(id)) return svgFontSubset;
+      if (id === '@excalidraw/mermaid-to-excalidraw') return mermaid;
     },
     load(id) {
-      if (id === renderer) return ['exportToBlob', 'getNonDeletedElements'].map(rendererExport).join('\n');
+      if (id === mermaid) return `export function parseMermaidToExcalidraw() {
+        throw new Error('Mermaid import is unavailable in this package.');
+      }`;
       // PNG rendering uses native FontFace and canvas, with no SVG subsetting.
       if (id === svgFontSubset) return `
         export const WorkerUrl = undefined;
@@ -48,11 +41,19 @@ const results = await build({
       `;
     },
     async transform(source, id) {
-      if (!id.replaceAll('\\', '/').startsWith(sdkDirectory.replaceAll('\\', '/') + '/')) return;
+      if (!id.replaceAll('\\', '/').startsWith(sdkPath)) return;
+      if (id.endsWith('/index.css') || id.endsWith('\\index.css')) {
+        // Use the platform UI font and keep the fonts used in drawing elements.
+        return source.replace(/@font-face\{font-family:Assistant;[^}]+\}/g, '')
+          .replace(/--ui-font:[^;}]+/g, '--ui-font:system-ui,sans-serif');
+      }
+      if (!id.endsWith('.js')) return;
+      // The CJK font alone exceeds the package limit. Remove the subset table
+      // together with its asset declarations so the SDK uses system fallback.
+      source = source.replace(/("\.\/fonts\/Xiaolai\/[\w-]+\.woff2";var [\w$]+=)\[\{uri:[\s\S]*?\];/, '$1[{uri:"local:"}];');
       for (const [literal, asset] of [...source.matchAll(/"(\.\/fonts\/[\w/-]+\.woff2)"/g)]) {
-        // Xiaolai alone is larger than the plugin budget. The OS supplies its CJK fallback.
-        const uri = asset.startsWith('./fonts/Xiaolai/') ? 'local:'
-          : 'data:font/woff2;base64,' + (await readFile(join(sdkDirectory, asset))).toString('base64');
+        if (asset.startsWith('./fonts/Xiaolai/')) continue;
+        const uri = 'data:font/woff2;base64,' + (await readFile(join(sdkDirectory, asset))).toString('base64');
         source = source.replace(literal, JSON.stringify(uri));
       }
       return source;
@@ -63,6 +64,7 @@ const results = await build({
     minify: true,
     target: ['chrome105', 'safari16.4'],
     lib: { entry: 'src/plugin.ts', name: 'OfficialPlugin', formats: ['iife'] },
+    rollupOptions: { output: { inlineDynamicImports: true } },
   },
 });
 
@@ -70,6 +72,7 @@ const output = (Array.isArray(results) ? results : [results]).flatMap(({ output 
 const script = output.find(({ type }) => type === 'chunk');
 const style = output.find(({ fileName }) => fileName.endsWith('.css'));
 if (!script || !style) throw new Error('The plugin build must contain JavaScript and CSS.');
+if (script.code.includes('./fonts/Xiaolai/')) throw new Error('Update the pinned Excalidraw CJK font adapter.');
 const notices = [await readFile(join(root, 'THIRD-PARTY-NOTICES.txt'), 'utf8')];
 const bundledPackages = new Set();
 for (const [id, module] of Object.entries(script.modules)) {
