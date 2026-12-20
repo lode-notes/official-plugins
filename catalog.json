@@ -54,12 +54,12 @@
       "name": "Flashcard Review",
       "author": "Lode",
       "description": "Make Markdown flashcards and review them offline with spaced repetition.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-flashcards-v0.1.0",
-      "asset": "lode-tools.flashcards-0.1.0.lode-plugin",
-      "sha256": "5f13eaf01fb1730a912679d1815b784dea135dfb338249a7d8f385181e58ba28"
+      "tag": "lode-flashcards-v0.2.0",
+      "asset": "lode-tools.flashcards-0.2.0.lode-plugin",
+      "sha256": "2bf70119f4b3ef26f4c5dd47ad40978e5f39c48ee02a8e1e431bff060fcb8e81"
     },
     {
       "id": "lode-tools.import-inbox",
