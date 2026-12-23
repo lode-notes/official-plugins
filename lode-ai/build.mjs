@@ -27,6 +27,7 @@ const webview = script.code + `\nvar LodeWebviewPlugin = {
   activate() {},
   mountChat(root, view) { return OfficialPlugin.mountChat(root, view, ${JSON.stringify(css)}); },
   mountSettings(root, host) { return OfficialPlugin.mountSettings(root, host, ${JSON.stringify(css)}); },
+  mountMcp(root, view) { return OfficialPlugin.mountMcp(root, view, ${JSON.stringify(css)}); },
 };\n`;
 const code = await readFile(new URL('./plugin.js', import.meta.url), 'utf8');
 const bundle = JSON.stringify({ format: 1, manifest, code, webview }) + '\n';

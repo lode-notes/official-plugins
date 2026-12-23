@@ -1,5 +1,6 @@
 import type { AiProvider } from './ai-connection';
 import type { AiTurn, SelectedAiScope } from './ai-context';
+import type { McpWorkflow } from './mcp-workflows';
 
 type Endpoint = string | null;
 type ModelAction = { kind: 'import' } | { kind: 'pull'; link: string };
@@ -14,10 +15,57 @@ type Ask = {
 };
 
 export interface AiConnectionHost {
+  openMcp?: () => void;
   key(provider: AiProvider, endpoint: Endpoint, action: 'status' | 'save' | 'remove', key?: string): Promise<boolean>;
   ask(ask: Ask, signal: AbortSignal): Promise<string>;
   listModels(provider: AiProvider, endpoint: Endpoint, signal: AbortSignal): Promise<string[]>;
   model(endpoint: string, action: ModelAction, signal: AbortSignal): Promise<string | null>;
+}
+
+export type McpRequest = { action: 'status' | 'stop' | 'testConnection' }
+  | { action: 'start'; folder: string; allowDrafts: boolean; allowEdits?: boolean; allowAttachments?: boolean; semanticModel?: string; workflows?: readonly McpWorkflow[] }
+  | { action: 'disconnect'; id: string }
+  | { action: 'rememberClient' | 'revokeClient'; id: string }
+  | { action: 'finishDraft'; id: string; saved: false };
+
+type McpEdit = { oldText: string; newText: string; line: number; column: number };
+type McpProposal = { id: string; client: string; path: string } & (
+  { kind?: 'new'; markdown: string } |
+  ({ kind: 'edit' } & McpEdit) |
+  { kind: 'batch'; edits: (McpEdit & { path: string })[] } |
+  { kind: 'daily'; date: string }
+);
+
+export interface McpStatus {
+  sharing: {
+    url: string;
+    token: string;
+    folder: string;
+    clients: { id: string; name: string; ready?: boolean; remembered?: boolean }[];
+    allowDrafts: boolean;
+    allowEdits?: boolean;
+    allowAttachments?: boolean;
+    semanticModel?: string;
+    drafts: McpProposal[];
+  } | null;
+  activity: { time: number; client: string; action: string; outcome: string; path: string | null }[];
+  rememberedClients?: { id: string; name: string; folder: string; allowDrafts: boolean; allowEdits: boolean; allowAttachments?: boolean }[];
+  attachmentSearchAvailable?: boolean;
+  connectionTest?: string;
+  clientToken?: string;
+  undoBatchId?: string;
+}
+
+export interface McpView {
+  name: string;
+  folders(): readonly string[];
+  send(request: McpRequest): Promise<McpStatus>;
+  saveDraft(id: string): Promise<McpStatus>;
+  applyEdit?(id: string): Promise<McpStatus>;
+  copy(text: string): Promise<void>;
+  applyBatch?(id: string, selected: number[]): Promise<McpStatus>;
+  undoBatch?(id: string): Promise<McpStatus>;
+  saveDaily?(id: string): Promise<McpStatus>;
 }
 
 export interface AiChatView {

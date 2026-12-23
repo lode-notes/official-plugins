@@ -1,4 +1,5 @@
 import { createCodeNavigation } from './navigation.js';
+import { registerCodeTools } from './code-tools.js';
 
 async function unpack(archive) {
   const bytes = Uint8Array.from(atob(archive), (value) => value.charCodeAt(0));
@@ -17,5 +18,7 @@ export async function activate(api) {
   if (api.signal.aborted) return;
   const navigation = await createCodeNavigation(runtime, Object.fromEntries(entries));
   api.onDispose(navigation.dispose);
-  if (!api.signal.aborted) api.codeMirror.registerCodeNavigation(navigation.resolve);
+  if (api.signal.aborted) return;
+  api.codeMirror.registerCodeNavigation(navigation.resolve, { extendedMotions: true, markdownMotions: true });
+  if (api.codeMirror.codeFences) registerCodeTools(api, navigation);
 }

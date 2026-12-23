@@ -259,6 +259,12 @@
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if status}<p role="status">{status}</p>{/if}
 </fieldset>
+{#if setup && host.openMcp}
+  <fieldset class="palette-group">
+    <legend>External tools</legend>
+    <button class="secondary" type="button" onclick={host.openMcp}>Local MCP sharing</button>
+  </fieldset>
+{/if}
 {#if request}
   <div class="actions"><p role="status">{progress}</p><button class="secondary" type="button" onclick={cancel}>Cancel</button></div>
 {/if}

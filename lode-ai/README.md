@@ -27,6 +27,45 @@ With Ollama running, **Import GGUF file…** imports a single-file model from yo
 
 Windows stores saved keys in Credential Manager. Keys last for the app session on Linux and macOS. Cloud requests share the question and any previewed sources with the endpoint shown in Ask AI.
 
+### Connect external MCP tools
+
+With a compatible Lode Desktop build, enable Lode AI and trusted app access for a local project. Open **Lode AI → Settings → Local MCP sharing**, choose a folder, and start sharing. **Test connection** checks that Lode's local HTTP endpoint answers. Select a format and click **Copy client configuration**. Merge the Lode entry into your client's private configuration, connect from the client, and approve the prompt in Lode. Check **Approved connections** to verify the client completed setup.
+
+For reconnects, choose **Remember** next to an approved client, copy its remembered configuration, and replace the entry in that client's private settings. Start sharing the same folder with matching proposal permissions to reuse it after restarting Lode. **Use approved folder** fills in those settings. **Revoke access** disconnects the remembered client and invalidates its configuration. Temporary configurations rotate when you restart sharing.
+
+- **JSON (mcpServers)** works with clients that use an `mcpServers` object and support Streamable HTTP with custom headers. For manual setup, copy the URL and `Authorization` value separately.
+- **VS Code (mcp.json)** uses the editor's `servers` format. Open your user configuration with **MCP: Open User Configuration**. [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+- **Codex (config.toml)** uses a `[mcp_servers.lode]` entry in your user configuration. [Codex configuration reference](https://developers.openai.com/codex/config-reference)
+
+| Tool | Inputs and result |
+| --- | --- |
+| `list_notes` | Optional project-relative `folder`, `limit` of 1–100 (default 50), and `cursor`. Returns `notes` with project-relative Markdown paths and `nextCursor`. Keep the same folder and follow the cursor until it is `null`, including when a page is empty. Paths are browsed in case-sensitive order by path segment. |
+| `search_notes` | `query`, optional `folder`, `limit` from 1 to 25, and optional `keyword_only`. Returns exact saved excerpts, revisions, source line ranges, and heading citations. Use `citation.openInLode` while the share is active or `citation.url` as a project-relative Markdown link. Notes without headings use the note link. |
+| `read_note` | Project-relative `path`. Returns saved Markdown. Set `include_revision` to `true` to get JSON with `markdown` and `revision`. |
+| `get_note_outline` | Project-relative `path`. Returns up to 250 headings with title, level, and one-based source line, plus the note `revision`. |
+| `read_note_section` | Same `path` and a heading's `line` from the outline. Pass its `revision` to detect changes since the outline was read. Returns the heading and its Markdown, ending before the next heading of the same or higher level. |
+| `get_note_context` | Project-relative `path`. Returns in-scope outgoing links, backlinks, tags, inline properties, and source YAML frontmatter. |
+| `query_properties` | Page through typed YAML and inline properties with optional `folder`, `owner`, `project`, `status`, `property`, and `value`. `date_from` and `date_to` are inclusive and use `date_field` (default `date`). Returns properties, revisions, and Markdown citations. |
+| `query_tasks` | Page through saved Markdown checkboxes by `folder`, `status` (`open`, `done`, or `all`), `contains`, `owner`, `project`, `due_by`, or an inclusive `date_from` and `date_to` range. Set `date_field` to `due`, `scheduled`, or `start`. Owner and project come from `[owner:: Ada]` and `[project:: Alpha]` on the task or inherit the note's properties. Returns dates, revisions, and citations. |
+| `what_changed` | Pass an RFC 3339 `since` timestamp or a UTC date, with optional `folder` and `kind` (`note`, `decision`, or `commitment`). Returns current notes saved after `since`, with citations to decision and commitment sections and checkbox tasks. Uses the saved file's modification time and includes the matching sections and tasks of each updated note. |
+| `search_attachments` | Pass `query` with optional `folder`, `kind` (`all`, `pdf`, or `highlight`), and `limit` up to 25. Finds PDF text and imported KOReader highlights or Markdown PDF quotes. PDFs have page links. Highlights have Markdown citations and preserve page labels when available. |
+| `propose_task_update` | Pass the `path`, `line`, and `revision` from a task query, plus the desired `done` value. Lode queues the checkbox change for review. |
+| `propose_daily_note` | `date` in YYYY-MM-DD format. On approval Lode uses your Daily Notes location and template, asks for template fields when needed, and opens an existing daily note if present. The destination must be inside the share. |
+| `propose_note` | Project-relative new `.md` `path` in an existing shared folder, plus `markdown` up to 8 KiB. Returns a draft ID for review. |
+| `propose_note_edit` | Existing note `path`, read or outline `revision`, exact `old_text` that appears once, and `new_text` (empty to delete). The two text fields have an 8 KiB combined limit. Returns a draft ID for review. |
+| `propose_note_batch` | One to eight `edits` with the same fields as a note edit, one replacement per note. Lode applies your selection as one undoable project change. |
+| `get_workflow` | Takes a workflow `name` and input `value`. Use it in clients that lack an MCP prompts menu. |
+
+Lode builds a local index for the active share and reuses unchanged notes, links, and embeddings. Keyword search works without a model provider. To add semantic results, choose **Include local semantic search** and supply an installed Ollama embedding model. Lode indexes passages with loopback Ollama on port 11434 in the background. Search reports partial semantic coverage while the index is building and falls back to keywords when Ollama is unavailable.
+
+`query_properties`, `query_tasks`, and `what_changed` accept `limit` (1–100, default 50). Pass `nextCursor` back as `cursor` with the same filters until it is `null`. If the notes change during pagination, start at the first page again. For `what_changed`, save the returned `checkpoint` after the last page of a complete review and use it as `since` on the next run. `incomplete` signals that some content was unavailable to the index.
+
+Enable **Include PDF attachments** to share text from PDFs in the chosen folder. Attachment search indexes the text layer of up to 512 pages per PDF for files up to 32 MiB. Scanned pages need text added before they can be searched. `incompletePdfs` reports files with partial or unavailable text. A remembered client can reconnect with the PDF permission it originally received. Highlights already saved in Markdown are covered by the note share.
+
+Lode offers **Summarize this folder** (`summarize_folder`), **Turn meeting notes into tasks** (`meeting_notes_to_tasks`), **Prepare my weekly review** (`weekly_review`), **Build a project brief** (`project_brief`), and **Review open commitments** (`review_open_commitments`). Run them from the client's MCP prompts menu or ask it to use `get_workflow`.
+
+Sharing starts with read-only access. Enable **Allow draft proposals** for new notes and daily notes, and **Allow edits to existing notes** for existing notes, tasks, and batches. Open a batch proposal, select individual diffs, and choose **Apply selected edits**. Lode checks saved revisions and dismisses unselected edits after applying the batch. Use **Undo latest MCP batch** while it is the latest project change. You can also use the project's normal undo history. Pending proposals expire when their client disconnects or sharing ends. Disabling Lode AI, revoking its trusted app grant, or switching projects stops sharing.
+
 ## Package and publish
 
 Run these commands from this directory with Node 22.13 or newer.

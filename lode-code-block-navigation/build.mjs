@@ -16,10 +16,13 @@ if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag
 const runtime = 'node_modules/web-tree-sitter/';
 const javascript = 'node_modules/tree-sitter-javascript/';
 const typescript = 'node_modules/tree-sitter-typescript/';
+const python = 'node_modules/tree-sitter-python/';
+const rust = 'node_modules/tree-sitter-rust/';
 const compress = async (path) => gzipSync(await read(path), { level: 9 }).toString('base64');
-const [runtimeArchive, js, ts, tsx] = await Promise.all([
+const [runtimeArchive, js, ts, tsx, py, rs] = await Promise.all([
   compress(`${runtime}tree-sitter.wasm`), compress(`${javascript}tree-sitter-javascript.wasm`),
   compress(`${typescript}tree-sitter-typescript.wasm`), compress(`${typescript}tree-sitter-tsx.wasm`),
+  compress(`${python}tree-sitter-python.wasm`), compress(`${rust}tree-sitter-rust.wasm`),
 ]);
 const { outputFiles } = await build({
   absWorkingDir: fileURLToPath(root),
@@ -32,14 +35,14 @@ const { outputFiles } = await build({
   external: ['fs', 'module', 'path', 'url'],
   define: {
     TREE_SITTER_RUNTIME: JSON.stringify(runtimeArchive),
-    TREE_SITTER_GRAMMARS: JSON.stringify({ javascript: js, typescript: ts, tsx }),
+    TREE_SITTER_GRAMMARS: JSON.stringify({ javascript: js, typescript: ts, tsx, python: py, rust: rs }),
     'import.meta.url': '""',
     process: 'undefined',
   },
   minify: true,
   write: false,
 });
-const notices = (await Promise.all([runtime, javascript, typescript].map((path) => read(`${path}LICENSE`))))
+const notices = (await Promise.all([runtime, javascript, typescript, python, rust].map((path) => read(`${path}LICENSE`))))
   .join('\n\n').replaceAll('*/', '* /');
 const webview = `/*!\n${notices}\n*/\n${outputFiles[0].text}`;
 const code = 'globalThis.LodePlugin = { default: {} };';
