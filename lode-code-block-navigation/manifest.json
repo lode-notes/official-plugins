@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.code-block-navigation",
+  "name": "Code Block Navigation",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Jump between functions and select or edit whole functions in JavaScript and TypeScript code blocks with Vim mode. Tree-sitter parses code locally.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "editor:extensions"]
+}

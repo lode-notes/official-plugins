@@ -8,6 +8,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
 - [Spell Check](lode-spell-check/) lets you choose an offline dictionary for prose in Source and Live Preview on desktop builds with Plugin API 15.
+- [Code Block Navigation](lode-code-block-navigation/) adds offline Vim function motions and text objects to JavaScript and TypeScript fences on compatible desktop builds.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
 - [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, Kanban, and live task queries, and edits existing Markdown Kanban boards on desktop and mobile.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
