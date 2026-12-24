@@ -228,6 +228,18 @@
       "tag": "lode-spell-check-v0.1.0",
       "asset": "lode-tools.spell-check-0.1.0.lode-plugin",
       "sha256": "ff9a2ef5bef8f2d46d6c14717646894c59e670125d5e9111253c9780842c49b2"
+    },
+    {
+      "id": "lode-tools.code-block-navigation",
+      "name": "Code Block Navigation",
+      "author": "Lode",
+      "description": "Navigate Markdown sections and fenced code with Vim motions, a code outline, folding, and syntax diagnostics. Tree-sitter parses code locally.",
+      "version": "0.2.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-code-block-navigation-v0.2.0",
+      "asset": "lode-tools.code-block-navigation-0.2.0.lode-plugin",
+      "sha256": "bd27cea10a62dd1bae9cb3fddf5aaa6ca88a7318ab6a097303ca5e2ddd813d58"
     }
   ],
   "blocked": []
