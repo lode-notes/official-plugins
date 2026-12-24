@@ -252,6 +252,18 @@
       "tag": "lode-kanban-v0.1.0",
       "asset": "lode-tools.kanban-0.1.0.lode-plugin",
       "sha256": "6dbdd9c4d8821279925b94900b1d6402bacbbb0f5d3865759de5a065e97c68aa"
+    },
+    {
+      "id": "lode-tools.runbooks",
+      "name": "Runbooks",
+      "author": "Lode",
+      "description": "Turn Markdown runbook templates into reusable checklists with countdown timers.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-runbooks-v0.1.0",
+      "asset": "lode-tools.runbooks-0.1.0.lode-plugin",
+      "sha256": "5122de1767db826296f93d5102e5e674e73529ad682196e5fa347d04f12bca52"
     }
   ],
   "blocked": []
