@@ -276,6 +276,18 @@
       "tag": "lode-completions-v0.1.0",
       "asset": "lode-tools.completions-0.1.0.lode-plugin",
       "sha256": "330bb795d5feb32d2f423e83f09410d286f112484101785f3b49536edfd020ce"
+    },
+    {
+      "id": "lode-tools.terminal",
+      "name": "Project Terminal",
+      "author": "Lode",
+      "description": "Open an interactive shell in the current project folder. Works offline after installation.",
+      "version": "0.2.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-terminal-v0.2.0",
+      "asset": "lode-tools.terminal-0.2.0.lode-plugin",
+      "sha256": "245fa699fc1473470da4945c24064c0523cf0c09fddfc7a6002333be132ab35d"
     }
   ],
   "blocked": []
