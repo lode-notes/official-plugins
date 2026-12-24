@@ -240,6 +240,18 @@
       "tag": "lode-code-block-navigation-v0.2.0",
       "asset": "lode-tools.code-block-navigation-0.2.0.lode-plugin",
       "sha256": "bd27cea10a62dd1bae9cb3fddf5aaa6ca88a7318ab6a097303ca5e2ddd813d58"
+    },
+    {
+      "id": "lode-tools.kanban",
+      "name": "Kanban Boards",
+      "author": "Lode",
+      "description": "Organize cards in Markdown notes with customizable Kanban columns, drag-and-drop, and an archive.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-kanban-v0.1.0",
+      "asset": "lode-tools.kanban-0.1.0.lode-plugin",
+      "sha256": "6dbdd9c4d8821279925b94900b1d6402bacbbb0f5d3865759de5a065e97c68aa"
     }
   ],
   "blocked": []
