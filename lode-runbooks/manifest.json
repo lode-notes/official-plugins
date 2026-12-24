@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.runbooks",
+  "name": "Runbooks",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Turn Markdown runbook templates into reusable checklists with countdown timers.",
+  "permissions": ["app:trusted"],
+  "platforms": ["desktop"]
+}
