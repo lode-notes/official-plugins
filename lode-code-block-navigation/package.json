@@ -1,0 +1,21 @@
+{
+  "name": "lode-code-block-navigation",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test plugin.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "tree-sitter-javascript": "0.25.0",
+    "tree-sitter-python": "0.25.0",
+    "tree-sitter-rust": "0.24.0",
+    "tree-sitter-typescript": "0.23.2",
+    "web-tree-sitter": "0.25.10"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

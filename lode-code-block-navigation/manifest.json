@@ -1,0 +1,13 @@
+{
+  "id": "lode-tools.code-block-navigation",
+  "name": "Code Block Navigation",
+  "author": "Lode",
+  "version": "0.2.0",
+  "apiVersion": 15,
+  "description": "Navigate Markdown sections and fenced code with Vim motions, a code outline, folding, and syntax diagnostics. Tree-sitter parses code locally.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "editor:extensions"],
+  "settings": [
+    { "id": "syntax-errors", "label": "Show inline syntax errors", "type": "toggle", "default": false }
+  ]
+}
