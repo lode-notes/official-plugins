@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -14,7 +14,8 @@ const arch = { x64: 'x86_64', arm64: 'aarch64' }[process.arch];
 const suffix = windows ? '.exe' : '';
 const packagedHelper = new URL(`./helpers/lode-terminal-${platform}-${arch}${suffix}`, import.meta.url);
 const localHelper = new URL(`./native/target/release/lode-terminal-helper${suffix}`, import.meta.url);
-const executable = fileURLToPath(existsSync(packagedHelper) ? packagedHelper : localHelper);
+const usingPackagedHelper = existsSync(packagedHelper);
+const executable = fileURLToPath(usingPackagedHelper ? packagedHelper : localHelper);
 
 function input(child, data) {
   const bytes = Buffer.from(data);
@@ -25,6 +26,7 @@ function input(child, data) {
 }
 
 test('the helper resizes, runs a shell in the project, and closes on EOF', { timeout: 15_000 }, async () => {
+  if (usingPackagedHelper && !windows) await chmod(executable, 0o755);
   const root = await realpath(await mkdtemp(join(tmpdir(), 'Lode terminal ')));
   const child = spawn(executable, ['180', '24'], {
     cwd: root, windowsHide: true, env: { ...process.env, ...(windows ? {} : { SHELL: '/bin/sh', PS1: '$ ' }) },
