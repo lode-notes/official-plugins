@@ -1,5 +1,5 @@
 import { mount, unmount } from 'svelte';
-import type { VisualWorkspaceApi } from './host';
+import type { GraphBookmark, VisualWorkspaceApi } from './host';
 import GraphExplorer from './GraphExplorer.svelte';
 import PropertyBoard from './PropertyBoard.svelte';
 import CanvasTab from './CanvasTab.svelte';
@@ -30,13 +30,15 @@ export function activate(api: VisualWorkspaceApi) {
     },
   });
 
-  async function openGraph(center?: string) {
+  async function openGraph({ path, view }: GraphBookmark = {}) {
     const { filters, views } = loadSettings(api.project);
+    const savedView = views.find(({ name }) => name === view);
+    if (view && !savedView) throw new Error(host.t?.('The bookmarked graph view no longer exists.') ?? 'The bookmarked graph view no longer exists.');
     await host.openDialog({
       title: 'Note graph',
       mount(root, { close }) {
         const component = mount(GraphExplorer, { target: root, props: {
-          host, project: api.project, initialCenter: center, defaults: filters, savedViews: views,
+          host, project: api.project, initialCenter: path, defaults: savedView ?? filters, savedViews: views, initialView: savedView,
           onopen: async (path) => {
             if (await host.openFile(path)) close();
           },
@@ -47,6 +49,7 @@ export function activate(api: VisualWorkspaceApi) {
     });
   }
 
+  host.registerGraphBookmarkViewer?.(openGraph);
   api.commands.register('vault-graph', {
     title: 'Open project graph',
     keywords: 'project-wide backlinks connections network map tags attachments orphans',
@@ -56,7 +59,7 @@ export function activate(api: VisualWorkspaceApi) {
     title: 'Open local graph map',
     keywords: 'incoming outgoing linked notes spatial canvas',
     available: ({ kind, path }) => kind === 'note' && path ? true : null,
-    run: ({ path }) => openGraph(path ?? undefined),
+    run: ({ path }) => openGraph({ path: path ?? undefined }),
   });
   api.commands.register('property-board', {
     title: 'Open note property board',

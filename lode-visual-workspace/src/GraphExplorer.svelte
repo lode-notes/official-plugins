@@ -9,9 +9,9 @@
   import { graphColors, readColorGroups, writeColorGroups } from './graph-groups';
   import type { ColorGroup } from './graph-groups';
 
-  let { host, project, initialCenter, defaults = defaultGraphFilters, savedViews = [], onopen, ontag }: {
+  let { host, project, initialCenter, defaults = defaultGraphFilters, savedViews = [], initialView, onopen, ontag }: {
     host: VisualWorkspaceHost; project: string; initialCenter?: string;
-    defaults?: GraphFilters; savedViews?: SavedGraphView[];
+    defaults?: GraphFilters; savedViews?: SavedGraphView[]; initialView?: SavedGraphView;
     onopen: (path: string) => void; ontag: (tag: string) => void;
   } = $props();
 
@@ -28,6 +28,7 @@
   let attachments = $state(untrack(() => defaults.attachments));
   let orphans = $state<OrphanFilter>(untrack(() => defaults.orphans));
   let filter = $state(untrack(() => defaults.query));
+  let selectedView = $state.raw(untrack(() => initialView));
   let selected = $state<string>();
   let focusNode = $state.raw<{ id: string }>();
   let error = $state('');
@@ -48,6 +49,9 @@
   const nodes = $derived(view && graph && layout ? graphPluginLayout(graph, view.nodes, view.edges, layout, local) : view?.nodes);
   const nodeColors = $derived(view && graph ? graphNodeColors(graph, view.nodes, colors, styles, local) : colors);
   const active = $derived(selected && view?.visible.has(selected) ? graph?.nodes.get(selected) : undefined);
+  const savedView = $derived(selectedView?.query === filter && selectedView.hops === hops &&
+    selectedView.orphans === orphans && selectedView.tags === tags && selectedView.attachments === attachments ? selectedView : undefined);
+  const bookmarkLabel = $derived(savedView ? 'Bookmark saved graph view' : local ? 'Bookmark local graph' : 'Bookmark project graph');
   const related = $derived.by(() => {
     if (!graph || !active) return [];
     return [...graph.neighbors.get(active.id) ?? []].map((id) => graph.nodes.get(id)!)
@@ -119,7 +123,8 @@
 
   function showVault() { center = undefined; }
 
-  function applyView(filters: GraphFilters) {
+  function applyView(filters: SavedGraphView) {
+    selectedView = filters;
     hops = filters.hops;
     tags = filters.tags || !!local?.startsWith('tag:');
     attachments = filters.attachments || Boolean(local && graph?.nodes.get(local)?.kind === 'attachment');
@@ -161,6 +166,11 @@
         {#each [1, 2, 3, 4, 5] as depth (depth)}<option value={depth}>{depth}</option>{/each}
       </select></label>
       <button class="secondary" onclick={showVault}>Show project graph</button>
+    {/if}
+    {#if host.bookmarkGraph && (!center || (local && graph?.nodes.get(local)?.kind === 'note'))}
+      <button class="secondary" disabled={index?.busy} onclick={() => host.bookmarkGraph?.({ path: local, view: savedView?.name })}>
+        {host.t?.(bookmarkLabel) ?? bookmarkLabel}
+      </button>
     {/if}
     <button class="secondary" disabled={index?.busy} onclick={refreshProject}>Refresh graph</button>
   </div>
