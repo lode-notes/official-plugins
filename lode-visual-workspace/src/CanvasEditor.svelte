@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onDestroy, setContext, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { Background, ConnectionMode, Controls, SvelteFlow, type Connection as FlowLink, type NodeChangeset, type ResizeParams } from '@xyflow/svelte';
   import '@xyflow/svelte/style.css';
   import CanvasCard from './CanvasCard.svelte';
+  import CanvasTarget from './CanvasTarget.svelte';
   import { canvasFlow, flowId, type FlowCard, type FlowConnection } from './canvas-flow';
   import { canvasLimit, cardGeometry, cardLimit, colorPresets, duplicateCards, field, openCanvasDraft, saveCanvasDraft, side, writeCanvasDocument,
     type CanvasDraft, type CanvasScene, type CardKind } from './canvas-document';
@@ -39,9 +41,11 @@
   let saveError = $state('');
   let status = $state<'Saved' | 'Saving…' | 'Unsaved changes'>('Saved');
   let copying = $state(false);
+  const noteEditors = new SvelteSet<string>();
 
   setContext('lode-canvas-editor', { host: untrack(() => host), context: untrack(() => context),
-    hasFile: (file: string) => paths.has(file), resize });
+    hasFile: (file: string) => paths.has(file), resize,
+    editNote(id: string, editing: boolean) { if (editing) noteEditors.add(id); else noteEditors.delete(id); } });
   onDestroy(untrack(() => host.watchCanvas(({ files }) => { projectPaths = files; })));
   onDestroy(() => {
     life.abort();
@@ -275,7 +279,8 @@
     <div class="board" bind:this={board}>
       <SvelteFlow {nodeTypes} bind:nodes bind:edges bind:viewport fitView={nodes.length > 0} minZoom={.08} maxZoom={4}
         connectionMode={ConnectionMode.Loose} onbeforeconnect={connect} onnodeschange={move} deleteKey={null}
-        zIndexMode="manual" elementsSelectable nodesConnectable nodesDraggable elevateNodesOnSelect={false} onlyRenderVisibleElements>
+        zIndexMode="manual" elementsSelectable nodesConnectable nodesDraggable elevateNodesOnSelect={false}
+        onlyRenderVisibleElements={!noteEditors.size}>
         <Background gap={24} />
         <Controls showLock={false} />
       </SvelteFlow>
@@ -296,11 +301,12 @@
                   else { input.setCustomValidity('Choose a file from this project.'); input.reportValidity(); input.value = field(card.file); input.setCustomValidity(''); }
                 }} /></label>
               <datalist id={fileListId}>{#each projectPaths as file (file)}<option value={file}></option>{/each}</datalist>
-              <label>Heading or block<input type="text" value={field(card.subpath)} placeholder="#Heading"
-                onchange={(event) => {
-                  const value = event.currentTarget.value.trim();
-                  editCard(card.id, 'subpath', value ? (value.startsWith('#') ? value : `#${value}`) : undefined);
-                }} /></label>
+              {#if host.isMarkdown(field(card.file))}
+                {#key card.file}
+                  <CanvasTarget {host} path={field(card.file)} subpath={field(card.subpath)}
+                    onchange={(value) => editCard(card.id, 'subpath', value || undefined)} />
+                {/key}
+              {/if}
             {:else}
               {@const key = card.type === 'link' ? 'url' : 'label'}
               <label>{card.type === 'link' ? 'Web address' : 'Group label'}<input type="text" value={field(card[key])}

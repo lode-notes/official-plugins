@@ -3,12 +3,14 @@
   import { Handle, NodeResizer, Position, type NodeProps, type ResizeParams } from '@xyflow/svelte';
   import { canvasColor, field, sides, webUrl } from './canvas-document';
   import { cardTitle, type FlowCard } from './canvas-flow';
+  import CanvasFileContent from './CanvasFileContent.svelte';
   import type { CanvasMountContext, VisualWorkspaceHost } from './host';
 
   let { data, selected }: NodeProps<FlowCard> = $props();
   const editor = getContext<{
     host: VisualWorkspaceHost; context: CanvasMountContext; resize(id: string, geometry: ResizeParams): void;
     hasFile(path: string): boolean;
+    editNote(id: string, editing: boolean): void;
   }>('lode-canvas-editor');
   const positions = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
   const labels = { text: 'Text', file: 'Project file', link: 'Web link', group: 'Group' };
@@ -42,7 +44,7 @@
 {/each}
 <article class:group={card.type === 'group'} class:selected style:--card-color={canvasColor(card.color) ?? 'var(--line)'}>
   <header class="lode-canvas-card-header">
-    {card.type === 'group' ? cardTitle(card) : labels[card.type]}
+    {card.type === 'group' ? cardTitle(card) : card.type === 'file' && file ? editor.host.fileName(file) : labels[card.type]}
   </header>
   {#if card.type === 'text'}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (delegates native anchor activation) -->
@@ -51,10 +53,14 @@
     </div>
   {:else if card.type === 'file'}
     <div class="card-body nodrag nopan nowheel">
-      <strong>{file ? editor.host.fileName(file) : 'Choose a project file'}</strong>
       {#if file && editor.hasFile(file)}
         <button type="button" class="secondary" onclick={() => editor.context.open(file, field(card.subpath))}>Open file</button>
-      {:else if file}<small>File not found in this project</small>{/if}
+        {#key JSON.stringify([file, card.subpath])}
+          <CanvasFileContent host={editor.host} context={editor.context} path={file} subpath={field(card.subpath)}
+            onediting={(editing) => editor.editNote(card.id, editing)} />
+        {/key}
+      {:else if file}<small>File not found in this project</small>
+      {:else}<strong>Choose a project file</strong>{/if}
     </div>
   {:else if card.type === 'link'}
     <div class="card-body nodrag nopan nowheel">
@@ -77,6 +83,6 @@
   .group header { align-self: flex-start; pointer-events: auto; max-width: 100%; }
   .card-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 9px; overflow-wrap: anywhere; }
   .card-body :global(:first-child) { margin-top: 0; }
-  .card-body button, .card-body small { display: block; margin-top: 6px; }
+  .card-body > button, .card-body > small { display: block; margin-bottom: 6px; }
   :global(.lode-canvas-group-node) { pointer-events: none !important; }
 </style>

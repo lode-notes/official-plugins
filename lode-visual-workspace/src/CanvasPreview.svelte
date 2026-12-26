@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import type { CanvasMountContext, VisualWorkspaceHost } from './host';
   import SpatialView from './SpatialView.svelte';
+  import CanvasFileContent from './CanvasFileContent.svelte';
 
   let { host, context, onedit, editError = '' }: {
     host: VisualWorkspaceHost; context: CanvasMountContext; onedit?: () => void; editError?: string;
@@ -19,9 +20,6 @@
   let revision = $state(0);
   let exportError = $state('');
   let root = $state<HTMLDivElement>();
-  let imagePath = $state('');
-  let imageUrl = $state('');
-  let imageError = $state('');
   const cards = $derived(new Map(canvas?.nodes.map((node) => [node.id, node] as const)));
 
   $effect(() => {
@@ -32,7 +30,6 @@
     canvas = undefined;
     error = '';
     exportError = '';
-    imagePath = '';
     void host.readCanvas(file, controller.signal).then((scene) => {
       if (!controller.signal.aborted) canvas = scene;
     }).catch((failure) => {
@@ -42,22 +39,6 @@
   });
 
   $effect(() => { void canvas; void error; onLayout?.(); });
-
-  $effect(() => {
-    const source = imagePath;
-    const type = host.imageType(source);
-    imageUrl = imageError = '';
-    if (!type || !files.has(source)) return;
-    const controller = new AbortController();
-    let url = '';
-    void host.canvasImage(source, controller.signal).then((image) => {
-      if (!controller.signal.aborted) imageUrl = url = URL.createObjectURL(image);
-    }).catch(() => { if (!controller.signal.aborted) imageError = 'Image preview unavailable'; });
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  });
 
   function webLink(value: string) {
     try { return /^https?:$/.test(new URL(value).protocol) && /^https?:\/\//i.test(value); }
@@ -129,22 +110,15 @@
                 <div class="canvas-markdown" data-spatial-scroll>{#if html === undefined}{node.text}{:else}{@html html}{/if}</div>
               {:else if node.type === 'file'}
                 {@const found = host.safeRelative(node.text) && files.has(node.text)}
-                <small>Project file</small>
-                <strong>{host.isMarkdown(node.text) ? host.noteTitle(node.text) : host.fileName(node.text)}{node.subpath ?? ''}</strong>
-                {#if found}
-                  <div class="actions">
-                    <button class="secondary" title={node.text} onclick={() => open(node.text, node.subpath)}>Open file</button>
-                    {#if host.imageType(node.text)}
-                      <button class="secondary" onclick={() => imagePath = imagePath === node.text ? '' : node.text}>
-                        {imagePath === node.text ? 'Hide image' : 'Show image'}
-                      </button>
-                    {/if}
-                  </div>
-                  {#if imagePath === node.text}
-                    {#if imageUrl}<img src={imageUrl} alt={host.fileName(node.text)} onerror={() => { imageUrl = ''; imageError = 'Image preview unavailable'; }} />
-                    {:else}<small>{imageError || 'Loading image…'}</small>{/if}
-                  {/if}
-                {:else}<small>File not found in this project</small>{/if}
+                 <div class="canvas-markdown file-body" data-spatial-scroll>
+                   <strong>{host.isMarkdown(node.text) ? host.noteTitle(node.text) : host.fileName(node.text)}{node.subpath ?? ''}</strong>
+                   {#if found}
+                     <button class="secondary" title={node.text} onclick={() => open(node.text, node.subpath)}>Open file</button>
+                     {#key JSON.stringify([node.text, node.subpath])}
+                       <CanvasFileContent {host} {context} path={node.text} subpath={node.subpath} />
+                     {/key}
+                   {:else}<small>File not found in this project</small>{/if}
+                 </div>
               {:else}
                 <small>Web link</small>
                 <strong>{node.text}</strong>
@@ -164,7 +138,7 @@
   .embedded { height: clamp(255px, 39vh, 385px); overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
   .embedded h2 { padding: 0; border: 0; }
   .embedded header button { min-height: 28px; }
-  header, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
   header h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
   header h2, p { margin: 0; }
   header button:first-of-type { margin-left: auto; }
@@ -173,7 +147,7 @@
   .canvas-card.group { z-index: 0; background: color-mix(in srgb, var(--card-color) 14%, transparent); }
   .canvas-card strong { max-width: 100%; }
   .canvas-card small { color: var(--muted); }
-  .canvas-card img { min-height: 0; max-width: 100%; object-fit: contain; }
+  .file-body > button, .file-body > small { display: block; margin-block: 4px; }
   .canvas-markdown { width: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; cursor: text; user-select: text; }
   .canvas-markdown :global(:first-child) { margin-top: 0; }
 </style>

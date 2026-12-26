@@ -54,6 +54,13 @@ export interface VisualWorkspaceHost {
   properties(path: string, signal: AbortSignal): Promise<NoteField[] | undefined>;
   readCanvas(path: string, signal: AbortSignal): Promise<{ nodes: CanvasNode[]; edges: SceneEdge[]; skipped: number }>;
   canvasImage(path: string, signal: AbortSignal): Promise<Blob>;
+  canvasMedia?(path: string, signal: AbortSignal): Promise<string | undefined>;
+  mediaKind?(path: string): 'audio' | 'video' | undefined;
+  watchCanvasNote?(path: string, signal: AbortSignal, listener: (source: string | undefined) => void): Stop;
+  canvasNote?(source: string, subpath: string): { html: string; markdown: string; replace(value: string): string } | undefined;
+  canvasTargets?(source: string): { headings: Target[]; blocks: Target[] };
+  updateCanvasNote?(path: string, expected: string, markdown: string): Promise<void>;
+  t?(message: string): string;
   saveCanvas(path: string): Promise<void>;
   refresh(): Promise<void>;
   openFile(path: string): Promise<boolean>;
@@ -69,6 +76,8 @@ export interface VisualWorkspaceHost {
   registerCanvas(mount: (root: HTMLElement, context: CanvasMountContext) => Stop): Stop;
   openDialog(dialog: { title: string; mount(root: HTMLElement, context: { close(): void }): Stop }): Promise<unknown>;
 }
+
+type Target = { label: string; value: string };
 
 export interface VisualWorkspaceApi {
   project: string;

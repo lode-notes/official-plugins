@@ -2,9 +2,9 @@
   "id": "lode-tools.visual-workspace",
   "name": "Visual Workspace",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Explore note graphs and property boards, create and edit JSON Canvas files, and embed canvases in notes.",
+  "description": "Explore note graphs and property boards, edit JSON Canvas boards, and read notes or play media on cards.",
   "platforms": [
     "desktop",
     "mobile"
@@ -12,6 +12,7 @@
   "permissions": [
     "app:trusted",
     "vault:read",
+    "vault:modify",
     "attachments:read",
     "attachments:write"
   ]

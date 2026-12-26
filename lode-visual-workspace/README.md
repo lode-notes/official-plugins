@@ -6,11 +6,13 @@ Install from **Settings → Official plugins → Browse official** and enable Vi
 
 Use **New Canvas** in the command palette to make a board, then **Edit canvas** in its tab. Add text cards, file cards, web links, and groups from the toolbar. Drag cards by their headers, resize selected cards, and connect cards using the handles on their sides. Select a card or connection to edit its properties. Changes save automatically. The plugin needs project attachment write permission for creation and editing. If the file changes on disk before a save, you can save your draft as a new canvas.
 
+File cards display Markdown notes and images. Audio and video cards have a load button and play directly on the board using your device’s supported formats. In the Canvas editor, select a note card and use **Heading or block** to show the whole note, a heading and its section, or a block with an existing `^block-id`. Choose **Edit note** and **Save note** on the card to update the original note. This requires permission to edit existing project notes. If the note changed while you were editing, the save is rejected and the text stays in the card editor.
+
 Lode supplies the shared link index, project search, and Canvas parsing. The graph uses the existing Plugin API v15 node color and layout extensions from enabled plugins.
 
 ## Build and verify
 
-Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin` package and `catalog-entry.json` to `dist/`. The package needs a Lode build with the official Visual Workspace bridge.
+Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin` package and `catalog-entry.json` to `dist/`. The package needs a Lode build with the official Visual Workspace bridge. In-card note and media features need the bridge with Canvas note and media support.
 
 Set `LODE_TEST_VISUAL_WORKSPACE_PACKAGE` to the built package when running Lode’s `npm run check:visual-workspace-browser`. That check covers installed graph extensions, saved settings, the property board, and Canvas tabs and Markdown embeds.
 
