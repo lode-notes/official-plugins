@@ -1,0 +1,18 @@
+{
+  "name": "lode-ebook-reader",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test reader.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "2.8.26"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "29.1.1"
+  }
+}

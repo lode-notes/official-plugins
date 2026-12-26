@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.ebook-reader",
+  "name": "Ebook Reader",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Read EPUB books offline, find chapters, resume reading, and link to book passages.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "attachments:read"]
+}

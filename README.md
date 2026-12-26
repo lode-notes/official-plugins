@@ -28,6 +28,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Excalidraw](lode-excalidraw/) opens and embeds Excalidraw and Obsidian drawings offline on desktop.
 - [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and adds Markdown conflict resolution and scheduled backups on compatible Lode desktop builds with Git installed.
 - [Project Terminal](lode-terminal/) opens an interactive shell in the current project folder on desktop.
+- [Ebook Reader](lode-ebook-reader/) opens DRM-free EPUBs on desktop with chapter filters, reading position, and searchable passage links on compatible builds.
 
 See [Lode Docs](https://docs.lodenotes.com/settings/plugins/#downloadable-official-plugins) for installation and platform requirements, or browse the [community catalog](https://github.com/lode-notes/community-plugins) for third-party plugins.
 
