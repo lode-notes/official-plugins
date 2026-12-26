@@ -1,16 +1,20 @@
 export const reviewPresets = { frequent: 'Frequent', balanced: 'Balanced', relaxed: 'Relaxed' } as const;
-export interface FlashcardSettings { newLimit: number; reviewLimit: number; preset: keyof typeof reviewPresets }
-export const defaultFlashcards: FlashcardSettings = { newLimit: 0, reviewLimit: 0, preset: 'balanced' };
+export interface FlashcardSettings { newLimit: number; reviewLimit: number; dailyMinutes: number; preset: keyof typeof reviewPresets }
+export const defaultFlashcards: FlashcardSettings = { newLimit: 0, reviewLimit: 0, dailyMinutes: 0, preset: 'balanced' };
+export const minute = 60_000;
 
 // Continue using the project preferences saved by the built-in reviewer.
 const key = (project: string) => 'lode.built-in-settings.v1.' + JSON.stringify([project, 'flashcards']);
 
-function validate({ newLimit, reviewLimit, preset }: FlashcardSettings) {
+function validate({ newLimit, reviewLimit, dailyMinutes = 0, preset }: FlashcardSettings) {
   const valid = (limit: number) => Number.isInteger(limit) && limit >= 0 && limit <= 10_000;
   if (!valid(newLimit) || !valid(reviewLimit) || !Object.hasOwn(reviewPresets, preset)) {
     throw new Error('Choose a preset and daily limits between 0 and 10,000.');
   }
-  return { newLimit, reviewLimit, preset };
+  if (!Number.isInteger(dailyMinutes) || dailyMinutes < 0 || dailyMinutes > 1440) {
+    throw new Error('Choose a daily time budget between 0 and 1,440 minutes.');
+  }
+  return { newLimit, reviewLimit, dailyMinutes, preset };
 }
 
 export function loadSettings(project: string): FlashcardSettings {

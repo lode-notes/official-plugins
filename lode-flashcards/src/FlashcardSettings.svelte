@@ -18,6 +18,7 @@
 <form class="review-settings" onsubmit={save}>
   <label>Daily new-card limit <input type="number" bind:value={preferences.newLimit} min="0" max="10000" step="1" required /></label>
   <label>Daily review limit <input type="number" bind:value={preferences.reviewLimit} min="0" max="10000" step="1" required /></label>
+  <label>Daily time budget (minutes) <input type="number" bind:value={preferences.dailyMinutes} min="0" max="1440" step="1" required /></label>
   <small>Use 0 for unlimited.</small>
   <label>Scheduling preset
     <select bind:value={preferences.preset}>

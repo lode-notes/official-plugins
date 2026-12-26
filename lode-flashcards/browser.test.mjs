@@ -11,7 +11,7 @@ const { chromium } = createRequire(resolve(app, 'package.json'))('playwright-cor
 const entry = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + entry.asset, import.meta.url), 'utf8'));
 
-test('installed flashcards preserve note capture, tag review, and review history during practice', { timeout: 90_000 }, async () => {
+test('installed flashcards preserve capture, tag review, and practice, and support time budgets and undo', { timeout: 90_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -46,8 +46,10 @@ test('installed flashcards preserve note capture, tag review, and review history
         repository: 'lode-notes/official-plugins', catalog: 'lode-notes/official-plugins',
       };
       localStorage.setItem('lode.guided-tour.v1', 'seen');
-      localStorage.setItem('lode.built-in-settings.v1.' + JSON.stringify([root, 'flashcards']),
-        JSON.stringify({ newLimit: 0, reviewLimit: 0, preset: 'relaxed' }));
+      const settingsKey = 'lode.built-in-settings.v1.' + JSON.stringify([root, 'flashcards']);
+      if (!localStorage.getItem(settingsKey)) {
+        localStorage.setItem(settingsKey, JSON.stringify({ newLimit: 0, reviewLimit: 0, preset: 'relaxed' }));
+      }
       localStorage.setItem('lode.community-plugin-grants.v1', JSON.stringify([{
         project: root, id: manifest.id, fingerprint: sha256, permissions: manifest.permissions,
       }]));
@@ -76,6 +78,7 @@ test('installed flashcards preserve note capture, tag review, and review history
         async invoke(command, args = {}) {
           const { path, rid } = args;
           switch (command) {
+            case 'select_project_folder':
             case 'plugin:dialog|open': return root;
             case 'plugin:path|join': return args.paths.join('/').replace(/\\/g, '/');
             case 'plugin:event|listen': return 1;
@@ -85,6 +88,13 @@ test('installed flashcards preserve note capture, tag review, and review history
                 .map((file) => ({ name: file.slice(path.length + 1), ...metadata(file) }));
             case 'plugin:fs|stat': case 'plugin:fs|lstat': return metadata(path);
             case 'plugin:fs|read_file': return [...(files.get(path) ?? new Uint8Array())];
+            case 'save_project_text': {
+              const previous = new TextDecoder().decode(files.get(path));
+              if (previous !== args.previous) return previous;
+              files.set(path, text.encode(args.markdown));
+              if (path === root + '/00 Study.md') localStorage.setItem(noteKey, args.markdown);
+              return null;
+            }
             case 'plugin:fs|mkdir': dirs.add(path); return;
             case 'plugin:fs|open':
               if (args.options?.createNew && files.has(path)) throw new Error('Path exists');
@@ -138,7 +148,7 @@ test('installed flashcards preserve note capture, tag review, and review history
         },
       };
     }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256 });
-    await page.goto(server.resolvedUrls.local[0]);
+    await page.goto(server.resolvedUrls.local[0], { timeout: 30_000 });
 
     const openProject = async () => {
       const open = page.getByRole('button', { name: 'Open project', exact: true }).first();
@@ -181,6 +191,7 @@ test('installed flashcards preserve note capture, tag review, and review history
     const backToReview = review.getByRole('button', { name: 'Back to review', exact: true });
     const reveal = review.getByRole('button', { name: 'Reveal answer', exact: true });
     const finishPractice = review.getByRole('button', { name: 'Finish practice', exact: true });
+    const undo = review.getByRole('button', { name: 'Undo last rating', exact: true });
 
     await run('Review flashcards · #legacy');
     await review.getByText('0 due · 1 card').waitFor();
@@ -229,6 +240,14 @@ test('installed flashcards preserve note capture, tag review, and review history
     await review.getByRole('button', { name: 'Reveal answer' }).click();
     await review.getByRole('button', { name: /Again.*10 min/u }).click();
     await review.getByRole('heading', { name: 'What does Earth orbit?' }).waitFor();
+    await undo.click();
+    await review.getByText('Rating undone.', { exact: true }).waitFor();
+    const undoneFirstRating = await readProgress();
+    assert.deepEqual(undoneFirstRating.reviews, legacyProgress.reviews);
+    assert.equal(undoneFirstRating.activity[0].fresh, 0);
+    assert.equal(undoneFirstRating.activity[0].spentMs, 0);
+    await review.getByRole('button', { name: /Again.*10 min/u }).click();
+    await review.getByRole('heading', { name: 'What does Earth orbit?' }).waitFor();
     await review.getByRole('button', { name: 'Reveal answer' }).click();
     await review.getByRole('button', { name: /Easy.*5 d/u }).click();
     await review.getByText(/No cards are due/u).waitFor();
@@ -259,15 +278,22 @@ test('installed flashcards preserve note capture, tag review, and review history
     await review.getByText('0 due · 2 cards').waitFor();
     await close(review);
 
-    await run('Manage plugins');
     const official = page.getByRole('dialog', { name: 'Official plugins' });
-    await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Flashcard Review/ }).click();
     const settings = official.getByRole('article', { name: 'Flashcard Review' });
-    await settings.getByRole('button', { name: 'Settings for Flashcard Review' }).click();
+    const openSettings = async () => {
+      await run('Manage plugins');
+      await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Flashcard Review/ }).click();
+      await settings.getByRole('button', { name: 'Settings for Flashcard Review' }).click();
+    };
+    const saveSettings = async () => {
+      await settings.getByRole('button', { name: 'Save settings' }).click();
+      await settings.getByText('Settings saved.', { exact: true }).waitFor();
+      await close(official);
+    };
+    await openSettings();
+    assert.equal(await settings.getByLabel('Daily time budget (minutes)', { exact: true }).inputValue(), '0');
     await settings.getByLabel('Daily review limit', { exact: true }).fill('1');
-    await settings.getByRole('button', { name: 'Save settings' }).click();
-    await settings.getByText('Settings saved.', { exact: true }).waitFor();
-    await close(official);
+    await saveSettings();
     await page.clock.setFixedTime(new Date(time + 6 * 86_400_000));
     await run('Review flashcards · #revision');
     await review.getByText('1 due · 2 cards').waitFor();
@@ -293,6 +319,47 @@ test('installed flashcards preserve note capture, tag review, and review history
     await review.getByText('0 due · 2 cards').waitFor();
     await review.getByText(/reached today’s limit/u).waitFor();
     assert.deepEqual(await readProgress(), limitedProgress);
+
+    await close(review);
+    await openSettings();
+    await settings.getByLabel('Daily review limit', { exact: true }).fill('0');
+    await settings.getByLabel('Daily time budget (minutes)', { exact: true }).fill('1');
+    await saveSettings();
+    await page.evaluate(() => {
+      const now = performance.now.bind(performance);
+      let offset = 0;
+      performance.now = () => now() + offset;
+      window.advanceVisibleTime = (ms) => { offset += ms; };
+    });
+    await run('Review flashcards · #revision');
+    await review.getByText('1 due · 2 cards').waitFor();
+    // Think for a minute before revealing; the budget is charged only when rating.
+    await page.evaluate(() => window.advanceVisibleTime(60_000));
+    await reveal.click();
+    await review.getByRole('button', { name: /^Good/u }).click();
+    await review.getByText(/reached today’s time budget/u).waitFor();
+    await undo.click();
+    await review.getByText('Rating undone.', { exact: true }).waitFor();
+    assert.deepEqual(await readProgress(), limitedProgress);
+
+    await page.evaluate(() => window.advanceVisibleTime(60_000));
+    await review.getByRole('button', { name: /^Good/u }).click();
+    await review.getByText(/reached today’s time budget/u).waitFor();
+    await page.reload();
+    await openProject();
+    await run('Review flashcards · #legacy');
+    await review.getByText(/reached today’s time budget/u).waitFor();
+    assert.equal(await undo.count(), 0);
+    const budgetProgress = await readProgress();
+    await startPractice.click();
+    await reveal.click();
+    await finishPractice.click();
+    await review.getByText('Practice complete.', { exact: true }).waitFor();
+    assert.deepEqual(await readProgress(), budgetProgress);
+    await close(review);
+    await page.clock.setFixedTime(new Date(time + 7 * 86_400_000));
+    await run('Review flashcards · #legacy');
+    await review.getByText('1 due · 1 card').waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

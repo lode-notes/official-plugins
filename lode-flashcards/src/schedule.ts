@@ -1,5 +1,5 @@
 import type { Flashcard } from './cards';
-import type { FlashcardSettings } from './settings';
+import { minute, type FlashcardSettings } from './settings';
 
 export const ratings = ['Again', 'Hard', 'Good', 'Easy'] as const;
 export type Rating = typeof ratings[number];
@@ -8,9 +8,9 @@ export interface Review {
   dueAt: number;
   interval: number;
   reviews: number;
+  revision?: string;
 }
 
-const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 

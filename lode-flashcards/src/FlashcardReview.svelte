@@ -2,10 +2,10 @@
   import { onMount, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import type { Readable } from 'svelte/store';
-  import { defaultFlashcards, templateDate, type FlashcardSettings } from './settings';
+  import { defaultFlashcards, minute, templateDate, type FlashcardSettings } from './settings';
   import { FlashcardIndex, type Flashcard, type ParseMarkdown } from './cards';
   import type { NoteIndex, ProjectTag } from './plugin';
-  import { loadReviews, recordReview, reviewActivity } from './reviews';
+  import { loadReviews, recordReview, reviewActivity, timeBudgetReached, undoReview, type RatingUndo } from './reviews';
   import { dueFlashcards, intervalLabel, ratings, reviewInterval } from './schedule';
   import type { Rating, Review } from './schedule';
 
@@ -28,7 +28,7 @@
   });
   let reviews = $state.raw(new Map<string, Review>());
   let now = $state(Date.now());
-  let activity = $state.raw({ day: '', fresh: 0, repeat: 0 });
+  let activity = $state.raw({ day: '', fresh: 0, repeat: 0, spentMs: 0 });
   const today = $derived(templateDate(new Date(now)));
   let loading = $state(true);
   let ready = $state(false);
@@ -38,14 +38,21 @@
   let practicing = $state(false);
   const practiced = new SvelteSet<string>();
   let revealed = $state.raw<Flashcard>();
+  let lastRating = $state.raw<RatingUndo>();
   let practiceButton = $state<HTMLButtonElement>();
   let nextButton = $state<HTMLButtonElement>();
   let revealButton = $state<HTMLButtonElement>();
   let gradeButtons = $state<HTMLDivElement>();
+  let undoButton = $state<HTMLButtonElement>();
   let mounted = false;
+  let shownAt: number | undefined;
+  let elapsedMs = 0;
 
   const allDue = $derived(dueFlashcards(cards, reviews, now));
+  const spentMs = $derived(activity.day === today ? activity.spentMs : 0);
+  const outOfTime = $derived(timeBudgetReached(settings, spentMs));
   const due = $derived.by(() => {
+    if (outOfTime) return [];
     let fresh = activity.day === today ? activity.fresh : 0;
     let repeat = activity.day === today ? activity.repeat : 0;
     return allDue.filter(({ id }) => reviews.has(id)
@@ -53,6 +60,7 @@
   });
   const queue = $derived(practicing ? cards.filter(({ id }) => !practiced.has(id)) : due);
   const card = $derived(queue.find(({ id }) => id === revealed?.id) ?? queue[0]);
+  const timedCard = $derived(ready && !practicing ? card?.id : undefined);
   const showingAnswer = $derived(Boolean(card && revealed?.id === card.id && revealed.question === card.question && revealed.answer === card.answer));
   const nextDue = $derived.by(() => {
     let earliest = Infinity;
@@ -69,6 +77,19 @@
   }
 
   function updateClock() { now = Date.now(); }
+
+  function startTiming() {
+    elapsedMs = 0;
+    shownAt = timedCard && !document.hidden ? performance.now() : undefined;
+  }
+
+  function updateVisibility() {
+    if (shownAt !== undefined) elapsedMs += performance.now() - shownAt;
+    shownAt = timedCard && !document.hidden ? performance.now() : undefined;
+    updateClock();
+  }
+
+  $effect(startTiming);
 
   $effect(() => {
     const day = today;
@@ -132,28 +153,61 @@
   async function grade(rating: Rating) {
     if (practicing || !card || !showingAnswer || saving) return;
     const { id } = card;
+    const duration = Math.round(elapsedMs + (shownAt === undefined ? 0 : performance.now() - shownAt));
     saving = true;
     error = '';
     notice = '';
     try {
-      const result = await recordReview(project, id, reviews.get(id)?.reviews ?? 0, rating, Date.now(), settings);
+      const result = await recordReview(project, id, reviews.get(id), rating, Date.now(), duration, settings);
       if (!mounted) return;
-      const updated = new Map(reviews);
-      if (result.review) updated.set(id, result.review);
-      else updated.delete(id);
-      reviews = updated;
-      activity = { day: result.day, fresh: result.activity.fresh, repeat: result.activity.repeat };
+      updateSchedule(id, result.review);
+      activity = { day: result.day, ...result.activity };
       revealed = undefined;
       updateClock();
-      if (!result.saved) notice = result.limited ? 'You reached today’s limit.' : 'The card schedule changed in another window.';
+      if (result.undo) lastRating = result.undo;
+      if (result.status === 'stale') notice = 'The card schedule changed in another window.';
+      if (result.status === 'limited' && due.length) notice = 'You reached today’s limit for this card.';
     } catch { if (mounted) error = 'Could not save the review. Try rating this card again.'; }
     finally { if (mounted) saving = false; }
     await tick();
-    revealButton?.focus();
+    (revealButton ?? undoButton)?.focus();
+  }
+
+  function updateSchedule(id: string, review: Review | undefined) {
+    const updated = new Map(reviews);
+    if (review) updated.set(id, review);
+    else updated.delete(id);
+    reviews = updated;
+  }
+
+  async function undo() {
+    if (!lastRating || saving || practicing) return;
+    const rating = lastRating;
+    saving = true;
+    error = notice = '';
+    try {
+      const result = await undoReview(project, rating);
+      if (!mounted) return;
+      lastRating = undefined;
+      updateSchedule(rating.id, result.review);
+      if (activity.day === rating.day) activity = { day: rating.day, ...result.activity };
+      updateClock();
+      if (result.status === 'saved') {
+        revealed = due.find(({ id }) => id === rating.id);
+        startTiming();
+        notice = 'Rating undone.';
+      } else {
+        notice = 'The card schedule changed in another window. The rating could not be undone.';
+      }
+    } catch { if (mounted) error = 'Could not undo the rating. Try again.'; }
+    finally { if (mounted) saving = false; }
+    await tick();
+    (gradeButtons?.querySelector('button') ?? revealButton ?? practiceButton)?.focus();
   }
 </script>
 
 <svelte:window onfocus={updateClock} />
+<svelte:document onvisibilitychange={updateVisibility} />
 
 <div class="review">
   {#if loading}
@@ -171,6 +225,12 @@
       {practicing ? 'Back to review' : 'Practice by tag'}
     </button>
     <p class="muted" role="status">{queue.length} {practicing ? 'left to practice' : 'due'} · {cards.length} {cards.length === 1 ? 'card' : 'cards'}{snapshot.indexing ? ' · Indexing notes…' : ''}</p>
+    {#if !practicing && settings.dailyMinutes}
+      <p class="muted">{Math.max(0, Math.ceil(settings.dailyMinutes - spentMs / minute))} min left in today’s time budget.</p>
+    {/if}
+    {#if !practicing && lastRating}
+      <button class="secondary" type="button" bind:this={undoButton} disabled={saving} onclick={undo}>Undo last rating</button>
+    {/if}
     {#if deck.conflicts}
       <p class="muted">{deck.conflicts} {deck.conflicts === 1 ? 'card ID has' : 'card IDs have'} conflicting copies. Remove the copied marker to save a separate card.</p>
     {/if}
@@ -203,6 +263,8 @@
       {#if !snapshot.indexing}
         <p>{cards.length ? 'Practice complete.' : 'No flashcards match this tag.'}</p>
       {/if}
+    {:else if outOfTime}
+      <p>You reached today’s time budget. You can still practice by tag.</p>
     {:else if allDue.length}
       <p>You reached today’s limit. More cards will be available tomorrow.</p>
     {:else if Number.isFinite(nextDue)}

@@ -8,6 +8,10 @@ Run **Turn line into flashcard** from the command palette or editor context menu
 
 Choose a tag in the review dialog and select **Practice by tag** to study its cards at any time. Practice includes cards that are due later and works outside the daily review limits. Select **Back to review** to return to the scheduled queue.
 
+Set a **Daily time budget (minutes)** in Review settings, or leave it at `0` for unlimited time. The budget is shared across tags in the project. Each rating counts the time the card was visible, including before you revealed the answer. You can finish the card you’re on; once the budget is reached, scheduled review pauses until the next local day. Practice does not use the budget.
+
+**Undo last rating** is available while the review dialog stays open, even when you’ve reached a limit. It restores the card’s previous schedule and refunds the time and daily count used by that rating.
+
 ## Development
 
 ```sh
