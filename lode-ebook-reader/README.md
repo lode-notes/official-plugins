@@ -6,7 +6,13 @@ On Lode builds with searchable plugin file viewers, **Project Search** includes 
 
 The reader works offline with local project files. It uses a scrollable, reflowed chapter view, with headings, lists, internal links and embedded raster images. Publisher CSS, scripts, remote resources, and fixed-layout reproduction are outside this reader's scope. EPUB input is limited to 64 MiB, individual uncompressed resources to 8 MiB, and indexing to the first 8 million characters.
 
-The plugin requests trusted desktop access to mount the reader and attachment read access to open books. It does not modify books or send them anywhere.
+## Connect a Calibre library
+
+On a compatible Lode desktop build with the official Ebook Reader installed, run **Ebook Reader: Calibre Library** in the command palette (or click **Calibre Library** while reading). Click **Connect Calibre library**, then select the folder that contains Calibre’s `metadata.db`. Lode remembers the selection on this device for the project. Use **Refresh** after changing the library in Calibre.
+
+Filter by title, author, series, or tag. **Import and read** copies the selected DRM-free EPUB to `Books/Calibre` in the current project. The project copy supports passage links and Project Search like any other EPUB. Reopening from the library on the same device reuses the recorded project copy if it is still at its original path. Refreshing the catalog never replaces a project copy. Entries without an EPUB remain visible in the catalog. Catalogs over 50,000 books show the first 50,000 by title.
+
+The plugin requests trusted desktop access to mount the reader, attachment read access to open books, and attachment and folder write access for imports. Connecting uses a separate, read-only grant for the selected Calibre folder. No Calibre executable or server is required, and Lode does not change the library’s books or metadata.
 
 ## Build
 

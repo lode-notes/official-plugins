@@ -6,5 +6,5 @@
   "apiVersion": 15,
   "description": "Read EPUB books offline, find chapters, resume reading, and link to book passages.",
   "platforms": ["desktop"],
-  "permissions": ["app:trusted", "attachments:read"]
+  "permissions": ["app:trusted", "attachments:read", "attachments:write", "folders:write"]
 }

@@ -74,6 +74,79 @@ test('rejects protected resources and canceled reads', async () => {
   await assert.rejects(readBook(bytes, AbortSignal.abort()), { name: 'AbortError' });
 });
 
+test('connects a Calibre folder, filters its catalog, and reopens the same project copy', async () => {
+  const bytes = await fixture();
+  const root = document.createElement('div');
+  const mount = { id: 'test-library', name: 'Calibre books', access: 'read' };
+  const uuid = '476eedc5-987f-4553-8d15-10545e80385c';
+  const bookPath = 'Books/Calibre/Fixture.epub';
+  const opened = [];
+  let view;
+  let command;
+  let imports = 0;
+  const api = {
+    platform: 'desktop', project: '/calibre-test', addStyle() {},
+    calibreLibrary: {
+      canImport: true,
+      async books(id) {
+        assert.equal(id, mount.id);
+        return { truncated: false, books: [
+          { id: 1, uuid, title: 'Fixture', authors: 'Émilie', series: 'Science', tags: 'Physics', hasEpub: true },
+          { id: 2, uuid: null, title: 'A PDF', authors: 'Another author', series: null, tags: '', hasEpub: false },
+        ] };
+      },
+      async epub(id, book, expectedUuid) {
+        assert.deepEqual([id, book, expectedUuid], [mount.id, 1, uuid]);
+        return bytes;
+      },
+    },
+    files: { mounts: {
+      async request(mode) { assert.equal(mode, 'read'); return mount; },
+      async list() { return [mount]; },
+    } },
+    projectFiles: {
+      async stat(path) { assert.equal(path, bookPath); assert.equal(imports, 1); },
+      async ensureFolder(folder) { assert.equal(folder, 'Books/Calibre'); return folder; },
+      async importFile(folder, file) {
+        assert.equal(`${folder}/${file.name}`, bookPath);
+        assert.deepEqual(new Uint8Array(await file.arrayBuffer()), bytes);
+        imports++;
+        return bookPath;
+      },
+    },
+    commands: { register(id, entry) { assert.equal(id, 'calibre-library'); command = entry; } },
+    workspace: {
+      registerView(id, _title, mountView) { assert.equal(id, 'calibre-library'); view = mountView; },
+      registerFileViewer() {},
+      async openView(id) { assert.equal(id, 'calibre-library'); view(root, { signal: new AbortController().signal }); return true; },
+      async openFile(path) { opened.push(path); return true; },
+    },
+  };
+  activate(api);
+  const button = (label) => [...root.querySelectorAll('button')].find(({ textContent }) => textContent === label);
+  async function ready(label) {
+    for (let i = 0; i < 125 && (!button(label) || button(label).disabled); i++) await setTimeout(8);
+    assert.equal(button(label)?.disabled, false, root.querySelector('[role=status]')?.textContent);
+  }
+  await command.run();
+  button('Connect Calibre library').click();
+  await ready('Import and read');
+  assert.equal(button('No EPUB').disabled, true);
+  const filter = root.querySelector('input');
+  filter.value = 'émi physics';
+  filter.dispatchEvent(new window.Event('input'));
+  assert.equal(root.querySelectorAll('li').length, 1);
+  button('Import and read').click();
+  await ready('Import and read');
+  assert.deepEqual(opened, [bookPath]);
+  await command.run();
+  await ready('Import and read');
+  button('Import and read').click();
+  await ready('Import and read');
+  assert.deepEqual(opened, [bookPath, bookPath]);
+  assert.equal(imports, 1);
+});
+
 test('registers a desktop file viewer and uses only scoped attachment reads', async () => {
   const bytes = await fixture();
   let viewer;

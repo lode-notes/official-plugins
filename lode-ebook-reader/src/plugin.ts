@@ -1,6 +1,7 @@
 import type { PluginAttachmentDestination, PluginProjectFiles, TrustedPluginContextV15 } from '@lode/plugin-sdk';
 import { bookLimit, cfiAt, contents, readBook, resolveCfi, type OpenBook } from './book';
 import { chapter, displayRange, matchRange } from './chapter';
+import { registerCalibre, type CalibreLibrary } from './calibre';
 
 const styles = `
   .lode-ebook { display: flex; flex-direction: column; min-height: 0; height: 100%; }
@@ -40,17 +41,18 @@ export async function searchText(book: OpenBook, signal: AbortSignal) {
   return passages;
 }
 
-export function activate(api: TrustedPluginContextV15) {
+export function activate(api: TrustedPluginContextV15 & { calibreLibrary?: CalibreLibrary }) {
   if (api.platform !== 'desktop' || !api.projectFiles) return;
   const files = api.projectFiles;
   api.addStyle(styles);
+  const openCalibre = api.calibreLibrary && registerCalibre(api, files, api.calibreLibrary);
   api.workspace.registerFileViewer('epub', (root, { path, signal, destination }) => {
     let close: (() => void) | undefined;
     root.textContent = 'Opening EPUB…';
     void open(files, path, signal).then((book) => {
       if (signal.aborted) { void book.close(); return; }
       close = () => { void book.close(); };
-      close = mount(root, book, path, api.project, signal, destination);
+      close = mount(root, book, path, api.project, signal, destination, openCalibre);
     }).catch((error) => {
       if (!signal.aborted) root.textContent = error instanceof Error ? error.message : String(error);
     });
@@ -65,7 +67,7 @@ export function activate(api: TrustedPluginContextV15) {
 }
 
 function mount(root: HTMLElement, book: OpenBook, path: string, project: string | null, signal: AbortSignal,
-  destination?: PluginAttachmentDestination) {
+  destination?: PluginAttachmentDestination, openCalibre?: () => Promise<boolean>) {
   const reader = document.createElement('section');
   reader.className = 'lode-ebook';
   const tools = document.createElement('div');
@@ -148,6 +150,9 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   const next = button('Next chapter', () => { void show(index + 1); });
   prev.disabled = next.disabled = true;
   button('Copy passage link', () => { void copyLink(); });
+  if (openCalibre) button('Calibre Library', () => {
+    void openCalibre().catch((error) => { status.textContent = String(error); });
+  });
   tools.append(status);
   function drawToc() {
     if (nav.hidden) return;
