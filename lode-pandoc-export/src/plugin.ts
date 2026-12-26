@@ -10,7 +10,7 @@ export function activate(api: PandocApi) {
   const session = new PandocSession(documentExport, syncFormats);
   const visible = ({ path, kind }: { path: string | null; kind: string | null }) => kind === 'note' && !!path ? true : null;
 
-  function panel(root: HTMLElement, path: string) {
+  function panel(root: HTMLElement, path?: string) {
     const component = mount(PandocExport, { target: root, props: { path, session } });
     return () => { void unmount(component); };
   }
@@ -46,6 +46,14 @@ export function activate(api: PandocApi) {
     available: visible,
     async run({ path }) {
       if (path) await api.dialogs.open({ title: 'Pandoc Export', mount: (root) => panel(root, path) });
+    },
+  });
+  commands.register('convert-ebook', {
+    title: 'Convert ebook with Pandoc',
+    keywords: 'import convert ebook EPUB FictionBook FB2 Markdown Word',
+    available: () => true,
+    async run() {
+      await api.dialogs.open({ title: 'Convert ebook with Pandoc', mount: (root) => panel(root) });
     },
   });
   documentExport.registerPanel((root, { path }) => panel(root, path));

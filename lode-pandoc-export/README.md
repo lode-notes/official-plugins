@@ -6,6 +6,8 @@ Install from **Settings → Official plugins → Browse official** and enable th
 
 The export panel remembers its checkbox choices for each format. When a choice requires a reference document, template, or bibliography, Lode asks you to select the file during export.
 
+To convert an existing ebook, run **Convert ebook with Pandoc** from the command palette. Pick an output format (such as GitHub Markdown or Word), select **Choose ebook…**, then choose the input file and where to save the result. You can save the result inside your project to use it in Lode. The plugin supports DRM-free EPUB (`.epub`) and FictionBook (`.fb2`) when your installed Pandoc reports those readers. Ebook conversion requires an updated Lode export bridge. Text formats such as Markdown do not extract illustrations into separate files; use a format such as Word to package them with the text.
+
 ## Build and verify
 
 Run `npm ci` and `npm test`. Run `cargo test --locked --manifest-path native/Cargo.toml -- --ignored` with Pandoc installed to exercise real conversion. To package, compile the helper with Cargo in release mode and collect the platform binaries under the names specified in the release workflow. Run `npm run build -- helpers` to write the package and catalog entry to `dist/`.

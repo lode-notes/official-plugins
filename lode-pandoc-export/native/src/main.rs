@@ -72,6 +72,8 @@ const FORMATS: &[Format] = &[
     format("mediawiki", "MediaWiki Markup", "wiki"),
 ];
 
+const EBOOK_READERS: &[&str] = &["epub", "fb2"];
+
 const fn format(writer: &'static str, label: &'static str, extension: &'static str) -> Format {
     Format {
         writer,
@@ -86,6 +88,8 @@ const fn format(writer: &'static str, label: &'static str, extension: &'static s
 pub struct PandocInfo {
     version: String,
     formats: Vec<Format>,
+    #[serde(rename = "ebookReaders")]
+    ebook_readers: Vec<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -240,7 +244,17 @@ fn info(executable: &Path) -> Result<PandocInfo, String> {
         .copied()
         .filter(|format| available.lines().any(|line| line == format.writer))
         .collect();
-    Ok(PandocInfo { version, formats })
+    let available = query("--list-input-formats")?;
+    let ebook_readers = EBOOK_READERS
+        .iter()
+        .copied()
+        .filter(|reader| available.lines().any(|line| line == *reader))
+        .collect();
+    Ok(PandocInfo {
+        version,
+        formats,
+        ebook_readers,
+    })
 }
 
 #[derive(Deserialize)]
@@ -249,6 +263,11 @@ enum Request {
     Status,
     Locate {
         path: PathBuf,
+    },
+    Ebook {
+        writer: String,
+        input: PathBuf,
+        destination: PathBuf,
     },
     Export {
         writer: String,
@@ -262,6 +281,20 @@ enum Request {
 fn has_extension(path: &Path, extension: &str) -> bool {
     path.extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
+}
+
+fn output_format(writer: &str, destination: &Path) -> Result<Format, String> {
+    let format = *FORMATS
+        .iter()
+        .find(|format| format.writer == writer)
+        .ok_or("Unsupported export format.")?;
+    if !has_extension(destination, format.extension) {
+        return Err(format!(
+            "Choose a file name ending in .{}.",
+            format.extension
+        ));
+    }
+    Ok(format)
 }
 
 fn handle(setting: &Path, request: Request) -> Result<serde_json::Value, String> {
@@ -286,6 +319,16 @@ fn handle(setting: &Path, request: Request) -> Result<serde_json::Value, String>
                 .map_err(|error| format!("Could not remember the Pandoc location: {error}"))?;
             serde_json::to_value(detected)
         }
+        Request::Ebook {
+            writer,
+            input,
+            destination,
+        } => {
+            let format = output_format(&writer, &destination)?;
+            let executable = discover(setting)
+                .ok_or("Pandoc was not found. Install it or select Locate Pandoc.")?;
+            serde_json::to_value(convert_ebook(&executable, format, &input, &destination)?)
+        }
         Request::Export {
             writer,
             source,
@@ -293,16 +336,7 @@ fn handle(setting: &Path, request: Request) -> Result<serde_json::Value, String>
             files,
             destination,
         } => {
-            let format = *FORMATS
-                .iter()
-                .find(|format| format.writer == writer)
-                .ok_or("Unsupported export format.")?;
-            if !has_extension(&destination, format.extension) {
-                return Err(format!(
-                    "Choose a file name ending in .{}.",
-                    format.extension
-                ));
-            }
+            let format = output_format(&writer, &destination)?;
             let reference = format.reference_document().then_some(format.extension);
             for (selected, allowed) in [
                 (&files.reference, reference.as_slice()),
@@ -375,10 +409,6 @@ fn convert(
         .write_all(source.as_bytes())
         .and_then(|()| input.rewind())
         .map_err(|error| error.to_string())?;
-    // Stage beside the destination; failed conversions never truncate an existing export.
-    let output = tempfile::NamedTempFile::new_in(destination.parent().ok_or("No export folder.")?)
-        .map_err(|error| format!("Could not write to the export folder: {error}"))?;
-    let mut command = command(executable, work.path());
     let reader = if files.bibliography.is_some() {
         // Only the file selected in the dialog supplies a bibliography. Markdown in the note
         // cannot set file-bearing metadata or pass raw markup to the writer.
@@ -386,21 +416,7 @@ fn convert(
     } else {
         "html+epub_html_exts"
     };
-    command
-        .env_remove("PANDOC_DATA_DIRS")
-        .args([
-            "--sandbox",
-            "--from",
-            reader,
-            "--to",
-            format.writer,
-            "--standalone",
-            "--output=-",
-            "--data-dir",
-        ])
-        .arg(work.path())
-        .stdin(input)
-        .stdout(output.reopen().map_err(|error| error.to_string())?);
+    let mut command = conversion_command(executable, work.path(), reader, format, input);
     let mut metadata =
         serde_json::to_value(&options.metadata).map_err(|error| error.to_string())?;
     if options.metadata.title.is_none() {
@@ -436,7 +452,74 @@ fn convert(
     if format.writer == "epub3" || (format.table_of_contents && options.table_of_contents) {
         command.arg("--toc");
     }
-    let warning = run(&mut command, 90)?;
+    save_conversion(&mut command, destination)
+}
+
+fn convert_ebook(
+    executable: &Path,
+    format: Format,
+    input: &Path,
+    destination: &Path,
+) -> Result<ExportResult, String> {
+    let reader = EBOOK_READERS
+        .iter()
+        .copied()
+        .find(|reader| has_extension(input, reader))
+        .ok_or("Choose an EPUB or FictionBook ebook.")?;
+    if !input.is_file() {
+        return Err("Choose an existing ebook file.".into());
+    }
+    let original = input.canonicalize().map_err(|error| error.to_string())?;
+    if destination
+        .canonicalize()
+        .is_ok_and(|output| output == original)
+    {
+        return Err("Choose a different destination to keep the ebook unchanged.".into());
+    }
+    let work = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let input =
+        fs::File::open(original).map_err(|error| format!("Could not open the ebook: {error}"))?;
+    let mut command = conversion_command(executable, work.path(), reader, format, input);
+    if format.writer == "epub3" {
+        command.arg("--toc");
+    }
+    if format.writer == "pptx" {
+        command.arg("--slide-level=1");
+    }
+    save_conversion(&mut command, destination)
+}
+
+fn conversion_command(
+    executable: &Path,
+    work: &Path,
+    reader: &str,
+    format: Format,
+    input: fs::File,
+) -> Command {
+    let mut command = command(executable, work);
+    command
+        .env_remove("PANDOC_DATA_DIRS")
+        .args([
+            "--sandbox",
+            "--from",
+            reader,
+            "--to",
+            format.writer,
+            "--standalone",
+            "--output=-",
+            "--data-dir",
+        ])
+        .arg(work)
+        .stdin(input);
+    command
+}
+
+fn save_conversion(command: &mut Command, destination: &Path) -> Result<ExportResult, String> {
+    // Stage beside the destination; failed conversions never truncate an existing export.
+    let output = tempfile::NamedTempFile::new_in(destination.parent().ok_or("No export folder.")?)
+        .map_err(|error| format!("Could not write to the export folder: {error}"))?;
+    command.stdout(output.reopen().map_err(|error| error.to_string())?);
+    let warning = run(command, 90)?;
     output
         .persist(destination)
         .map_err(|error| format!("Could not save the export: {error}"))?;
@@ -446,6 +529,82 @@ fn convert(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires a user-installed Pandoc"]
+    fn installed_pandoc_converts_ebooks_and_preserves_files_on_failure() {
+        let work = tempfile::tempdir().unwrap();
+        let setting = work.path().join("pandoc-path.json");
+        let executable = discover(&setting).expect("install Pandoc");
+        let info = info(&executable).unwrap();
+        assert!(info.ebook_readers.contains(&"epub"));
+        let ebook = work.path().join("Sample book.EPUB");
+        let epub = output_format("epub3", &ebook).unwrap();
+        convert(
+            &executable,
+            epub,
+            concat!(
+                "<html><head><title>Example</title></head><body><h1>A chapter</h1><p>Book text.</p>",
+                "<img alt='Illustration' src='data:image/png;base64,",
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aTf8AAAAASUVORK5CYII='>",
+                "</body></html>",
+            ),
+            &ExportOptions::default(),
+            &ExportFiles::default(),
+            &ebook,
+        )
+        .unwrap();
+        let original = fs::read(&ebook).unwrap();
+        assert!(convert_ebook(&executable, epub, &ebook, &ebook).is_err());
+
+        let markdown = work.path().join("Sample book.md");
+        let request = |input: &Path| Request::Ebook {
+            writer: "gfm".into(),
+            input: input.into(),
+            destination: markdown.clone(),
+        };
+        handle(&setting, request(&ebook)).unwrap();
+        let text = fs::read_to_string(&markdown).unwrap();
+        assert!(text.contains("# A chapter"));
+        assert!(text.contains("Book text."));
+        assert_eq!(fs::read(&ebook).unwrap(), original);
+
+        let word = work.path().join("Sample book.docx");
+        convert_ebook(
+            &executable,
+            output_format("docx", &word).unwrap(),
+            &ebook,
+            &word,
+        )
+        .unwrap();
+        let archive = zip::ZipArchive::new(fs::File::open(word).unwrap()).unwrap();
+        assert!(archive
+            .file_names()
+            .any(|name| name.starts_with("word/media/")));
+
+        if info.ebook_readers.contains(&"fb2")
+            && info.formats.iter().any(|format| format.writer == "fb2")
+        {
+            let fictionbook = work.path().join("Sample book.fb2");
+            convert_ebook(
+                &executable,
+                output_format("fb2", &fictionbook).unwrap(),
+                &ebook,
+                &fictionbook,
+            )
+            .unwrap();
+            handle(&setting, request(&fictionbook)).unwrap();
+            assert!(fs::read_to_string(&markdown)
+                .unwrap()
+                .contains("Book text."));
+        }
+
+        let saved = fs::read(&markdown).unwrap();
+        let invalid = work.path().join("Invalid.epub");
+        fs::write(&invalid, "Not an ebook").unwrap();
+        assert!(handle(&setting, request(&invalid)).is_err());
+        assert_eq!(fs::read(&markdown).unwrap(), saved);
+    }
 
     #[test]
     #[ignore = "requires a user-installed Pandoc"]

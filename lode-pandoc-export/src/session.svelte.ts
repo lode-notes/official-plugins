@@ -94,6 +94,19 @@ export class PandocSession {
       this.busy = false;
     }
   }
+
+  async convertEbook(format: PandocFormat) {
+    const readers = this.info?.ebookReaders;
+    if (this.busy || this.checking || !this.info?.ebookConversion || !readers?.length) return;
+    this.busy = true;
+    try {
+      return await this.document.native({
+        type: 'ebook', writer: format.writer, label: format.label, extension: format.extension, readers,
+      }) as { warning: string } | null;
+    } finally {
+      this.busy = false;
+    }
+  }
 }
 
 export function errorMessage(error: unknown) {

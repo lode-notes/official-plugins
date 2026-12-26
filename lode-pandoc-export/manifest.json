@@ -2,9 +2,9 @@
   "id": "lode-tools.pandoc-export",
   "name": "Pandoc Export",
   "author": "Lode",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Convert Lode notes to Word, EPUB, PowerPoint, and other document formats with a local Pandoc installation.",
+  "description": "Export Lode notes and convert DRM-free ebook files to Word, Markdown, and other formats with a local Pandoc installation.",
   "platforms": [
     "desktop"
   ],

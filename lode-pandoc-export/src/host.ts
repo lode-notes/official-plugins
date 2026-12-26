@@ -19,6 +19,8 @@ export interface PandocFormat {
 export interface PandocInfo {
   version: string;
   formats: PandocFormat[];
+  ebookConversion?: boolean;
+  ebookReaders?: ('epub' | 'fb2')[];
 }
 
 export interface PandocOptions {
