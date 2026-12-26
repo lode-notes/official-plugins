@@ -8,10 +8,12 @@ import { writable } from 'svelte/store';
 import type { CanvasDraft, CanvasScene } from './canvas-document';
 import Settings from './Settings.svelte';
 import { loadSettings } from './settings';
+import { registerGraphPane } from './graph-pane';
 
 export function activate(api: VisualWorkspaceApi) {
   const host = api.visualWorkspace;
   if (!host) throw new Error('Update Lode and allow project read access to use Visual Workspace.');
+  registerGraphPane(api);
   const files = api.projectFiles;
   const drafts = new Map<string, CanvasDraft>();
   const editors = new Set<string>();

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import type { Readable } from 'svelte/store';
   import { defaultGraphDisplay, defaultGraphFilters } from './settings';
   import type { GraphDisplay, GraphFilters, OrphanFilter, SavedGraphView } from './settings';
   import type { GraphAppearance, GraphIndex, ProjectGraph, SearchMatches, VisualWorkspaceHost } from './host';
@@ -11,9 +12,10 @@
   import { graphColors, readColorGroups, writeColorGroups } from './graph-groups';
   import type { ColorGroup } from './graph-groups';
 
-  let { host, project, initialCenter, defaults = defaultGraphFilters, savedViews = [], initialView, onopen, ontag }: {
+  let { host, project, initialCenter, defaults = defaultGraphFilters, savedViews = [], initialView, following, onopen, ontag }: {
     host: VisualWorkspaceHost; project: string; initialCenter?: string;
     defaults?: GraphFilters; savedViews?: SavedGraphView[]; initialView?: SavedGraphView;
+    following?: Readable<{ path?: string } | undefined>;
     onopen: (path: string) => void; ontag: (tag: string) => void;
   } = $props();
 
@@ -26,6 +28,9 @@
   onDestroy(untrack(() => host.watchAppearance((next) => { appearance = next; })));
   let projectGraph = $state.raw<ProjectGraph>();
   let center = $state(untrack(() => initialCenter));
+  $effect(() => {
+    if ($following?.path) center = $following.path;
+  });
   let hops = $state(untrack(() => defaults.hops));
   let tags = $state(untrack(() => defaults.tags));
   let attachments = $state(untrack(() => defaults.attachments));
@@ -128,13 +133,19 @@
     if (focus) focusNode = { id };
   }
 
+  function activateNode(id: string, focus = false) {
+    selectNode(id, focus);
+    const node = graph?.nodes.get(id);
+    if ($following && node?.kind === 'note') onopen(node.path);
+  }
+
   function followNode(id: string) {
     if (!view?.visible.has(id)) {
       filter = '';
       orphans = 'all';
-      if (local && !view?.distances?.has(id)) center = graph?.nodes.get(id)?.kind === 'unresolved' ? undefined : id;
+      if (!$following && local && !view?.distances?.has(id)) center = graph?.nodes.get(id)?.kind === 'unresolved' ? undefined : id;
     }
-    selectNode(id, true);
+    activateNode(id, true);
   }
 
   function showNearby(id: string) {
@@ -160,7 +171,7 @@
   async function refreshProject() { await host.refresh(); refresh++; }
 </script>
 
-<div class="explorer">
+<div class="explorer" class:in-pane={following !== undefined}>
   <div class="toolbar">
     {#if savedViews.length}
       <label>Saved graph view <select value="" onchange={(event) => {
@@ -193,7 +204,7 @@
       <label>Hops <select bind:value={hops}>
         {#each [1, 2, 3, 4, 5] as depth (depth)}<option value={depth}>{depth}</option>{/each}
       </select></label>
-      <button class="secondary" onclick={showVault}>Show project graph</button>
+      {#if !$following}<button class="secondary" onclick={showVault}>Show project graph</button>{/if}
     {/if}
     {#if host.bookmarkGraph && (!center || (local && graph?.nodes.get(local)?.kind === 'note'))}
       <button class="secondary" disabled={index?.busy} onclick={() => host.bookmarkGraph?.({ path: local, view: savedView?.name })}>
@@ -215,7 +226,7 @@
       <div class="graph-layout">
         <SpatialView label={local ? 'Local graph' : 'Project graph'} {nodes} edges={view.edges} {focusNode} hardwareAcceleration={appearance.hardwareAcceleration}
           graph={{ colors: nodeColors, selected: active?.id, unresolved: unresolvedMarks, edgeThickness: appearanceOptions.edgeThickness,
-            arrowheads: appearanceOptions.arrowheads, onselect: (id) => selectNode(id, true) }}>
+            arrowheads: appearanceOptions.arrowheads, onselect: (id) => activateNode(id, true) }}>
           {#snippet card(id)}
             {@const node = graph?.nodes.get(id)}
             {#if node}
@@ -223,7 +234,7 @@
               <button class="graph-node" class:tag={node.kind === 'tag'} class:attachment={node.kind === 'attachment'}
                 class:unresolved={node.kind === 'unresolved'} class:center={id === local}
                 aria-label={t('Select') + ' ' + name} title={name}
-                aria-pressed={id === active?.id} style:border-color={nodeColors.get(id)} onclick={() => selectNode(id)}>{node.label}</button>
+                aria-pressed={id === active?.id} style:border-color={nodeColors.get(id)} onclick={() => activateNode(id)}>{node.label}</button>
             {/if}
           {/snippet}
         </SpatialView>
@@ -238,7 +249,7 @@
               {#if 'path' in active}
                 <button class="secondary" onclick={() => onopen(active.path)}>Open {active.kind === 'note' ? 'note' : 'attachment'}</button>
               {:else if active.kind === 'tag'}<button class="secondary" onclick={() => ontag(active.tag)}>Browse tag</button>{/if}
-              {#if active.kind !== 'unresolved' && active.id !== local}<button class="secondary" onclick={() => showNearby(active.id)}>Explore nearby</button>{/if}
+               {#if !$following && active.kind !== 'unresolved' && active.id !== local}<button class="secondary" onclick={() => showNearby(active.id)}>Explore nearby</button>{/if}
             </div>
             <p>{related.length} {related.length === 1 ? 'connection' : 'connections'}</p>
             {#if related.length}
@@ -261,6 +272,7 @@
 
 <style>
   .explorer { display: flex; flex-direction: column; gap: 7px; padding: 0 16px 12px; min-height: 365px; height: min(690px, 74vh); }
+  .explorer.in-pane { height: 100%; min-height: 0; overflow: auto; padding-top: 12px; }
   .toolbar, .toolbar label, .actions { display: flex; align-items: center; gap: 6px; }
   .toolbar, .actions { flex-wrap: wrap; }
   input[type='search'] { width: min(225px, 100%); }

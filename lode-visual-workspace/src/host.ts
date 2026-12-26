@@ -63,7 +63,7 @@ export interface VisualWorkspaceHost {
   canvasNote?(source: string, subpath: string): { html: string; markdown: string; replace(value: string): string } | undefined;
   canvasTargets?(source: string): { headings: Target[]; blocks: Target[] };
   updateCanvasNote?(path: string, expected: string, markdown: string): Promise<void>;
-  t?(message: string): string;
+  t?(message: string, values?: Record<string, string | number>): string;
   saveCanvas(path: string): Promise<void>;
   saveCanvasPng?(path: string, png: Blob, signal: AbortSignal): Promise<boolean>;
   refresh(): Promise<void>;
@@ -85,14 +85,36 @@ export interface VisualWorkspaceHost {
 
 type Target = { label: string; value: string };
 
+export type PaneSnapshot = {
+  focusedPane: number;
+  paneIds?: readonly string[];
+  panes: readonly { active: string | null; tabs: readonly { path: string }[] }[];
+};
+type ViewHandle = { path: string; focus(): Promise<boolean> };
+export interface GraphPaneWorkspace {
+  getPanes(): PaneSnapshot;
+  onPaneChange(listener: (state: PaneSnapshot) => void): Stop;
+  registerViewType(id: string, view: { title: string; create(view: ViewHandle): {
+    mount(root: HTMLElement): Stop; onClose(): void;
+  } }): Stop;
+  createView(id: string, options: { pane: number }): Promise<ViewHandle | null>;
+  splitPane?(pane: number, direction: 'horizontal'): Promise<number | null>;
+  focusPane?(pane: number): Promise<boolean>;
+  openFile?(path: string, pane: number, options: { preserveFocus: boolean }): Promise<boolean>;
+  registerTabBadge?(paneId: string, path: string, badge: { text: string; tooltip: string; tone: 'accent' }): Stop;
+}
+
 export interface VisualWorkspaceApi {
   project: string;
   projectFiles?: ProjectFiles;
   visualWorkspace: VisualWorkspaceHost;
+  workspace?: GraphPaneWorkspace;
+  menus?: { register(id: string, surface: 'tab', items: (context: { pane: number; path: string | null; viewPath?: string }) =>
+    readonly { label: string; run(): void }[]): Stop };
   commands: { register(id: string, command: {
     title: string; keywords: string;
     available?(context: { kind: string | null; path: string | null }): true | null;
-    run(context: { path: string | null }): Promise<void>;
+    run(context: { path: string | null; pane: number }): Promise<void>;
   }): Stop };
   settingsPages: { register(id: string, page: { title: string; mount(root: HTMLElement): Stop }): Stop };
 }

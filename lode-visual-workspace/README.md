@@ -6,6 +6,8 @@ Install from **Settings → Official plugins → Browse official** and enable Vi
 
 On supported Lode versions, use **Bookmark project graph** or **Bookmark local graph** in the graph toolbar to reopen that graph from Bookmarks. Apply a saved graph view and choose **Bookmark saved graph view** to reopen it with those saved filters.
 
+On supported desktop builds, run **Open local graph beside** from a note to link its editor pane to a graph tab. Open another note in that editor pane to recenter the graph, or select a note node to open it in the editor while keeping focus on the graph. Matching badges mark the pair. Right-click the graph tab to **Link to pane** or **Unlink graph and editor**. Links last for the current window session.
+
 Turn on **Unresolved links** to see missing wikilink targets as dotted nodes and inspect the notes that link to them. This filter is available on Lode builds with unresolved graph support. Open **Display and forces** to adjust node size, edge thickness, and arrowheads. Enable **Force-directed layout** to adjust centering, repulsion, link strength, and link distance. Set project defaults or save these options in a named graph view under **Visual Workspace preferences**.
 
 Use **New Canvas** in the command palette to make a board, then **Edit canvas** in its tab. Add text cards, file cards, web links, and groups from the toolbar. Drag cards by their headers, resize selected cards, and connect cards using the handles on their sides. Select a card or connection to edit its properties. Changes save automatically. The plugin needs project attachment write permission for creation and editing. If the file changes on disk before a save, you can save your draft as a new canvas.
@@ -28,5 +30,6 @@ Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin`
 
 Set `LODE_TEST_VISUAL_WORKSPACE_PACKAGE` to the built package when running Lode’s `npm run check:visual-workspace-browser`. That check covers installed graph extensions, saved settings, the property board, and Canvas tabs and Markdown embeds.
 Set `LODE_TEST_VISUAL_WORKSPACE_GRAPH_ONLY=1` as well to run just the graph and bookmark checks.
+Add `LODE_TEST_VISUAL_WORKSPACE_LINKED_GRAPH=1` to check desktop graph pairing with Visual Workspace 0.5.1 or later.
 
 Use the same package variable with Lode’s `npm run check:mobile-browser` to test the plugin on the mobile browser fixture.
