@@ -4,11 +4,12 @@
   import { boundsFor, edgeGeometry, fitView } from './scene';
   import type { SceneEdge, SceneNode } from './scene';
   import { drawGraph, graphSegments, intersectsGraphArea, visibleGraphArea } from './graph-drawing';
+  import type { GraphPaint } from './graph-drawing';
   import { createGraphRenderer } from './graph-webgl';
 
   let { label, nodes, edges, card, graph, focusNode, wheelZoom = true, hardwareAcceleration = false }: {
     label: string; nodes: readonly SceneNode[]; edges: readonly SceneEdge[]; card: Snippet<[string]>;
-    graph?: { colors: ReadonlyMap<string, string>; selected?: string; onselect: (id: string) => void };
+    graph?: GraphPaint & { onselect: (id: string) => void };
     focusNode?: { id: string };
     wheelZoom?: boolean;
     hardwareAcceleration?: boolean;
@@ -91,10 +92,9 @@
     if ((!surface && !renderer) || !options) return;
     const view = camera, w = width, h = height, lines = segments;
     const marks = showGraphCards ? noMarks : renderer ? nodes : inFrame;
-    const { colors, selected } = options;
     const paint = requestAnimationFrame(() => {
-      if (renderer) renderer.draw(view, w, h, lines, marks, colors, selected);
-      else if (surface) drawGraph(surface, view, w, h, lines, marks, colors, selected);
+      if (renderer) renderer.draw(view, w, h, lines, marks, options);
+      else if (surface) drawGraph(surface, view, w, h, lines, marks, options);
     });
     return () => cancelAnimationFrame(paint);
   });

@@ -1,6 +1,13 @@
 import type { Rect, SceneEdge, SceneNode } from './scene';
 
 export type Camera = { x: number; y: number; scale: number };
+export interface GraphPaint {
+  colors: ReadonlyMap<string, string>;
+  selected?: string;
+  unresolved: ReadonlySet<string>;
+  edgeThickness: number;
+  arrowheads: boolean;
+}
 
 export function visibleGraphArea(camera: Camera, width: number, height: number): Rect {
   return { x: -camera.x / camera.scale, y: -camera.y / camera.scale, width: width / camera.scale, height: height / camera.scale };
@@ -21,6 +28,7 @@ export function graphSegments(nodes: readonly SceneNode[], edges: readonly Scene
     if (!dx && !dy) return [];
     const a = 0.5 / Math.max(Math.abs(dx) / from.width, Math.abs(dy) / from.height);
     const b = 1 - 0.5 / Math.max(Math.abs(dx) / to.width, Math.abs(dy) / to.height);
+    if (a >= b) return [];
     const x1 = x + dx * a, y1 = y + dy * a, x2 = x + dx * b, y2 = y + dy * b;
     return [{ ...edge, x1, y1, x2, y2, heading: Math.atan2(dy, dx),
       bounds: { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) } }];
@@ -28,7 +36,8 @@ export function graphSegments(nodes: readonly SceneNode[], edges: readonly Scene
 }
 
 export function drawGraph(canvas: HTMLCanvasElement, camera: Camera, width: number, height: number,
-  segments: ReturnType<typeof graphSegments>, marks: readonly SceneNode[], colors: ReadonlyMap<string, string>, selected?: string) {
+  segments: ReturnType<typeof graphSegments>, marks: readonly SceneNode[],
+  { colors, selected, unresolved, arrowheads, edgeThickness }: GraphPaint) {
   if (!width || !height) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -53,22 +62,23 @@ export function drawGraph(canvas: HTMLCanvasElement, camera: Camera, width: numb
     const { x1, y1, x2, y2, heading } = segment;
     path.moveTo(x1, y1);
     path.lineTo(x2, y2);
-    if (segment.toArrow && camera.scale >= .35) {
+    if (arrowheads && segment.toArrow && camera.scale >= .35) {
       path.moveTo(x2 - arrowLength * Math.cos(heading - .45), y2 - arrowLength * Math.sin(heading - .45));
       path.lineTo(x2, y2);
       path.lineTo(x2 - arrowLength * Math.cos(heading + .45), y2 - arrowLength * Math.sin(heading + .45));
     }
   }
-  ctx.lineWidth = 1 / camera.scale;
+  ctx.lineWidth = edgeThickness / camera.scale;
   ctx.globalAlpha = .45;
   ctx.strokeStyle = muted;
   ctx.stroke(links);
-  ctx.lineWidth = 1.8 / camera.scale;
+  ctx.lineWidth = 1.8 * edgeThickness / camera.scale;
   ctx.globalAlpha = .9;
   ctx.strokeStyle = accent;
   ctx.stroke(highlighted);
   for (const { id, x, y, width, height } of marks) {
     ctx.fillStyle = id === selected ? accent : colors.get(id) ?? muted;
+    ctx.globalAlpha = id !== selected && unresolved.has(id) ? .4 : .9;
     ctx.fillRect(x, y, Math.max(width, 1 / camera.scale), Math.max(height, 1 / camera.scale));
   }
 }

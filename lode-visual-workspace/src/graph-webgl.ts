@@ -1,5 +1,5 @@
 import type { SceneNode } from './scene';
-import type { Camera, graphSegments } from './graph-drawing';
+import type { Camera, GraphPaint, graphSegments } from './graph-drawing';
 
 const vertexSource = `
   attribute vec2 world;
@@ -88,6 +88,8 @@ export function createGraphRenderer(canvas: HTMLCanvasElement) {
   let previousEdges: Segments | undefined;
   let previousMarks: readonly SceneNode[] | undefined;
   let previousColors: ReadonlyMap<string, string> | undefined;
+  let previousUnresolved: ReadonlySet<string> | undefined;
+  let previousThickness: number | undefined;
   let previousSelected: string | undefined;
   let previousMuted = '', previousAccent = '';
 
@@ -127,7 +129,7 @@ export function createGraphRenderer(canvas: HTMLCanvasElement) {
 
   return {
     draw(camera: Camera, width: number, height: number, edges: Segments, marks: readonly SceneNode[],
-      colors: ReadonlyMap<string, string>, selected?: string) {
+      { colors, selected, unresolved, arrowheads, edgeThickness }: GraphPaint) {
       if (!width || !height || gl.isContextLost()) return;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const pixelsWide = Math.ceil(width * ratio), pixelsHigh = Math.ceil(height * ratio);
@@ -136,12 +138,12 @@ export function createGraphRenderer(canvas: HTMLCanvasElement) {
       const style = getComputedStyle(canvas);
       const muted = style.getPropertyValue('--muted').trim() || '#888';
       const accent = style.getPropertyValue('--accent').trim() || '#45a0e0';
-      if (previousEdges !== edges || previousSelected !== selected) {
+      if (previousEdges !== edges || previousSelected !== selected || previousThickness !== edgeThickness) {
         const normal: number[] = [], selectedEdges: number[] = [];
         const normalArrows: number[] = [], selectedArrows: number[] = [];
         for (const { from, to, x1, y1, x2, y2, heading, toArrow } of edges) {
           const active = selected === from || selected === to;
-          const thickness = active ? 1.8 : 1;
+          const thickness = (active ? 1.8 : 1) * edgeThickness;
           line(active ? selectedEdges : normal, x1, y1, x2, y2, thickness, heading);
           if (toArrow) {
             for (const angle of [heading - .45, heading + .45]) {
@@ -155,12 +157,13 @@ export function createGraphRenderer(canvas: HTMLCanvasElement) {
         upload(arrows, normalArrows, 4);
         upload(highlightedArrows, selectedArrows, 4);
       }
-      if (previousMarks !== marks || previousColors !== colors || previousSelected !== selected ||
+      if (previousMarks !== marks || previousColors !== colors || previousUnresolved !== unresolved || previousSelected !== selected ||
         previousMuted !== muted || previousAccent !== accent) {
         const vertices: number[] = [];
         for (const { id, x, y, width, height } of marks) {
           const [r, g, b, a] = rgba(id === selected ? accent : colors.get(id) ?? muted);
-          const right = x + width, bottom = y + height, opacity = a * .9;
+          const right = x + width, bottom = y + height;
+          const opacity = a * (id !== selected && unresolved.has(id) ? .4 : .9);
           vertices.push(
             x, y, 0, 0, r, g, b, opacity,
             right, y, 0, 0, r, g, b, opacity,
@@ -175,6 +178,8 @@ export function createGraphRenderer(canvas: HTMLCanvasElement) {
       previousEdges = edges;
       previousMarks = marks;
       previousColors = colors;
+      previousUnresolved = unresolved;
+      previousThickness = edgeThickness;
       previousSelected = selected;
       previousMuted = muted;
       previousAccent = accent;
@@ -184,9 +189,9 @@ export function createGraphRenderer(canvas: HTMLCanvasElement) {
       gl.uniform2f(origin, camera.x, camera.y);
       gl.uniform1f(scale, camera.scale);
       drawBatch(links, rgba(muted), .45);
-      if (camera.scale >= .35) drawBatch(arrows, rgba(muted), .45);
+      if (arrowheads && camera.scale >= .35) drawBatch(arrows, rgba(muted), .45);
       drawBatch(highlighted, rgba(accent), .9);
-      if (camera.scale >= .35) drawBatch(highlightedArrows, rgba(accent), .9);
+      if (arrowheads && camera.scale >= .35) drawBatch(highlightedArrows, rgba(accent), .9);
       drawBatch(boxes);
     },
     destroy() {

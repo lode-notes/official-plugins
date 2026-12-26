@@ -1,24 +1,25 @@
 import type { SceneEdge, SceneNode } from './scene';
 
 type Stop = () => void;
-export type GraphNode = { id: string; label: string } & ({ kind: 'note' | 'attachment'; path: string } | { kind: 'tag'; tag: string });
+type IndexedGraphNode = { id: string; label: string } & ({ kind: 'note' | 'attachment'; path: string } | { kind: 'tag'; tag: string });
+export type GraphNode = IndexedGraphNode | { id: string; label: string; kind: 'unresolved'; target: string };
 export interface ProjectGraph {
   nodes: ReadonlyMap<string, GraphNode>;
   neighbors: ReadonlyMap<string, ReadonlySet<string>>;
   edges: readonly SceneEdge[];
 }
-export interface GraphColorContribution { id: string; color(node: GraphNode, center?: string): string | null }
+export interface GraphColorContribution { id: string; color(node: IndexedGraphNode, center?: string): string | null }
 export interface GraphLayoutContribution {
   id: string;
   title: string;
-  layout(input: { center?: string; nodes: readonly (GraphNode & SceneNode)[];
+  layout(input: { center?: string; nodes: readonly (IndexedGraphNode & SceneNode)[];
     edges: readonly { from: string; to: string; directed: boolean }[] }): readonly { id: string; x: number; y: number }[];
 }
 export interface GraphIndex {
   indexing: boolean;
   busy: boolean;
   missed: number;
-  build(signal: AbortSignal): Promise<ProjectGraph>;
+  build(signal: AbortSignal, includeUnresolved?: boolean): Promise<ProjectGraph>;
 }
 export type SearchMatches = (query: string, signal: AbortSignal) => Promise<readonly string[]>;
 export type GraphAppearance = { colors: readonly GraphColorContribution[]; layouts: readonly GraphLayoutContribution[]; hardwareAcceleration: boolean };
@@ -46,6 +47,7 @@ export interface CanvasMountContext {
 }
 
 export interface VisualWorkspaceHost {
+  supportsUnresolvedLinks?: boolean;
   watchGraph(listener: (snapshot: GraphIndex) => void): Stop;
   watchAppearance(listener: (appearance: GraphAppearance) => void): Stop;
   watchSearch(listener: (search: SearchMatches | undefined) => void): Stop;

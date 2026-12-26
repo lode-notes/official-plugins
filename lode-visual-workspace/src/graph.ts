@@ -9,7 +9,7 @@ export function graphNodeColors(graph: ProjectGraph, nodes: readonly SceneNode[]
   const result = new Map(colors);
   for (const { id } of nodes) {
     const node = graph.nodes.get(id);
-    if (!node) continue;
+    if (!node || node.kind === 'unresolved') continue;
     for (const { color } of styles) {
       const value = color({ ...node }, center);
       if (value !== null) result.set(id, value);
@@ -20,14 +20,20 @@ export function graphNodeColors(graph: ProjectGraph, nodes: readonly SceneNode[]
 
 export function graphPluginLayout(graph: ProjectGraph, nodes: SceneNode[], edges: readonly SceneEdge[],
   layout: GraphLayoutContribution, center?: string): SceneNode[] {
+  const indexed = nodes.flatMap((node) => {
+    const data = graph.nodes.get(node.id);
+    return data && data.kind !== 'unresolved' ? [{ ...data, ...node }] : [];
+  });
+  const ids = new Set(indexed.map(({ id }) => id));
   const input: Parameters<GraphLayoutContribution['layout']>[0] = {
-    center,
-    nodes: nodes.map((node) => ({ ...graph.nodes.get(node.id)!, ...node })),
-    edges: edges.map(({ from, to, toArrow }) => ({ from, to, directed: !!toArrow })),
+    center: center && ids.has(center) ? center : undefined,
+    nodes: indexed,
+    edges: edges.filter(({ from, to }) => ids.has(from) && ids.has(to))
+      .map(({ from, to, toArrow }) => ({ from, to, directed: !!toArrow })),
   };
   const positions = new Map<string, ReturnType<GraphLayoutContribution['layout']>[number]>();
   for (const point of layout.layout(input)) {
-    if (point && Number.isFinite(point.x) && Number.isFinite(point.y)
+    if (point && ids.has(point.id) && Number.isFinite(point.x) && Number.isFinite(point.y)
       && Math.abs(point.x) <= 10_000_000 && Math.abs(point.y) <= 10_000_000) positions.set(point.id, point);
   }
   return positions.size ? nodes.map((node) => {
@@ -36,13 +42,15 @@ export function graphPluginLayout(graph: ProjectGraph, nodes: SceneNode[], edges
   }) : nodes;
 }
 
-export function graphNodeKinds(graph: ProjectGraph, tags: boolean, attachments: boolean): ProjectGraph {
-  if (tags && attachments) return graph;
+export function graphNodeKinds(graph: ProjectGraph, tags: boolean, attachments: boolean, unresolved = false): ProjectGraph {
+  if (tags && attachments && unresolved) return graph;
   const nodes = new Map<string, GraphNode>();
   const neighbors = new Map<string, Set<string>>();
   const edges: SceneEdge[] = [];
   for (const [id, node] of graph.nodes) {
     if (node.kind === 'tag' && !tags || node.kind === 'attachment' && !attachments) continue;
+    if (node.kind === 'unresolved' && (!unresolved || !attachments &&
+      ![...graph.neighbors.get(id) ?? []].some((source) => graph.nodes.get(source)?.kind === 'note'))) continue;
     nodes.set(id, node);
     neighbors.set(id, new Set());
   }
@@ -129,7 +137,8 @@ export function exploreGraph(graph: ProjectGraph, options: { center?: string; ho
       if (distances && !distances.has(id)) continue;
       const orphan = !graph.neighbors.get(id)?.size;
       if (options.orphans === 'hide' && orphan || options.orphans === 'only' && !orphan) continue;
-      if (query && !('path' in node ? node.path : node.label).normalize('NFC').toLowerCase().includes(query)) continue;
+      const name = 'path' in node ? node.path : node.kind === 'unresolved' ? node.target : node.label;
+      if (query && !name.normalize('NFC').toLowerCase().includes(query)) continue;
     }
     visible.add(id);
   }

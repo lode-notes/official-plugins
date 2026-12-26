@@ -1,8 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { loadSettings, saveSettings, type GraphFilters, type SavedGraphView } from './settings';
+  import GraphDisplayControls from './GraphDisplayControls.svelte';
+  import type { VisualWorkspaceHost } from './host';
 
-  let { project }: { project: string } = $props();
+  let { project, host }: { project: string; host: VisualWorkspaceHost } = $props();
+  const t = $derived(host.t ?? ((message: string) => message));
   let visual = $state(untrack(() => loadSettings(project)));
   let graphView = $state<SavedGraphView>(untrack(() => ({ name: '', ...visual.filters })));
   let editing = $state('');
@@ -62,10 +65,17 @@
   <label>Filter by name or path <input bind:value={filters.query} maxlength="200" /></label>
   <label><input type="checkbox" bind:checked={filters.tags} /> Show tags</label>
   <label><input type="checkbox" bind:checked={filters.attachments} /> Show attachments</label>
+  {#if host.supportsUnresolvedLinks}
+    <label><input type="checkbox" bind:checked={filters.unresolved} /> {t('Show unresolved links')}</label>
+  {/if}
   <label>Orphan notes <select bind:value={filters.orphans}>
     <option value="all">Show all nodes</option><option value="hide">Hide orphans</option><option value="only">Only orphans</option>
   </select></label>
   <label>Local graph hops <input type="number" bind:value={filters.hops} min="1" max="5" step="1" required /></label>
+  <details>
+    <summary>{t('Display and forces')}</summary>
+    <GraphDisplayControls bind:value={filters.display} {t} />
+  </details>
 {/snippet}
 
 <form class="plugin-fields" onsubmit={save}>

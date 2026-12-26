@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { defaultGraphFilters } from './settings';
-  import type { GraphFilters, OrphanFilter, SavedGraphView } from './settings';
+  import { defaultGraphDisplay, defaultGraphFilters } from './settings';
+  import type { GraphDisplay, GraphFilters, OrphanFilter, SavedGraphView } from './settings';
   import type { GraphAppearance, GraphIndex, ProjectGraph, SearchMatches, VisualWorkspaceHost } from './host';
   import SpatialView from './SpatialView.svelte';
   import GraphColorGroups from './GraphColorGroups.svelte';
+  import GraphDisplayControls from './GraphDisplayControls.svelte';
   import { exploreGraph, graphNodeColors, graphNodeKinds, graphPluginLayout } from './graph';
+  import { forceGraphLayout, sizeGraphNodes } from './graph-forces';
   import { graphColors, readColorGroups, writeColorGroups } from './graph-groups';
   import type { ColorGroup } from './graph-groups';
 
@@ -15,6 +17,7 @@
     onopen: (path: string) => void; ontag: (tag: string) => void;
   } = $props();
 
+  const t = $derived(host.t ?? ((message: string) => message));
   let index = $state.raw<GraphIndex>();
   let search = $state.raw<SearchMatches>();
   let appearance = $state.raw<GraphAppearance>({ colors: [], layouts: [], hardwareAcceleration: false });
@@ -26,6 +29,8 @@
   let hops = $state(untrack(() => defaults.hops));
   let tags = $state(untrack(() => defaults.tags));
   let attachments = $state(untrack(() => defaults.attachments));
+  let unresolved = $state(untrack(() => defaults.unresolved ?? false));
+  let display = $state<GraphDisplay | undefined>(untrack(() => defaults.display));
   let orphans = $state<OrphanFilter>(untrack(() => defaults.orphans));
   let filter = $state(untrack(() => defaults.query));
   let selectedView = $state.raw(untrack(() => initialView));
@@ -40,17 +45,35 @@
   let connectionLimit = $state(25);
   let layoutId = $state('');
 
-  const graph = $derived(projectGraph && graphNodeKinds(projectGraph, tags, attachments));
+  const showUnresolved = $derived(Boolean(host.supportsUnresolvedLinks && unresolved));
+  const graph = $derived(projectGraph && graphNodeKinds(projectGraph, tags, attachments, showUnresolved));
   const local = $derived(center && graph?.nodes.has(center) ? center : undefined);
   const view = $derived(graph && exploreGraph(graph, { center: local, hops, filter, orphans }));
   const layouts = $derived([...appearance.layouts].sort((a, b) => a.id.localeCompare(b.id)));
   const layout = $derived(layouts.find(({ id }) => id === layoutId));
   const styles = $derived([...appearance.colors].sort((a, b) => a.id.localeCompare(b.id)));
-  const nodes = $derived(view && graph && layout ? graphPluginLayout(graph, view.nodes, view.edges, layout, local) : view?.nodes);
+  const appearanceOptions = $derived(display ?? defaultGraphDisplay);
+  const nodeSize = $derived(appearanceOptions.nodeSize);
+  const forceLayout = $derived(appearanceOptions.forceLayout);
+  const centerStrength = $derived(appearanceOptions.centerStrength);
+  const repelStrength = $derived(appearanceOptions.repelStrength);
+  const linkStrength = $derived(appearanceOptions.linkStrength);
+  const linkDistance = $derived(appearanceOptions.linkDistance);
+  const nodes = $derived.by(() => {
+    if (!view || !graph) return;
+    const sized = sizeGraphNodes(view.nodes, nodeSize);
+    if (layout) return graphPluginLayout(graph, sized, view.edges, layout, local);
+    return forceLayout ? forceGraphLayout(sized, view.edges, { centerStrength, repelStrength, linkStrength, linkDistance }, local) : sized;
+  });
   const nodeColors = $derived(view && graph ? graphNodeColors(graph, view.nodes, colors, styles, local) : colors);
+  const unresolvedMarks = $derived(new Set(view?.nodes.filter(({ id }) => graph?.nodes.get(id)?.kind === 'unresolved').map(({ id }) => id)));
   const active = $derived(selected && view?.visible.has(selected) ? graph?.nodes.get(selected) : undefined);
+  const presetDisplay = $derived(selectedView?.display ?? defaultGraphDisplay);
   const savedView = $derived(selectedView?.query === filter && selectedView.hops === hops &&
-    selectedView.orphans === orphans && selectedView.tags === tags && selectedView.attachments === attachments ? selectedView : undefined);
+    selectedView.orphans === orphans && selectedView.tags === tags && selectedView.attachments === attachments &&
+    (selectedView.unresolved ?? false) === unresolved &&
+    (Object.keys(defaultGraphDisplay) as (keyof GraphDisplay)[]).every((key) => presetDisplay[key] === appearanceOptions[key])
+    ? selectedView : undefined);
   const bookmarkLabel = $derived(savedView ? 'Bookmark saved graph view' : local ? 'Bookmark local graph' : 'Bookmark project graph');
   const related = $derived.by(() => {
     if (!graph || !active) return [];
@@ -66,7 +89,7 @@
     const { signal } = controller;
     building = true;
     error = '';
-    void snapshot.build(signal).then((next) => {
+    void snapshot.build(signal, host.supportsUnresolvedLinks).then((next) => {
       if (!signal.aborted) projectGraph = next;
     }).catch((failure) => {
       if (!signal.aborted) error = failure instanceof Error ? failure.message : String(failure);
@@ -109,7 +132,7 @@
     if (!view?.visible.has(id)) {
       filter = '';
       orphans = 'all';
-      if (local && !view?.distances?.has(id)) center = id;
+      if (local && !view?.distances?.has(id)) center = graph?.nodes.get(id)?.kind === 'unresolved' ? undefined : id;
     }
     selectNode(id, true);
   }
@@ -128,6 +151,8 @@
     hops = filters.hops;
     tags = filters.tags || !!local?.startsWith('tag:');
     attachments = filters.attachments || Boolean(local && graph?.nodes.get(local)?.kind === 'attachment');
+    unresolved = filters.unresolved ?? false;
+    display = filters.display;
     orphans = filters.orphans;
     filter = filters.query;
   }
@@ -150,6 +175,9 @@
     <input type="search" placeholder="Filter by name or path" aria-label="Filter graph by name or path" bind:value={filter} />
     <label><input type="checkbox" bind:checked={tags} disabled={local?.startsWith('tag:')} /> Tags</label>
     <label><input type="checkbox" bind:checked={attachments} disabled={Boolean(local && graph?.nodes.get(local)?.kind === 'attachment')} /> Attachments</label>
+    {#if host.supportsUnresolvedLinks}
+      <label><input type="checkbox" bind:checked={unresolved} /> {t('Unresolved links')}</label>
+    {/if}
     <select aria-label="Orphan filter" bind:value={orphans}>
       <option value="all">Show all nodes</option>
       <option value="hide">Hide orphans</option>
@@ -174,6 +202,10 @@
     {/if}
     <button class="secondary" disabled={index?.busy} onclick={refreshProject}>Refresh graph</button>
   </div>
+  <details>
+    <summary>{t('Display and forces')}</summary>
+    <GraphDisplayControls bind:value={display} {t} customLayout={Boolean(layout)} />
+  </details>
   <GraphColorGroups validate={host.validateSearch} {groups} errors={groupErrors} onsave={setGroups} />
   {#if error}<p role="alert">{error}</p>{/if}
   {#if view && graph && nodes}
@@ -182,12 +214,15 @@
     {#if view.nodes.length}
       <div class="graph-layout">
         <SpatialView label={local ? 'Local graph' : 'Project graph'} {nodes} edges={view.edges} {focusNode} hardwareAcceleration={appearance.hardwareAcceleration}
-          graph={{ colors: nodeColors, selected: active?.id, onselect: (id) => selectNode(id, true) }}>
+          graph={{ colors: nodeColors, selected: active?.id, unresolved: unresolvedMarks, edgeThickness: appearanceOptions.edgeThickness,
+            arrowheads: appearanceOptions.arrowheads, onselect: (id) => selectNode(id, true) }}>
           {#snippet card(id)}
             {@const node = graph?.nodes.get(id)}
             {#if node}
-              <button class="graph-node" class:tag={node.kind === 'tag'} class:attachment={node.kind === 'attachment'} class:center={id === local}
-                aria-label={'Select ' + ('path' in node ? node.path : node.label)} title={'path' in node ? node.path : node.label}
+              {@const name = 'path' in node ? node.path : node.kind === 'unresolved' ? node.target : node.label}
+              <button class="graph-node" class:tag={node.kind === 'tag'} class:attachment={node.kind === 'attachment'}
+                class:unresolved={node.kind === 'unresolved'} class:center={id === local}
+                aria-label={t('Select') + ' ' + name} title={name}
                 aria-pressed={id === active?.id} style:border-color={nodeColors.get(id)} onclick={() => selectNode(id)}>{node.label}</button>
             {/if}
           {/snippet}
@@ -196,17 +231,21 @@
           {#if active}
             <h3>{active.label}</h3>
             {#if 'path' in active && active.path !== host.fileName(active.path)}<p class="muted path">{active.path}</p>{/if}
+            {#if active.kind === 'unresolved'}
+              <p class="muted path">{t('Unresolved wikilink')}: {active.target}</p>
+            {/if}
             <div class="actions">
               {#if 'path' in active}
                 <button class="secondary" onclick={() => onopen(active.path)}>Open {active.kind === 'note' ? 'note' : 'attachment'}</button>
-              {:else}<button class="secondary" onclick={() => ontag(active.tag)}>Browse tag</button>{/if}
-              {#if active.id !== local}<button class="secondary" onclick={() => showNearby(active.id)}>Explore nearby</button>{/if}
+              {:else if active.kind === 'tag'}<button class="secondary" onclick={() => ontag(active.tag)}>Browse tag</button>{/if}
+              {#if active.kind !== 'unresolved' && active.id !== local}<button class="secondary" onclick={() => showNearby(active.id)}>Explore nearby</button>{/if}
             </div>
             <p>{related.length} {related.length === 1 ? 'connection' : 'connections'}</p>
             {#if related.length}
               <ul>
                 {#each related.slice(0, connectionLimit) as node (node.id)}
-                  <li><button title={'path' in node ? node.path : node.label} onclick={() => followNode(node.id)}>{node.label}</button></li>
+                  <li><button title={'path' in node ? node.path : node.kind === 'unresolved' ? node.target : node.label}
+                    onclick={() => followNode(node.id)}>{node.label}</button></li>
                 {/each}
               </ul>
               {#if related.length > connectionLimit}<button class="secondary" onclick={() => connectionLimit += 25}>Show more connections</button>{/if}
@@ -238,6 +277,7 @@
     border-radius: 18px; background: var(--surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .graph-node.tag { border-color: var(--accent); }
   .graph-node.attachment { border-style: dashed; }
+  .graph-node.unresolved { border-style: dotted; color: var(--muted); }
   .graph-node:hover, .graph-node:focus-visible, .graph-node.center { background: var(--highlight); }
   .graph-node[aria-pressed='true'], .graph-node.center { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 670px) {

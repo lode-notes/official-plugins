@@ -52,7 +52,7 @@ export function activate(api: VisualWorkspaceApi) {
   host.registerGraphBookmarkViewer?.(openGraph);
   api.commands.register('vault-graph', {
     title: 'Open project graph',
-    keywords: 'project-wide backlinks connections network map tags attachments orphans',
+    keywords: 'project-wide backlinks connections network map tags attachments orphans unresolved',
     run: () => openGraph(),
   });
   api.commands.register('local-graph-map', {
@@ -80,7 +80,7 @@ export function activate(api: VisualWorkspaceApi) {
   api.settingsPages.register('preferences', {
     title: 'Visual Workspace preferences',
     mount(root) {
-      const component = mount(Settings, { target: root, props: { project: api.project } });
+      const component = mount(Settings, { target: root, props: { project: api.project, host } });
       return () => { void unmount(component); };
     },
   });
