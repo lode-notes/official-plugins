@@ -12,6 +12,7 @@
   "permissions": [
     "app:trusted",
     "vault:read",
+    "vault:write",
     "vault:modify",
     "attachments:read",
     "attachments:write"

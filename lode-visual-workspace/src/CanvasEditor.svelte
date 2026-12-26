@@ -8,7 +8,7 @@
   import CanvasTarget from './CanvasTarget.svelte';
   import { canvasFlow, flowId, type FlowCard, type FlowConnection } from './canvas-flow';
   import { canvasLimit, cardGeometry, cardLimit, colorPresets, connectionLimit, field, openCanvasDraft, saveCanvasDraft, side, writeCanvasDocument,
-    type CanvasDraft, type CanvasScene, type CardKind } from './canvas-document';
+    type CanvasDraft, type CanvasScene, type Card, type CardKind } from './canvas-document';
   import { arrangeCards, canvasGrid, connectedSelection, copyScene, frameCards, type Arrangement } from './canvas-arrange';
   import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
 
@@ -57,6 +57,8 @@
   let saveError = $state('');
   let status = $state<'Saved' | 'Saving…' | 'Unsaved changes'>('Saved');
   let copying = $state(false);
+  let converting = $state(false);
+  let conversionError = $state('');
   const noteEditors = new SvelteSet<string>();
 
   function hasRoom(cards: number, connections = 0) {
@@ -259,6 +261,34 @@
     commit({ ...scene, connections: scene.connections.map((edge) => edge === original ? { ...edge, [key]: value } : edge) });
   }
 
+  async function convertToNote(event: SubmitEvent, card: Card) {
+    event.preventDefault();
+    const text = field(card.text);
+    if (!draft || converting || !text.trim()) return;
+    const name = field(new FormData(event.currentTarget as HTMLFormElement).get('noteName')).trim().replace(/\.md$/iu, '');
+    if (!name.replace(/[.\s]/gu, '') || /[\\/]/u.test(name)) {
+      conversionError = t('Enter a note filename.');
+      return;
+    }
+    converting = true;
+    conversionError = '';
+    try {
+      const file = await files.importFile(host.parentPath(path), new File([text], `${name}.md`, { type: 'text/markdown' }));
+      if (life.signal.aborted) return;
+      const scene = draft.scene;
+      const current = scene.cards.find(({ id }) => id === card.id);
+      if (current?.type !== 'text' || current.text !== text) {
+        conversionError = `${t('The card changed before it could be converted. The note was created at:')} ${file}`;
+        return;
+      }
+      const replacement: Card = { ...current, type: 'file', file };
+      delete replacement.text;
+      delete replacement.subpath;
+      commit({ ...scene, cards: scene.cards.map((entry) => entry === current ? replacement : entry) });
+    } catch (error) { conversionError = message(error); }
+    finally { converting = false; }
+  }
+
   function keyboard(event: KeyboardEvent) {
     if (event.isComposing) return;
     const editing = event.target instanceof Element && Boolean(event.target.closest('input, textarea, select, [contenteditable="true"]'));
@@ -301,7 +331,7 @@
 <div class="canvas-editor" role="region" aria-label={`${host.fileName(path)} editor`} onkeydown={keyboard}>
   <header class="toolbar">
     <strong>{host.fileName(path)}</strong>
-    <button type="button" class="secondary" onclick={onpreview}>Preview</button>
+    <button type="button" class="secondary" disabled={converting} onclick={onpreview}>Preview</button>
     {#if ready}
       <button type="button" class="secondary" aria-label="Add text card" disabled={!hasRoom(1)} onclick={() => addCard('text')}>Text</button>
       <button type="button" class="secondary" aria-label="Add file card" disabled={!hasRoom(1)} onclick={() => addCard('file')}>File</button>
@@ -316,6 +346,7 @@
   </header>
   {#if loading}<p role="status">Loading canvas…</p>{/if}
   {#if loadError}<p role="alert">{loadError}</p>{/if}
+  {#if conversionError}<p role="alert">{conversionError}</p>{/if}
   {#if saveError}
     <div class="save-error" role="alert">
       <span>Canvas changes could not be saved. {saveError}</span>
@@ -359,6 +390,12 @@
           {#key card.id}
             {#if card.type === 'text'}
               <label>Card text<textarea rows="3" value={field(card.text)} onchange={(event) => editCard(card.id, 'text', event.currentTarget.value)}></textarea></label>
+              {#if field(card.text).trim()}
+                <form class="convert-note" onsubmit={(event) => convertToNote(event, card)}>
+                  <label>{t('Note name')}<input type="text" name="noteName" required maxlength="100" disabled={converting} /></label>
+                  <button type="submit" class="secondary" disabled={converting}>{t('Convert to note')}</button>
+                </form>
+              {/if}
             {:else if card.type === 'file'}
               <label>Project file<input type="text" list={fileListId} value={field(card.file)}
                 onchange={(event) => {
@@ -428,6 +465,7 @@
   .inspector input, .inspector textarea, .inspector select { width: 100%; min-width: 0; }
   .inspector .check { display: flex; flex: 0 0 auto; align-items: center; padding: 7px 0; }
   .inspector .check input { width: auto; }
+  .convert-note { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; flex: 1 1 240px; }
   .save-error, p[role='alert'] { color: var(--danger, var(--text)); }
   p { margin: 8px; }
 </style>
