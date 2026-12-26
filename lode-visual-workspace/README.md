@@ -16,6 +16,8 @@ Use **Group selection** to frame the selected cards. Select the group header and
 
 Lode supplies the shared link index, project search, and Canvas parsing. The graph uses the existing Plugin API v15 node color and layout extensions from enabled plugins.
 
+Choose **Export PNG** in a Canvas tab or editor. **Full board** includes off-screen cards; **Current viewport** uses the board's visible area at its current pan and zoom. Choose a scale from 0.25× to 3×. **Mask text and images** leaves card shapes, colors, and connections and omits all card content and connection labels. The export uses simplified text rendering and local images; audio and video appear as file cards. On desktop, choose a destination in the Save dialog. On mobile and older compatible builds, save the PNG beside the Canvas with project attachment write permission.
+
 ## Build and verify
 
 Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin` package and `catalog-entry.json` to `dist/`. The package needs a Lode build with the official Visual Workspace bridge. In-card note and media features need the bridge with Canvas note and media support.

@@ -23,7 +23,7 @@ export interface GraphIndex {
 export type SearchMatches = (query: string, signal: AbortSignal) => Promise<readonly string[]>;
 export type GraphAppearance = { colors: readonly GraphColorContribution[]; layouts: readonly GraphLayoutContribution[]; hardwareAcceleration: boolean };
 export type NoteField = { name: string; value?: { type: string; input: string } | null };
-type CanvasNode = SceneNode & { type: 'text' | 'file' | 'link' | 'group'; text: string; color?: string; subpath?: string };
+export type CanvasNode = SceneNode & { type: 'text' | 'file' | 'link' | 'group'; text: string; color?: string; subpath?: string };
 type Link = { target: string; wiki: boolean; from?: string };
 
 export interface ProjectFile { path: string; size: number; stamp: string; modified?: number }
@@ -62,6 +62,7 @@ export interface VisualWorkspaceHost {
   updateCanvasNote?(path: string, expected: string, markdown: string): Promise<void>;
   t?(message: string): string;
   saveCanvas(path: string): Promise<void>;
+  saveCanvasPng?(path: string, png: Blob, signal: AbortSignal): Promise<boolean>;
   refresh(): Promise<void>;
   openFile(path: string): Promise<boolean>;
   openTag(tag: string): void;

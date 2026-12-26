@@ -5,11 +5,13 @@
   import { Background, ConnectionMode, Controls, SelectionMode, SvelteFlow, type Connection as FlowLink, type NodeChangeset, type ResizeParams } from '@xyflow/svelte';
   import '@xyflow/svelte/style.css';
   import CanvasCard from './CanvasCard.svelte';
+  import { openCanvasPng } from './CanvasPng.svelte';
   import CanvasTarget from './CanvasTarget.svelte';
   import { canvasFlow, flowId, type FlowCard, type FlowConnection } from './canvas-flow';
   import { canvasLimit, cardGeometry, cardLimit, colorPresets, connectionLimit, field, openCanvasDraft, saveCanvasDraft, side, writeCanvasDocument,
     type CanvasDraft, type CanvasScene, type Card, type CardKind } from './canvas-document';
   import { arrangeCards, canvasGrid, connectedSelection, copyScene, frameCards, type Arrangement } from './canvas-arrange';
+  import { draftImageBoard } from './canvas-png';
   import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
 
   let { host, context, files, drafts, clipboard, onpreview }: {
@@ -59,6 +61,7 @@
   let copying = $state(false);
   let converting = $state(false);
   let conversionError = $state('');
+  let exportError = $state('');
   const noteEditors = new SvelteSet<string>();
 
   function hasRoom(cards: number, connections = 0) {
@@ -325,6 +328,16 @@
     } catch (error) { saveError = message(error); }
     finally { copying = false; }
   }
+
+  async function exportPng() {
+    if (!draft || !board) return;
+    exportError = '';
+    const { x, y, zoom: scale } = viewport;
+    try {
+      await openCanvasPng({ host, context, files, paths, surface: board, board: draftImageBoard(draft.scene),
+        view: { x, y, scale, width: board.clientWidth, height: board.clientHeight } });
+    } catch (error) { exportError = message(error); }
+  }
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (shortcuts are scoped to the focused editor) -->
@@ -341,12 +354,14 @@
       <button type="button" class="secondary" disabled={!next.length} onclick={() => history(true)}>Redo</button>
       <button type="button" class="secondary" disabled={!pickedNodes.length && !pickedEdges.length} onclick={removeSelection}>Delete</button>
       <button type="button" class="secondary" disabled={status !== 'Unsaved changes'} onclick={persist}>Save</button>
+      <button type="button" class="secondary" disabled={!nodes.length} onclick={exportPng}>{t('Export PNG')}</button>
       <span role="status" class="save-status">{status}</span>
     {/if}
   </header>
   {#if loading}<p role="status">Loading canvas…</p>{/if}
   {#if loadError}<p role="alert">{loadError}</p>{/if}
   {#if conversionError}<p role="alert">{conversionError}</p>{/if}
+  {#if exportError}<p role="alert">{exportError}</p>{/if}
   {#if saveError}
     <div class="save-error" role="alert">
       <span>Canvas changes could not be saved. {saveError}</span>

@@ -51,5 +51,6 @@ export function edgeGeometry(edge: SceneEdge, from: Rect, to: Rect) {
   const ax = a.x + a.dx * reach, ay = a.y + a.dy * reach;
   const bx = b.x + b.dx * reach, by = b.y + b.dy * reach;
   return { path: `M ${a.x} ${a.y} C ${ax} ${ay} ${bx} ${by} ${b.x} ${b.y}`,
+    start: a, end: b, controls: [{ x: ax, y: ay }, { x: bx, y: by }],
     x: (a.x + b.x + 3 * (ax + bx)) / 8, y: (a.y + b.y + 3 * (ay + by)) / 8 };
 }

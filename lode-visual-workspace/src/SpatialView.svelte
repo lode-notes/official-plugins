@@ -46,6 +46,10 @@
   function fit() { camera = fitView(bounds, width, height); }
   $effect(fit);
 
+  export function imageViewport() {
+    return { ...camera, width, height };
+  }
+
   $effect(() => {
     const request = focusNode;
     if (!request || lastFocus === request || !width || !height) return;

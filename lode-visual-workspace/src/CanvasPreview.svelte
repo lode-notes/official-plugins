@@ -4,10 +4,12 @@
   import { field, openCanvasDraft } from './canvas-document';
   import SpatialView from './SpatialView.svelte';
   import CanvasFileContent from './CanvasFileContent.svelte';
+  import { openCanvasPng } from './CanvasPng.svelte';
 
   let { host, context, files: projectFiles, onedit, editError = '' }: {
     host: VisualWorkspaceHost; context: CanvasMountContext; files?: ProjectFiles; onedit?: () => void; editError?: string;
   } = $props();
+  const t = (message: string) => host.t?.(message) ?? message;
   const { path, embedded, open, navigate, copy, onLayout } = untrack(() => context);
   let files = $state.raw(new Set<string>());
   let fileRevision = $state(0);
@@ -22,6 +24,7 @@
   let revision = $state(0);
   let exportError = $state('');
   let root = $state<HTMLDivElement>();
+  let spatial = $state<ReturnType<typeof SpatialView>>();
   const cards = $derived(new Map(canvas?.nodes.map((node) => [node.id, node] as const)));
 
   $effect(() => {
@@ -36,7 +39,6 @@
     exportError = '';
     void host.readCanvas(file, controller.signal).then(async (scene) => {
       if (controller.signal.aborted) return;
-      canvas = scene;
       // The preview bridge supplies layout and text; group artwork comes from the Canvas file.
       if (source && scene.nodes.some(({ type }) => type === 'group')) {
         const draft = await openCanvasDraft(source, file, controller.signal).catch(() => undefined);
@@ -44,6 +46,7 @@
           .filter(({ type, background }) => type === 'group' && field(background))
           .map(({ id, background }) => [id, field(background)]));
       }
+      if (!controller.signal.aborted) canvas = scene;
     }).catch((failure) => {
       if (!controller.signal.aborted) error = failure instanceof Error ? failure.message : String(failure);
     });
@@ -66,6 +69,15 @@
     exportError = '';
     try { await host.saveCanvas(path); }
     catch (failure) { exportError = failure instanceof Error ? failure.message : String(failure); }
+  }
+
+  async function exportPng() {
+    if (!root || !canvas) return;
+    exportError = '';
+    try {
+      await openCanvasPng({ host, context, files: projectFiles, paths: files, surface: root,
+        board: { ...canvas, backgrounds }, view: spatial?.imageViewport() });
+    } catch (failure) { exportError = failure instanceof Error ? failure.message : String(failure); }
   }
 
   $effect(() => {
@@ -99,6 +111,9 @@
       {#if copy}<button class="secondary" onclick={() => copy?.(host.canvasEmbedLink(path))}>Copy embed link</button>{/if}
       <button class="secondary" onclick={() => revision++}>Reload canvas</button>
       <button class="secondary" onclick={saveCopy}>Save a copy</button>
+      {#if host.saveCanvasPng || projectFiles}
+        <button class="secondary" disabled={!canvas?.nodes.length} onclick={exportPng}>{t('Export PNG')}</button>
+      {/if}
       {#if onedit}<button class="secondary" onclick={onedit}>Edit canvas</button>{/if}
     {/if}
   </header>
@@ -110,7 +125,7 @@
   {:else}
     {#if canvas.skipped}<p class="muted" role="status">{canvas.skipped} skipped (invalid or unsupported).</p>{/if}
     {#if canvas.nodes.length}
-      <SpatialView label={`${host.fileName(path)} preview`} nodes={canvas.nodes} edges={canvas.edges} wheelZoom={!embedded}>
+      <SpatialView bind:this={spatial} label={`${host.fileName(path)} preview`} nodes={canvas.nodes} edges={canvas.edges} wheelZoom={!embedded}>
         {#snippet card(id)}
           {@const node = cards.get(id)}
           {#if node}
