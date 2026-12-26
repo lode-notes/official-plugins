@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { boardColumns } from './src/notes.ts';
 import { boundsFor, edgeGeometry, fitView } from './src/scene.ts';
 import { exploreGraph, graphDistances, graphNodeColors, graphNodeKinds, graphPluginLayout } from './src/graph.ts';
-import { cardGeometry, duplicateCards, openCanvasDraft, readCanvasDocument, saveCanvasDraft, writeCanvasDocument } from './src/canvas-document.ts';
+import { cardGeometry, openCanvasDraft, readCanvasDocument, saveCanvasDraft, writeCanvasDocument } from './src/canvas-document.ts';
+import { arrangeCards, connectedSelection, copyScene, frameCards } from './src/canvas-arrange.ts';
 
 test('canvas editing preserves unknown records, extension fields, ordering, and file subpaths', () => {
   const raw = { appMetadata: { layout: 'custom' }, nodes: [
@@ -30,22 +31,44 @@ test('canvas editing preserves unknown records, extension fields, ordering, and 
   assert.equal(writeCanvasDocument(readCanvasDocument('{"extra":true}'), { cards: [], connections: [] }), '{"extra":true}');
 });
 
-test('canvas card copies retain their fields and spacing at the coordinate limit', () => {
+test('canvas copies retain fields, spacing and internal connections at the coordinate limit', () => {
   const raw = { nodes: [
     { id: 'file', type: 'file', x: 10_000_000, y: 20.5, width: 150, height: 100, file: 'Plan.md', subpath: '#Plan', color: '4', plugin: { key: 'stay' } },
     { id: 'text', type: 'text', x: 9_999_820.5, y: -50, width: 200, height: 100, text: 'First' },
   ], edges: [{ id: 'edge', fromNode: 'file', toNode: 'text' }] };
   const document = readCanvasDocument(JSON.stringify(raw));
-  const copies = duplicateCards(document.originals.cards);
-  assert.equal(new Set([...raw.nodes, ...copies].map(({ id }) => id)).size, 4);
-  const scene = { ...document.originals, cards: [...document.originals.cards, ...copies] };
+  const copies = copyScene(document.originals);
+  assert.equal(new Set([...raw.nodes, ...copies.cards].map(({ id }) => id)).size, 4);
+  assert.notEqual(copies.connections[0].id, raw.edges[0].id);
+  const scene = { cards: [...document.originals.cards, ...copies.cards], connections: [...raw.edges, ...copies.connections] };
   const saved = readCanvasDocument(writeCanvasDocument(document, scene)).originals;
   assert.deepEqual(saved, {
     cards: [...raw.nodes, ...raw.nodes.map((card, index) => ({
-      ...card, id: copies[index].id, x: card.x - 24, y: card.y + 24,
+      ...card, id: copies.cards[index].id, x: card.x - 24, y: card.y + 24,
     }))],
-    connections: raw.edges,
+    connections: [...raw.edges, { id: copies.connections[0].id, fromNode: copies.cards[0].id, toNode: copies.cards[1].id }],
   });
+});
+
+test('canvas arrangements respect mixed card sizes and groups copy only enclosed cards and their internal links', () => {
+  const first = { id: 'a', type: 'text', x: 0, y: 0, width: 120, height: 80 };
+  const second = { id: 'b', type: 'file', x: 150, y: 70, width: 80, height: 100 };
+  const third = { id: 'c', type: 'link', x: 400, y: 160, width: 140, height: 40 };
+  const cards = [first, second, third];
+  assert.deepEqual(arrangeCards(cards, 'right').map(({ x, width }) => x + width), [540, 540, 540]);
+  assert.deepEqual(arrangeCards(cards, 'space-x').map(({ x }) => x), [0, 220, 400]);
+  assert.deepEqual(arrangeCards(cards, 'row').map(({ x, y }) => [x, y]), [[0, 0], [144, 0], [248, 0]]);
+  assert.deepEqual(arrangeCards(cards, 'grid').map(({ x, y }) => [x, y]), [[0, 0], [164, 0], [0, 124]]);
+  const group = { id: 'group', type: 'group', ...frameCards([first, second]), background: 'cover.png' };
+  const internal = { id: 'inside', fromNode: 'a', toNode: 'b', label: 'Next', fromSide: 'left' };
+  const external = { id: 'outside', fromNode: 'a', toNode: 'c' };
+  const picked = connectedSelection({ cards: [group, ...cards], connections: [internal, external] }, [group]);
+  assert.deepEqual(picked, { cards: [group, first, second], connections: [internal] });
+  const copies = copyScene(picked, { x: 300, y: 100 });
+  assert.equal(copies.cards[0].background, 'cover.png');
+  assert.deepEqual(copies.connections, [{
+    ...internal, id: copies.connections[0].id, fromNode: copies.cards[1].id, toNode: copies.cards[2].id,
+  }]);
 });
 
 test('canvas autosave serializes edits and keeps the draft after a file conflict', async () => {

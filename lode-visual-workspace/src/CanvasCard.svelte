@@ -19,6 +19,7 @@
   const html = $derived(card.type === 'text' && text ? markdown(text) : undefined);
   const file = $derived(field(card.file));
   const url = $derived(field(card.url));
+  const background = $derived(field(card.background));
 
   function markdown(source: string) {
     try { return editor.host.renderMarkdown(source); }
@@ -62,6 +63,10 @@
       {:else if file}<small>File not found in this project</small>
       {:else}<strong>Choose a project file</strong>{/if}
     </div>
+  {:else if card.type === 'group'}
+    {#if background && editor.hasFile(background) && editor.host.safeRelative(background) && editor.host.imageType(background)}
+      <CanvasFileContent host={editor.host} context={editor.context} path={background} background />
+    {/if}
   {:else if card.type === 'link'}
     <div class="card-body nodrag nopan nowheel">
       <strong>{url || 'Add a web address'}</strong>
@@ -75,12 +80,12 @@
 <style>
   article { display: flex; flex-direction: column; width: 100%; height: 100%; color: var(--text); background: var(--surface);
     border: 1px solid var(--card-color); border-radius: 8px; overflow: hidden; }
-  article.group { background: color-mix(in srgb, var(--card-color) 13%, transparent); pointer-events: none; }
+  article.group { position: relative; background: color-mix(in srgb, var(--card-color) 13%, transparent); pointer-events: none; }
   article.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
   header { padding: 5px 9px; font-size: .83rem; font-weight: 600; color: var(--muted); cursor: grab;
     background: color-mix(in srgb, var(--card-color) 17%, var(--surface)); border-bottom: 1px solid var(--card-color);
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .group header { align-self: flex-start; pointer-events: auto; max-width: 100%; }
+  .group header { position: relative; z-index: 1; align-self: flex-start; pointer-events: auto; max-width: 100%; }
   .card-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 9px; overflow-wrap: anywhere; }
   .card-body :global(:first-child) { margin-top: 0; }
   .card-body > button, .card-body > small { display: block; margin-bottom: 6px; }

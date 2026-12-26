@@ -3,7 +3,7 @@ import type { ProjectFile, ProjectFiles } from './host.ts';
 export const canvasLimit = 8 * 1024 * 1024;
 export const cardLimit = 2_000;
 export const connectionLimit = 5_000;
-const coordinateLimit = 10_000_000;
+export const coordinateLimit = 10_000_000;
 export const sides = ['top', 'right', 'bottom', 'left'] as const;
 export type Side = typeof sides[number];
 export const cardKinds = ['text', 'file', 'link', 'group'] as const;
@@ -124,18 +124,6 @@ export function cardGeometry(card: Card, x: number, y: number, width = card.widt
   width = width === card.width ? width : limit(width, 1);
   height = height === card.height ? height : limit(height, 1);
   return x === card.x && y === card.y && width === card.width && height === card.height ? card : { ...card, x, y, width, height };
-}
-
-export function duplicateCards(cards: Card[]): Card[] {
-  // Move the whole selection together, including when a card is at the coordinate limit.
-  const offset = (axis: 'x' | 'y') => {
-    const positions = cards.map((card) => card[axis]);
-    return Math.min(24, coordinateLimit - Math.max(...positions)) ||
-      Math.max(-24, -coordinateLimit - Math.min(...positions));
-  };
-  const x = offset('x');
-  const y = offset('y');
-  return cards.map((card) => ({ ...card, id: crypto.randomUUID(), x: card.x + x, y: card.y + y }));
 }
 
 export type CanvasDraft = {

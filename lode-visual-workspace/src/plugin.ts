@@ -4,7 +4,8 @@ import GraphExplorer from './GraphExplorer.svelte';
 import PropertyBoard from './PropertyBoard.svelte';
 import CanvasTab from './CanvasTab.svelte';
 import CanvasCreate from './CanvasCreate.svelte';
-import type { CanvasDraft } from './canvas-document';
+import { writable } from 'svelte/store';
+import type { CanvasDraft, CanvasScene } from './canvas-document';
 import Settings from './Settings.svelte';
 import { loadSettings } from './settings';
 
@@ -14,6 +15,7 @@ export function activate(api: VisualWorkspaceApi) {
   const files = api.projectFiles;
   const drafts = new Map<string, CanvasDraft>();
   const editors = new Set<string>();
+  const clipboard = writable<CanvasScene | undefined>(undefined);
 
   if (files?.replace) api.commands.register('new-canvas', {
     title: 'New Canvas',
@@ -81,7 +83,7 @@ export function activate(api: VisualWorkspaceApi) {
   });
   host.registerCanvas((root, context) => {
     root.classList.add('visual-canvas-host');
-    const component = mount(CanvasTab, { target: root, props: { host, context, files, drafts, editors } });
+    const component = mount(CanvasTab, { target: root, props: { host, context, files, drafts, editors, clipboard } });
     return () => { void unmount(component); root.classList.remove('visual-canvas-host'); };
   });
 }

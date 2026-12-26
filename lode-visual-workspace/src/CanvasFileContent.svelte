@@ -2,9 +2,9 @@
   import { onDestroy } from 'svelte';
   import type { CanvasMountContext, VisualWorkspaceHost } from './host';
 
-  let { host, context, path, subpath = '', onediting }: {
+  let { host, context, path, subpath = '', onediting, background = false }: {
     host: VisualWorkspaceHost; context: CanvasMountContext; path: string; subpath?: string;
-    onediting?: (editing: boolean) => void;
+    onediting?: (editing: boolean) => void; background?: boolean;
   } = $props();
   const t = (message: string) => host.t?.(message) ?? message;
   let visible = $state(false);
@@ -107,8 +107,10 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (delegates native anchor activation) -->
-<div class="file-content" use:observe onclick={follow} onauxclick={follow}>
-  {#if draft}
+<div class="file-content" class:background use:observe onclick={follow} onauxclick={follow}>
+  {#if background}
+    {#if image && url}<img src={url} alt="" />{/if}
+  {:else if draft}
     <textarea aria-label={t('Note Markdown')} rows="4" bind:value={markdown} disabled={saving}
       onkeydown={saveShortcut}></textarea>
     <button type="button" class="secondary" onclick={save} disabled={saving}>{t('Save note')}</button>
@@ -139,12 +141,14 @@
   {:else if (image || loadMedia) && !error}
     <small>{t('Loading media…')}</small>
   {/if}
-  {#if error}<small role="alert">{error}</small>{/if}
+  {#if error && !background}<small role="alert">{error}</small>{/if}
 </div>
 
 <style>
   .file-content, textarea, audio, video { width: 100%; }
   .file-content { min-height: 12px; }
+  .background { position: absolute; inset: 0; pointer-events: none; }
+  .background img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
   .note-content :global(:first-child) { margin-top: 0; }
   .note-content :global(:last-child) { margin-bottom: 0; }
   .note-content :global(pre) { overflow: auto; }

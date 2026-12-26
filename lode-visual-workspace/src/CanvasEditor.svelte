@@ -1,20 +1,31 @@
 <script lang="ts">
   import { onDestroy, setContext, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { Background, ConnectionMode, Controls, SvelteFlow, type Connection as FlowLink, type NodeChangeset, type ResizeParams } from '@xyflow/svelte';
+  import type { Writable } from 'svelte/store';
+  import { Background, ConnectionMode, Controls, SelectionMode, SvelteFlow, type Connection as FlowLink, type NodeChangeset, type ResizeParams } from '@xyflow/svelte';
   import '@xyflow/svelte/style.css';
   import CanvasCard from './CanvasCard.svelte';
   import CanvasTarget from './CanvasTarget.svelte';
   import { canvasFlow, flowId, type FlowCard, type FlowConnection } from './canvas-flow';
-  import { canvasLimit, cardGeometry, cardLimit, colorPresets, duplicateCards, field, openCanvasDraft, saveCanvasDraft, side, writeCanvasDocument,
+  import { canvasLimit, cardGeometry, cardLimit, colorPresets, connectionLimit, field, openCanvasDraft, saveCanvasDraft, side, writeCanvasDocument,
     type CanvasDraft, type CanvasScene, type CardKind } from './canvas-document';
+  import { arrangeCards, canvasGrid, connectedSelection, copyScene, frameCards, type Arrangement } from './canvas-arrange';
   import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
 
-  let { host, context, files, drafts, onpreview }: {
+  let { host, context, files, drafts, clipboard, onpreview }: {
     host: VisualWorkspaceHost; context: CanvasMountContext; files: ProjectFiles;
-    drafts: Map<string, CanvasDraft>; onpreview: () => void;
+    drafts: Map<string, CanvasDraft>; clipboard: Writable<CanvasScene | undefined>; onpreview: () => void;
   } = $props();
 
+  const t = (message: string) => host.t?.(message) ?? message;
+  const arrangements: { action: Arrangement; label: string }[] = [
+    { action: 'left', label: t('Align left') }, { action: 'center', label: t('Align horizontal centers') },
+    { action: 'right', label: t('Align right') }, { action: 'top', label: t('Align top') },
+    { action: 'middle', label: t('Align vertical centers') }, { action: 'bottom', label: t('Align bottom') },
+    { action: 'space-x', label: t('Space evenly horizontally') }, { action: 'space-y', label: t('Space evenly vertically') },
+    { action: 'row', label: t('Arrange in a row') }, { action: 'grid', label: t('Arrange in a grid') },
+  ];
+  const snapGrid: [number, number] = [canvasGrid, canvasGrid];
   const path = untrack(() => context.path);
   const nodeTypes = { 'canvas-card': CanvasCard };
   const fileListId = `canvas-files-${crypto.randomUUID()}`;
@@ -27,6 +38,7 @@
   let board = $state<HTMLDivElement>();
   let projectPaths = $state.raw<readonly string[]>([]);
   const paths = $derived(new Set(projectPaths));
+  const imagePaths = $derived(projectPaths.filter((path) => host.safeRelative(path) && host.imageType(path)));
   const pickedNodes = $derived(nodes.filter((node) => node.selected));
   const pickedEdges = $derived(edges.filter((edge) => edge.selected));
   const pickedCard = $derived(pickedNodes.length === 1 && !pickedEdges.length ? pickedNodes[0].data.card : undefined);
@@ -35,13 +47,24 @@
   let next = $state.raw<CanvasScene[]>([]);
   let loading = $state(true);
   let ready = $state(false);
-  const duplicateLimitReached = $derived(ready && draft &&
-    draft.document.cards.length - draft.document.originals.cards.length + nodes.length + pickedNodes.length > cardLimit);
+  let selecting = $state(false);
+  let snapping = $state(false);
+  let arrangement = $state<Arrangement>('left');
+  const pickedCards = $derived(pickedNodes.map(({ data }) => data.card));
+  const pickedScene = $derived(draft && pickedCards.length ? connectedSelection(draft.scene, pickedCards) : undefined);
+  const frame = $derived(frameCards(pickedCards));
   let loadError = $state('');
   let saveError = $state('');
   let status = $state<'Saved' | 'Saving…' | 'Unsaved changes'>('Saved');
   let copying = $state(false);
   const noteEditors = new SvelteSet<string>();
+
+  function hasRoom(cards: number, connections = 0) {
+    if (!draft) return false;
+    const { document } = draft;
+    return document.cards.length - document.originals.cards.length + nodes.length + cards <= cardLimit &&
+      document.connections.length - document.originals.connections.length + edges.length + connections <= connectionLimit;
+  }
 
   setContext('lode-canvas-editor', { host: untrack(() => host), context: untrack(() => context),
     hasFile: (file: string) => paths.has(file), resize,
@@ -130,7 +153,7 @@
   }
 
   function addCard(type: CardKind) {
-    if (!draft || !board) return;
+    if (!draft || !board || !hasRoom(1)) return;
     const { cards, connections } = draft.scene;
     const { width, height } = board.getBoundingClientRect();
     const id = crypto.randomUUID();
@@ -145,7 +168,7 @@
   }
 
   function connect({ source, target, sourceHandle, targetHandle }: FlowLink): false {
-    if (!draft) return false;
+    if (!draft || !hasRoom(0, 1)) return false;
     const { cards, connections } = draft.scene;
     const fromNode = cards.find(({ id }) => flowId(id) === source)?.id;
     const toNode = cards.find(({ id }) => flowId(id) === target)?.id;
@@ -158,11 +181,32 @@
     return false;
   }
 
-  function duplicateSelection() {
-    if (!draft || !pickedNodes.length || duplicateLimitReached) return;
+  function insertSelection(source: CanvasScene | undefined, paste = false) {
+    if (!draft || !board || !source?.cards.length || !hasRoom(source.cards.length, source.connections.length)) return;
+    const { width, height } = board.getBoundingClientRect();
+    const offset = nodes.length % 6 * canvasGrid;
+    const copies = copyScene(source, paste ? {
+      x: (width / 2 - viewport.x) / viewport.zoom + offset,
+      y: (height / 2 - viewport.y) / viewport.zoom + offset,
+    } : undefined);
     const scene = draft.scene;
-    const copies = duplicateCards(pickedNodes.map(({ data }) => data.card));
-    commit({ ...scene, cards: [...scene.cards, ...copies] }, new Set(copies.map(({ id }) => `n:${id}`)));
+    commit({ cards: [...scene.cards, ...copies.cards], connections: [...scene.connections, ...copies.connections] },
+      new Set(copies.cards.map(({ id }) => `n:${id}`)));
+  }
+
+  function arrangeSelection() {
+    if (!draft) return;
+    const scene = draft.scene;
+    const arranged = new Map(arrangeCards(pickedCards, arrangement).map((card) => [card.id, card]));
+    const cards = scene.cards.map((card) => arranged.get(card.id) ?? card);
+    if (cards.some((card, index) => card !== scene.cards[index])) commit({ ...scene, cards });
+  }
+
+  function groupSelection() {
+    if (!draft || !frame || !hasRoom(1)) return;
+    const group = { ...frame, id: crypto.randomUUID(), type: 'group' as const, label: t('Group') };
+    const scene = draft.scene;
+    commit({ ...scene, cards: [...scene.cards, group] }, new Set([`n:${group.id}`]));
   }
 
   function removeSelection() {
@@ -225,6 +269,12 @@
       void persist();
     } else if (!editing && (event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
       event.preventDefault(); event.stopPropagation(); history(key === 'y' || event.shiftKey);
+    } else if (!editing && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+      if (key === 'c' && pickedScene && !window.getSelection()?.toString()) {
+        event.preventDefault(); event.stopPropagation(); $clipboard = pickedScene;
+      } else if (key === 'v' && $clipboard) {
+        event.preventDefault(); event.stopPropagation(); insertSelection($clipboard, true);
+      }
     } else if (!editing && !event.ctrlKey && !event.metaKey && !event.altKey && (key === 'delete' || key === 'backspace')) {
       event.preventDefault(); event.stopPropagation(); removeSelection();
     }
@@ -253,15 +303,12 @@
     <strong>{host.fileName(path)}</strong>
     <button type="button" class="secondary" onclick={onpreview}>Preview</button>
     {#if ready}
-      <button type="button" class="secondary" aria-label="Add text card" onclick={() => addCard('text')}>Text</button>
-      <button type="button" class="secondary" aria-label="Add file card" onclick={() => addCard('file')}>File</button>
-      <button type="button" class="secondary" aria-label="Add link card" onclick={() => addCard('link')}>Link</button>
-      <button type="button" class="secondary" aria-label="Add group" onclick={() => addCard('group')}>Group</button>
+      <button type="button" class="secondary" aria-label="Add text card" disabled={!hasRoom(1)} onclick={() => addCard('text')}>Text</button>
+      <button type="button" class="secondary" aria-label="Add file card" disabled={!hasRoom(1)} onclick={() => addCard('file')}>File</button>
+      <button type="button" class="secondary" aria-label="Add link card" disabled={!hasRoom(1)} onclick={() => addCard('link')}>Link</button>
+      <button type="button" class="secondary" aria-label="Add group" disabled={!hasRoom(1)} onclick={() => addCard('group')}>Group</button>
       <button type="button" class="secondary" disabled={!previous.length} onclick={() => history()}>Undo</button>
       <button type="button" class="secondary" disabled={!next.length} onclick={() => history(true)}>Redo</button>
-      <button type="button" class="secondary" disabled={!pickedNodes.length || duplicateLimitReached}
-        title={duplicateLimitReached ? `A canvas can have up to ${cardLimit.toLocaleString()} cards.` : undefined}
-        onclick={duplicateSelection}>Duplicate selected cards</button>
       <button type="button" class="secondary" disabled={!pickedNodes.length && !pickedEdges.length} onclick={removeSelection}>Delete</button>
       <button type="button" class="secondary" disabled={status !== 'Unsaved changes'} onclick={persist}>Save</button>
       <span role="status" class="save-status">{status}</span>
@@ -276,12 +323,31 @@
     </div>
   {/if}
   {#if ready}
+    <div class="toolbar" role="group" aria-label={t('Canvas arrangement')}>
+      <button type="button" class="secondary" aria-pressed={selecting} onclick={() => selecting = !selecting}>{t('Box select')}</button>
+      <button type="button" class="secondary" aria-pressed={snapping} onclick={() => snapping = !snapping}>{t('Snap to grid')}</button>
+      <select aria-label={t('Arrangement')} bind:value={arrangement} disabled={pickedCards.length < 2}>
+        {#each arrangements as { action, label } (action)}
+          <option value={action} disabled={action.startsWith('space-') && pickedCards.length < 3}>{label}</option>
+        {/each}
+      </select>
+      <button type="button" class="secondary" disabled={pickedCards.length < (arrangement.startsWith('space-') ? 3 : 2)}
+        onclick={arrangeSelection}>{t('Arrange')}</button>
+      <button type="button" class="secondary" disabled={!frame || !hasRoom(1)} onclick={groupSelection}>{t('Group selection')}</button>
+      <button type="button" class="secondary" disabled={!pickedScene}
+        onclick={() => { $clipboard = pickedScene; }}>{t('Copy selected cards')}</button>
+      <button type="button" class="secondary" disabled={!$clipboard || !hasRoom($clipboard.cards.length, $clipboard.connections.length)}
+        onclick={() => insertSelection($clipboard, true)}>{t('Paste cards')}</button>
+      <button type="button" class="secondary" disabled={!pickedScene || !hasRoom(pickedScene.cards.length, pickedScene.connections.length)}
+        onclick={() => insertSelection(pickedScene)}>{t('Duplicate selected cards')}</button>
+    </div>
     <div class="board" bind:this={board}>
       <SvelteFlow {nodeTypes} bind:nodes bind:edges bind:viewport fitView={nodes.length > 0} minZoom={.08} maxZoom={4}
         connectionMode={ConnectionMode.Loose} onbeforeconnect={connect} onnodeschange={move} deleteKey={null}
         zIndexMode="manual" elementsSelectable nodesConnectable nodesDraggable elevateNodesOnSelect={false}
+        selectionMode={SelectionMode.Full} selectionOnDrag={selecting} panOnDrag={!selecting} snapGrid={snapping ? snapGrid : undefined}
         onlyRenderVisibleElements={!noteEditors.size}>
-        <Background gap={24} />
+        <Background gap={canvasGrid} />
         <Controls showLock={false} />
       </SvelteFlow>
     </div>
@@ -311,6 +377,15 @@
               {@const key = card.type === 'link' ? 'url' : 'label'}
               <label>{card.type === 'link' ? 'Web address' : 'Group label'}<input type="text" value={field(card[key])}
                 onchange={(event) => editCard(card.id, key, event.currentTarget.value)} /></label>
+              {#if card.type === 'group'}
+                <label>{t('Background image')}<input type="text" list={fileListId} value={field(card.background)}
+                  onchange={(event) => {
+                    const input = event.currentTarget;
+                    if (!input.value || imagePaths.includes(input.value)) editCard(card.id, 'background', input.value || undefined);
+                    else { input.setCustomValidity(t('Choose an image from this project.')); input.reportValidity(); input.value = field(card.background); input.setCustomValidity(''); }
+                  }} /></label>
+                <datalist id={fileListId}>{#each imagePaths as file (file)}<option value={file}></option>{/each}</datalist>
+              {/if}
             {/if}
           {/key}
         {:else if pickedEdge}
@@ -341,6 +416,7 @@
   .toolbar, .save-error { border-bottom: 1px solid var(--line); }
   .toolbar strong { margin-right: auto; overflow-wrap: anywhere; }
   .toolbar button { min-height: 30px; }
+  .toolbar button[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: -2px; }
   .save-status { color: var(--muted); font-size: .82rem; }
   .board { flex: 1; min-height: 130px; min-width: 0; background: var(--surface); overflow: hidden;
     --xy-edge-stroke: var(--muted); --xy-edge-stroke-selected: var(--accent); --xy-handle-background-color: var(--muted);

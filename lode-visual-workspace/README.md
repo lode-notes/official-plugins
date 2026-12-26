@@ -8,6 +8,10 @@ Use **New Canvas** in the command palette to make a board, then **Edit canvas** 
 
 File cards display Markdown notes and images. Audio and video cards have a load button and play directly on the board using your device’s supported formats. In the Canvas editor, select a note card and use **Heading or block** to show the whole note, a heading and its section, or a block with an existing `^block-id`. Choose **Edit note** and **Save note** on the card to update the original note. This requires permission to edit existing project notes. If the note changed while you were editing, the save is rejected and the text stays in the card editor.
 
+Use **Box select** to drag around several cards, or Ctrl-click (Command-click on macOS) their headers. Choose an alignment, spacing, row, or grid layout and click **Arrange**. Even spacing needs at least three cards. Turn on **Snap to grid** to snap dragged cards to the 24-unit grid.
+
+Use **Group selection** to frame the selected cards. Select the group header and choose a project image in **Background image**; clear the field to remove it. **Copy selected cards** and **Paste cards** work between boards in the same open project, including with Ctrl+C/Ctrl+V (Command+C/Command+V on macOS) when the Canvas editor is focused. **Duplicate selected cards** makes an offset copy on the same board. A copied group includes the cards it fully encloses, and connections are copied when both endpoints are included. File and image cards keep their existing project file references.
+
 Lode supplies the shared link index, project search, and Canvas parsing. The graph uses the existing Plugin API v15 node color and layout extensions from enabled plugins.
 
 ## Build and verify

@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import type { CanvasMountContext, VisualWorkspaceHost } from './host';
+  import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
+  import { field, openCanvasDraft } from './canvas-document';
   import SpatialView from './SpatialView.svelte';
   import CanvasFileContent from './CanvasFileContent.svelte';
 
-  let { host, context, onedit, editError = '' }: {
-    host: VisualWorkspaceHost; context: CanvasMountContext; onedit?: () => void; editError?: string;
+  let { host, context, files: projectFiles, onedit, editError = '' }: {
+    host: VisualWorkspaceHost; context: CanvasMountContext; files?: ProjectFiles; onedit?: () => void; editError?: string;
   } = $props();
   const { path, embedded, open, navigate, copy, onLayout } = untrack(() => context);
   let files = $state.raw(new Set<string>());
@@ -16,6 +17,7 @@
   })));
 
   let canvas = $state.raw<Awaited<ReturnType<VisualWorkspaceHost['readCanvas']>>>();
+  let backgrounds = $state.raw(new Map<string, string>());
   let error = $state('');
   let revision = $state(0);
   let exportError = $state('');
@@ -27,11 +29,21 @@
     void revision;
     void fileRevision;
     const controller = new AbortController();
+    const source = projectFiles;
     canvas = undefined;
+    backgrounds = new Map();
     error = '';
     exportError = '';
-    void host.readCanvas(file, controller.signal).then((scene) => {
-      if (!controller.signal.aborted) canvas = scene;
+    void host.readCanvas(file, controller.signal).then(async (scene) => {
+      if (controller.signal.aborted) return;
+      canvas = scene;
+      // The preview bridge supplies layout and text; group artwork comes from the Canvas file.
+      if (source && scene.nodes.some(({ type }) => type === 'group')) {
+        const draft = await openCanvasDraft(source, file, controller.signal).catch(() => undefined);
+        if (draft && !controller.signal.aborted) backgrounds = new Map(draft.scene.cards
+          .filter(({ type, background }) => type === 'group' && field(background))
+          .map(({ id, background }) => [id, field(background)]));
+      }
     }).catch((failure) => {
       if (!controller.signal.aborted) error = failure instanceof Error ? failure.message : String(failure);
     });
@@ -104,6 +116,10 @@
           {#if node}
             <div class="canvas-card" class:group={node.type === 'group'} style:--card-color={node.color ?? 'var(--line)'}>
               {#if node.type === 'group'}
+                {@const background = backgrounds.get(id)}
+                {#if background && files.has(background) && host.safeRelative(background) && host.imageType(background)}
+                  <CanvasFileContent {host} {context} path={background} background />
+                {/if}
                 <strong>{node.text || 'Group'}</strong>
               {:else if node.type === 'text'}
                 {@const html = formatCard(node.text)}
@@ -145,6 +161,7 @@
   .canvas-card { position: relative; z-index: 2; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
     border: 2px solid var(--card-color); border-radius: 9px; background: var(--surface); padding: 10px; overflow-wrap: anywhere; }
   .canvas-card.group { z-index: 0; background: color-mix(in srgb, var(--card-color) 14%, transparent); }
+  .group strong { position: relative; background: var(--surface); border-radius: 4px; padding-inline: 4px; }
   .canvas-card strong { max-width: 100%; }
   .canvas-card small { color: var(--muted); }
   .file-body > button, .file-body > small { display: block; margin-block: 4px; }

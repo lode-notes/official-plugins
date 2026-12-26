@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import type { Writable } from 'svelte/store';
   import CanvasEditor from './CanvasEditor.svelte';
   import CanvasPreview from './CanvasPreview.svelte';
-  import type { CanvasDraft } from './canvas-document';
+  import type { CanvasDraft, CanvasScene } from './canvas-document';
   import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
 
-  let { host, context, files, drafts, editors }: {
+  let { host, context, files, drafts, editors, clipboard }: {
     host: VisualWorkspaceHost; context: CanvasMountContext; files?: ProjectFiles;
-    drafts: Map<string, CanvasDraft>; editors: Set<string>;
+    drafts: Map<string, CanvasDraft>; editors: Set<string>; clipboard: Writable<CanvasScene | undefined>;
   } = $props();
   let editing = $state(false);
   let editError = $state('');
@@ -28,7 +29,7 @@
 </script>
 
 {#if editing && files}
-  <CanvasEditor {host} {context} {files} {drafts} onpreview={preview} />
+  <CanvasEditor {host} {context} {files} {drafts} {clipboard} onpreview={preview} />
 {:else}
-  <CanvasPreview {host} {context} {editError} onedit={!context.embedded && files?.replace ? edit : undefined} />
+  <CanvasPreview {host} {context} {files} {editError} onedit={!context.embedded && files?.replace ? edit : undefined} />
 {/if}
