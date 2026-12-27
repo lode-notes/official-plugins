@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.loose-files",
+  "name": "Loose Files",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "View and edit Markdown and plain text outside your project, or import a separate copy.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "vault:write", "attachments:write"]
+}
