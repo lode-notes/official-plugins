@@ -2,6 +2,8 @@
 
 Install Project Terminal from **Settings → Official plugins → Browse official** in a compatible Lode Desktop release. Enable it for the open project, then choose **Open Project Terminal** from the command palette. Lode asks before starting a shell. The shell runs in the project folder with the same permissions as Lode, and works offline after installation.
 
+In Lode versions with **Open Terminal Here**, choose it from the command palette to start in the current note’s folder, or right-click a note, note tab, or project folder to use that location.
+
 The desktop host renders the terminal with xterm.js. This package supplies the MIT-licensed native helper for Windows x64, Linux x64 and ARM64, and Intel and Apple silicon Macs. Windows starts Windows PowerShell without a profile. Linux and macOS use the user’s configured shell.
 
 ## Build and test
