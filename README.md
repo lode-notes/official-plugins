@@ -15,6 +15,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Writing Completions](lode-completions/) completes words from the current note, suggests project terminology, and expands Markdown snippets offline on desktop.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
 - [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
+- [Loose Files](lode-loose-files/) browses user-selected external folders beside the editor and imports copies into the project on desktop builds with Plugin API 15.
 - [Project Importer](lode-importer/) previews note exports and spreadsheet rows before importing Markdown and attachments on desktop builds with Plugin API 15.
 - [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
 - [Runbooks](lode-runbooks/) renders step-by-step guides from Markdown notes on desktop.
