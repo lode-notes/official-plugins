@@ -11,7 +11,7 @@ export type AiProvider = (typeof aiProviders)[number]['id'];
 export type AiConnection = { provider: AiProvider; model: string; endpoint: string };
 export const ollamaEndpoint = 'http://127.0.0.1:11434/v1';
 const preference = 'lode.ai-connection.v1';
-type Preferences = { provider?: AiProvider; connections?: Partial<Record<AiProvider, Partial<AiConnection>>> };
+type Preferences = { provider?: AiProvider; connections?: Partial<Record<AiProvider, Partial<AiConnection>>>; inlineReview?: boolean };
 
 export function aiProvider(id: AiProvider) {
   return aiProviders.find((provider) => provider.id === id) ?? aiProviders[0];
@@ -36,7 +36,15 @@ export function loadAiConnection(id?: AiProvider): AiConnection {
 export function saveAiConnection({ provider, model, endpoint }: AiConnection) {
   const saved = preferences();
   const connections = { ...saved.connections, [provider]: { model: model.trim(), endpoint: endpoint.trim() } };
-  localStorage.setItem(preference, JSON.stringify({ provider, connections }));
+  localStorage.setItem(preference, JSON.stringify({ ...saved, provider, connections }));
+}
+
+export function loadInlineReview() {
+  return preferences().inlineReview === true;
+}
+
+export function saveInlineReview(inlineReview: boolean) {
+  localStorage.setItem(preference, JSON.stringify({ ...preferences(), inlineReview }));
 }
 
 export function aiRequestConnection({ provider, model, endpoint }: AiConnection) {

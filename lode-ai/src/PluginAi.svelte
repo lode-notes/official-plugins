@@ -4,7 +4,7 @@
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
-  import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, type AiConnection } from './ai-connection';
+  import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, type AiConnection } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
   type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
   const presetPrompts: Prompt[] = [
@@ -12,7 +12,8 @@
     { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' },
     { id: 'outline', name: 'Create an outline', text: 'Organize the main points in the attached material into a Markdown outline.' },
   ];
-  let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, save, openNote }: AiChatView = $props();
+  let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, save, openNote }: AiChatView = $props();
+  const inlineReview = loadInlineReview();
 
   const promptStorage = 'lode.ai-prompts.v1';
   function loadPrompts(): Prompt[] {
@@ -238,6 +239,16 @@
     if (!insert?.(text, replaceSelection)) error = 'The editor changed. Copy the response or save it as a new note.';
   }
 
+  function reviewReplacement(text: string) {
+    if (!inlineReview || !reviewInEditor) {
+      reviewingReplacement = true;
+    } else if (text.replace(/\r\n?/g, '\n') === selection.replace(/\r\n?/g, '\n')) {
+      error = 'The response matches the original selection.';
+    } else if (!reviewInEditor(text)) {
+      error = 'The editor changed. Copy the response or save it as a new note.';
+    }
+  }
+
   onMount(() => {
     if (scope === 'note' || scope === 'selection') void preview();
   });
@@ -399,7 +410,9 @@
         {#if insert}
           <button class="secondary" onclick={() => insertReply(latest!.answer)}>Insert at cursor</button>
           {#if latest.scope === 'selection' && !reviewingReplacement}
-            <button class="secondary" onclick={() => { reviewingReplacement = true; }}>Review replacement</button>
+            <button class="secondary" onclick={() => reviewReplacement(latest!.answer)}>
+              {inlineReview && reviewInEditor ? 'Review in editor' : 'Review replacement'}
+            </button>
           {/if}
         {/if}
       </div>

@@ -18,6 +18,12 @@ Click a citation such as **[1]** to check the source reviewed for that reply. Lo
 
 The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
 
+### Review a rewrite
+
+Select text in Source or Live Preview and open **Ask AI…**. Use **Rewrite for clarity** or ask for your own rewrite, then choose **Review replacement** to compare the original and proposed Markdown side by side.
+
+On compatible versions of Lode, set **Replacement review** to **Inline in editor** in Lode AI settings. Choose **Review in editor** on the response to see underlined insertions and struck-through deletions beside **Accept** and **Discard**. The note changes only on **Accept**, and you can undo the replacement in one step. Editing the note or moving the selection dismisses the proposal.
+
 ### Connect a model
 
 Open **Settings → Official plugins → Installed → Lode AI → Settings**. You can configure a model before opening a project. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.
@@ -43,4 +49,4 @@ npm run build
 
 For local browser testing, set `LODE_TEST_AI_PACKAGE` to the built `dist/*.lode-plugin` file and run `node scripts/check-plugin-ui-browser.mjs` in the Lode checkout. The fixture loads the package through the official plugin path.
 
-Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.2.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.
+Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.3.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { aiProvider, aiProviders, aiRequestConnection, customAiUrl, loadAiConnection, ollamaEndpoint, saveAiConnection,
+  import { aiProvider, aiProviders, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, ollamaEndpoint, saveAiConnection, saveInlineReview,
     type AiConnection, type AiProvider } from './ai-connection';
 
   import type { AiConnectionHost } from './host';
@@ -13,6 +13,8 @@
   } = $props();
 
   let connection = $state(loadAiConnection());
+  let inlineReview = $state(loadInlineReview());
+  let reviewError = $state('');
   let key = $state('');
   let hasKey = $state(false);
   let keyBusy = $state(false);
@@ -59,6 +61,18 @@
     if (provider === 'custom' && connection.endpoint.trim() && !endpointValid) return;
     try { saveAiConnection(connection); }
     catch { error = 'Could not save the connection settings in this app profile.'; }
+  }
+
+  function chooseReview(event: Event & { currentTarget: HTMLSelectElement }) {
+    const enabled = event.currentTarget.value === 'inline';
+    try {
+      saveInlineReview(enabled);
+      inlineReview = enabled;
+      reviewError = '';
+    } catch {
+      event.currentTarget.value = inlineReview ? 'inline' : 'side-by-side';
+      reviewError = 'Could not save the review setting in this app profile.';
+    }
   }
 
   async function updateKey(action: 'status' | 'save' | 'remove') {
@@ -259,6 +273,19 @@
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if status}<p role="status">{status}</p>{/if}
 </fieldset>
+{#if setup}
+  <fieldset class="connection">
+    <legend>AI writing</legend>
+    <label>Replacement review
+      <select value={inlineReview ? 'inline' : 'side-by-side'} onchange={chooseReview}>
+        <option value="side-by-side">Side by side</option>
+        <option value="inline">Inline in editor</option>
+      </select>
+    </label>
+    <p class="muted">Inline review shows proposed edits on the original selection in compatible versions of Lode.</p>
+    {#if reviewError}<p class="modal-error" role="alert">{reviewError}</p>{/if}
+  </fieldset>
+{/if}
 {#if request}
   <div class="actions"><p role="status">{progress}</p><button class="secondary" type="button" onclick={cancel}>Cancel</button></div>
 {/if}

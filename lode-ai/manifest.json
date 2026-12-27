@@ -2,7 +2,7 @@
   "id": "lode-tools.ai",
   "name": "Lode AI",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 15,
   "description": "Ask about an individual note, a Markdown selection, selected notes, or local project search results. Use a local model or bring your own API key.",
   "platforms": ["desktop"],
