@@ -11,13 +11,11 @@
   let error = $state('');
   const locked = $derived(session.busy || Boolean(session.activePath) || session.batch || configuring);
 
-  async function watch(event: SubmitEvent) {
-    event.preventDefault();
+  async function configure(action: () => unknown) {
     configuring = true;
     error = '';
     try {
-      await session.watch(folder);
-      folder = session.settings.folder;
+      await action();
     } catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
     finally { configuring = false; }
   }
@@ -29,10 +27,24 @@
   }
 </script>
 
-<form class="inbox-tools" onsubmit={watch}>
+<form class="inbox-tools" onsubmit={(event) => {
+  event.preventDefault();
+  void configure(async () => {
+    await session.watch(folder);
+    folder = session.settings.folder;
+  });
+}}>
   <label>Watched folder <input bind:value={folder} placeholder="Project-relative path" required disabled={locked} /></label>
-  <button type="submit" class="primary" disabled={locked || !folder.trim()}>{session.settings.folder ? 'Update folder' : 'Watch folder'}</button>
-  {#if session.settings.folder}
+  <button type="submit" class="primary" disabled={locked || !folder.trim()}>{session.projectFolder ? 'Update folder' : 'Watch folder'}</button>
+  {#if session.mounts}
+    <button type="button" class="secondary" disabled={locked} onclick={() => configure(() => session.watchExternal())}>
+      {session.settings.external ? 'Change external folder…' : 'Watch external folder…'}
+    </button>
+  {/if}
+  {#if session.settings.external}
+    <button type="button" class="secondary" disabled={locked} onclick={() => configure(() => session.stopExternal())}>Stop watching external folder</button>
+  {/if}
+  {#if session.watchedFolder}
     <button type="button" class="secondary" disabled={locked} onclick={togglePause}>
       {session.settings.paused ? 'Resume watching' : 'Pause watching'}
     </button>
@@ -41,6 +53,9 @@
     <button type="button" class="secondary" aria-expanded={rulesOpen} onclick={() => rulesOpen = !rulesOpen}>Conversion rules</button>
   {/if}
 </form>
+{#if session.settings.external}
+  <p class="muted">External source: <strong>{session.settings.external.name}</strong> (read-only). Originals stay outside the project.</p>
+{/if}
 {#if session.error}<p class="modal-error" role="alert">{session.error}</p>{/if}
 {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
 {#if rulesOpen}<InboxRules {session} />{/if}

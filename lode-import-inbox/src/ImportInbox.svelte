@@ -49,7 +49,7 @@
   function handleDrag(event: DragEvent) {
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = session.settings.folder && !locked ? 'copy' : 'none';
+    event.dataTransfer.dropEffect = session.projectFolder && !locked ? 'copy' : 'none';
   }
 </script>
 
@@ -57,21 +57,23 @@
   <InboxConfiguration {session} bind:configuring />
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if status}<p class="muted" role="status">{status}</p>{/if}
-  {#if session.settings.folder}
-    <div class="inbox-tools drop-zone" role="group" aria-label="Add files to the inbox" ondragover={handleDrag}
+  {#if session.watchedFolder}
+    <div class="inbox-tools" class:drop-zone={session.projectFolder} role="group" aria-label="Inbox actions" ondragover={handleDrag}
       ondrop={(event) => {
         if (!event.dataTransfer?.types.includes('Files')) return;
         event.preventDefault();
-        if (!locked) void add(event.dataTransfer.files);
+        if (!locked && session.projectFolder) void add(event.dataTransfer.files);
       }}>
-      <p class="muted">{platform === 'desktop' ? 'Drop files here or into' : 'Copy files into'} <strong>{session.settings.folder}</strong>.</p>
-      <label class="file-picker">Choose files
-        <input type="file" multiple disabled={locked} onchange={(event) => {
-          const input = event.currentTarget;
-          void add(input.files);
-          input.value = '';
-        }} />
-      </label>
+      {#if session.projectFolder}
+        <p class="muted">{platform === 'desktop' ? 'Drop files here or into' : 'Copy files into'} <strong>{session.projectFolder}</strong>.</p>
+        <label class="file-picker">Choose files
+          <input type="file" multiple disabled={locked} onchange={(event) => {
+            const input = event.currentTarget;
+            void add(input.files);
+            input.value = '';
+          }} />
+        </label>
+      {/if}
       <button type="button" class="secondary" disabled={session.scanning || configuring} onclick={() => session.scan()}>
         {session.scanning ? 'Scanning…' : 'Scan now'}
       </button>
@@ -151,7 +153,7 @@
       {/if}
     </div>
   {:else}
-    <p class="muted">Watch a project folder for PDFs, web pages, text, tables, and images.</p>
+    <p class="muted">Watch a folder for PDFs, web pages, text, tables, and images.</p>
   {/if}
 </div>
 

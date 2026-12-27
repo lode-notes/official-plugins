@@ -2,9 +2,9 @@
   "id": "lode-tools.import-inbox",
   "name": "Import Inbox",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Watch a project folder and review file conversions before saving Markdown notes.",
+  "description": "Watch a project or desktop external folder and review file conversions before saving Markdown notes.",
   "platforms": [
     "desktop",
     "mobile"

@@ -1,4 +1,5 @@
 import { attachmentName, fileName, newNotePath, portableFolder } from '../../shared/project-workflows.ts';
+import type { ExternalFolder } from './external-source';
 
 export const inboxFileLimit = 100 * 1024 * 1024;
 export const inboxTextLimit = 8 * 1024 * 1024;
@@ -24,6 +25,7 @@ export interface InboxRule {
 
 export interface InboxSettings {
   folder: string;
+  external?: ExternalFolder;
   automatic: boolean;
   paused: boolean;
   rules: InboxRule[];
@@ -101,7 +103,12 @@ export function loadInboxSettings(root: string, ocrLanguages: Readonly<Record<st
     const saved = JSON.parse(localStorage.getItem(settingsKey(root)) ?? 'null') as Partial<InboxSettings> | null;
     const folder = portableFolder(typeof saved?.folder === 'string' ? saved.folder : '');
     const rules = Array.isArray(saved?.rules) ? saved.rules.flatMap((rule) => storedRule(rule, ocrLanguages) ?? []) : [defaultInboxRule];
-    return { folder, automatic: saved?.automatic === true, paused: saved?.paused === true, rules: [...new Map(rules.map((rule) => [rule.id, rule])).values()] };
+    const external = saved?.external;
+    return {
+      folder, external: typeof external?.id === 'string' && typeof external.name === 'string' ? external : undefined,
+      automatic: saved?.automatic === true, paused: saved?.paused === true,
+      rules: [...new Map(rules.map((rule) => [rule.id, rule])).values()],
+    };
   } catch { return { folder: '', automatic: false, paused: false, rules: [defaultInboxRule] }; }
 }
 

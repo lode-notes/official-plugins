@@ -4,6 +4,10 @@ Install and enable **Import Inbox** from Lode's official catalog. On desktop and
 
 Run **Open Import Inbox** and choose a folder inside the project. Copy files into it, use **Choose files**, or drop files into the inbox on desktop. The plugin watches while the project is open. A file must have a stable size and timestamp across two scans before preparation.
 
+On a compatible desktop build, choose **Watch external folder…** and select Downloads, your scanner’s output folder, or another folder outside the project. The folder must not contain the project. Import Inbox watches files directly in that folder and uses the same rules, duplicate detection, and review queue. The read-only folder choice is saved for this project and plugin release; select it again after a plugin update or if access is revoked. **Stop watching external folder** clears the source. To revoke the saved grant itself, use Lode’s plugin settings.
+
+External originals stay where they are. Imported notes can record the source filename in their metadata, but cannot link to the external original. Enable OCR to import external images. External PDFs and images are limited to 16 MiB; text, HTML, Markdown, and tables are limited to 8 MiB. Mobile continues to support project folders and **Choose files**.
+
 Use **Conversion rules** to match PDFs, HTML, Markdown, text, CSV, TSV, or raster images. The first matching rule sets the destination and controls OCR, source links, and YAML metadata. **Prepare matching files automatically** sends files to review. You can edit the Markdown and metadata before saving. Imports keep the original file and recognize previously imported content after a rename. PDF extraction and image OCR use Lode's shared conversion engines.
 
 ## Build and test

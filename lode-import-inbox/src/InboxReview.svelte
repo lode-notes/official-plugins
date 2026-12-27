@@ -39,8 +39,10 @@
     <div class="review-actions">
       <label><input type="checkbox" checked={draft.includeMetadata} disabled={session.busy}
         onchange={(event) => change({ includeMetadata: event.currentTarget.checked })} /> Save metadata</label>
-      <label><input type="checkbox" checked={draft.linkOriginal} disabled={session.busy}
-        onchange={(event) => change({ linkOriginal: event.currentTarget.checked })} /> Link original</label>
+      {#if !session.settings.external}
+        <label><input type="checkbox" checked={draft.linkOriginal} disabled={session.busy}
+          onchange={(event) => change({ linkOriginal: event.currentTarget.checked })} /> Link original</label>
+      {/if}
       <button class="primary" type="submit" disabled={session.busy || Boolean(session.activePath)}>{session.busy ? 'Saving…' : 'Import as note'}</button>
     </div>
   </form>

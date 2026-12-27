@@ -33,7 +33,7 @@ function samplePdf() {
   return Buffer.from(pdf);
 }
 
-test('imports watched files with saved rules, editable metadata, per-file retry, and durable duplicate detection', { timeout: 90_000 }, async () => {
+test('imports project and external watched files through the review queue', { timeout: 90_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -50,6 +50,8 @@ test('imports watched files with saved rules, editable metadata, per-file retry,
     await page.addInitScript(({ manifest, webview, listing }) => {
       localStorage.setItem('lode.guided-tour.v1', 'seen');
       const root = 'C:/Import smoke';
+      const external = 'C:/Scanner';
+      const mount = { id: 'scanner', name: 'Scanner', access: 'read' };
       const encoder = new TextEncoder();
       const decoder = new TextDecoder();
       const data = new Map();
@@ -59,6 +61,7 @@ test('imports watched files with saved rules, editable metadata, per-file retry,
       let handle = 0;
       let polls = 0;
       let stamp = 0;
+      let mountAllowed = false;
       const write = (path, bytes) => data.set(path, { bytes, modified: new Date(Date.UTC(2026, 0, 1) + ++stamp * 1000).toISOString() });
       write(root + '/Home.md', encoder.encode('# Home'));
       const metadata = (path) => {
@@ -72,6 +75,13 @@ test('imports watched files with saved rules, editable metadata, per-file retry,
         write: (name, source) => write(root + '/' + name, encoder.encode(source)),
         failOnce: (name) => unreadable.add(root + '/' + name),
         polls: () => polls,
+        writeExternal: (name, source) => write(external + '/' + name, encoder.encode(source)),
+        readExternal: (name) => decoder.decode(data.get(external + '/' + name).bytes),
+        allowMount: (allow) => { mountAllowed = allow; },
+      };
+      const externalInfo = (name) => {
+        const file = metadata(external + '/' + name);
+        return { path: name, size: file.size, stamp: file.mtime + ':' + file.size, modified: Date.parse(file.mtime) };
       };
       const installedKey = 'fixture.workflow.installed';
       const plugin = {
@@ -87,7 +97,7 @@ test('imports watched files with saved rules, editable metadata, per-file retry,
           const { path, rid } = args;
           switch (command) {
             case 'prepare_pdf_engine': return (await fetch('/__inbox-fixture/pdf.worker.min.mjs')).arrayBuffer();
-            case 'plugin:dialog|open': return root;
+            case 'select_project_folder': return root;
             case 'plugin:path|join': return args.paths.join('/').replace(/\\/g, '/');
             case 'plugin:event|listen': return 1;
             case 'plugin:fs|exists': return directories.has(path) || data.has(path);
@@ -128,13 +138,34 @@ test('imports watched files with saved rules, editable metadata, per-file retry,
             }
             case 'plugin:resources|close': opened.delete(rid); return;
             case 'plugin:fs|remove': data.delete(path); return;
-            case 'plugin:fs|rename':
-              data.set(args.newPath, data.get(args.oldPath));
-              data.delete(args.oldPath);
+            case 'move_project_file':
+              if (data.has(args.destination)) throw new Error('File exists');
+              data.set(args.destination, data.get(args.source));
+              data.delete(args.source);
               return;
             case 'community_settings': return { enabled: true, safeMode: false, officialRepository: listing.repository };
             case 'community_plugins': return localStorage.getItem(installedKey) ? [plugin] : [];
             case 'community_catalog': return { plugins: [listing], stale: false };
+            case 'community_mount': {
+              const action = args.action;
+              if (action.type === 'stop') return;
+              if (action.type === 'request') {
+                if (action.write || !action.outside_project) throw new Error('Expected read-only access outside the project.');
+                return mountAllowed ? mount : null;
+              }
+              if (action.type === 'grants') return mountAllowed ? [mount] : [];
+              if (!mountAllowed || action.id !== mount.id) throw new Error('This mount grant is unavailable.');
+              if (action.type === 'files') {
+                const names = [...data.keys()].filter((key) => key.startsWith(external + '/')).sort()
+                  .map((key) => key.slice(external.length + 1)).filter((name) => !name.includes('/'));
+                // Use one entry per page to exercise pagination without a large fixture.
+                return { files: names.slice(action.offset, action.offset + 1).map(externalInfo),
+                  nextOffset: action.offset + 1 < names.length ? action.offset + 1 : null };
+              }
+              if (action.type === 'stat') return externalInfo(action.path);
+              if (action.type === 'read') return btoa(String.fromCharCode(...data.get(external + '/' + action.path).bytes));
+              throw new Error('Unexpected mount operation: ' + action.type);
+            }
             case 'community_install':
               if (args.source.kind !== 'catalog' || args.source.id !== manifest.id || args.source.sha256 !== listing.sha256) {
                 throw new Error('Expected the official catalog package.');
@@ -253,6 +284,50 @@ test('imports watched files with saved rules, editable metadata, per-file retry,
     await inbox.getByRole('button', { name: 'Open imported note' }).click();
     await page.getByRole('button', { name: 'Saved article', exact: true }).first().waitFor();
     assert.equal(await page.evaluate(() => window.fixture.read('Drop/web-page.html')), html);
+
+    await run('Open Import Inbox');
+    const watchExternal = inbox.getByRole('button', { name: 'Watch external folder…' });
+    await watchExternal.click();
+    await watchExternal.waitFor();
+    assert.equal(await inbox.getByLabel('Watched folder').inputValue(), 'Drop');
+    await inbox.getByRole('button', { name: 'Pause watching' }).click();
+    await page.evaluate((source) => {
+      window.fixture.allowMount(true);
+      window.fixture.writeExternal('receipt.md', '# Receipt\n\nOriginal');
+      window.fixture.writeExternal('web-export.html', source);
+    }, html);
+    await watchExternal.click();
+    await queue.getByRole('button', { name: 'receipt.md Waiting for file' }).waitFor();
+    await queue.getByRole('button', { name: 'web-export.html Waiting for file' }).waitFor();
+    assert.equal(await inbox.locator('input[type=file]').count(), 0);
+    await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await queue.getByRole('button', { name: 'receipt.md Ready' }).waitFor();
+    await inbox.getByRole('button', { name: 'Prepare pending' }).click();
+    await queue.getByRole('button', { name: 'web-export.html Duplicate' }).waitFor();
+    await queue.getByRole('button', { name: 'receipt.md Needs review' }).click();
+    assert.equal(await inbox.getByLabel('Link original').count(), 0);
+    await page.evaluate(() => window.fixture.writeExternal('receipt.md', '# Receipt\n\nUpdated'));
+    await inbox.getByRole('button', { name: 'Import as note' }).click();
+    await inbox.getByText('The source file changed. Scan again and review the new version.').waitFor();
+    assert.equal(await page.evaluate(() => window.fixture.read('Imported/receipt.md')), null);
+    await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await queue.getByRole('button', { name: 'receipt.md Waiting for file' }).waitFor();
+    await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await queue.getByRole('button', { name: 'receipt.md Ready' }).waitFor();
+    await inbox.getByRole('button', { name: 'Prepare for review' }).click();
+    assert.match(await inbox.getByLabel('Review Markdown').inputValue(), /Updated/u);
+    await inbox.getByRole('button', { name: 'Import as note' }).click();
+    await queue.getByRole('button', { name: 'receipt.md Imported' }).waitFor();
+    const receipt = await page.evaluate(() => window.fixture.read('Imported/receipt.md'));
+    assert.match(receipt, /import_source_file: receipt\.md/u);
+    assert.match(receipt, /Updated/u);
+    assert.doesNotMatch(receipt, /Scanner|\]\(/u);
+    assert.equal(await page.evaluate(() => window.fixture.readExternal('receipt.md')), '# Receipt\n\nUpdated');
+    await page.evaluate(() => window.fixture.allowMount(false));
+    await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await inbox.getByText(/Could not scan the inbox.*Choose the external folder again/u).waitFor();
+    await inbox.getByRole('button', { name: 'Watch folder', exact: true }).click();
+    await queue.getByRole('button', { name: /^guide\.pdf /u }).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

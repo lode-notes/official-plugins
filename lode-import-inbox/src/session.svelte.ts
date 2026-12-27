@@ -4,6 +4,8 @@ import { fingerprintFile } from './fingerprint';
 import { inboxDestination, inboxFileLimit, inboxTextLimit, inboxFormat, loadInboxSettings, matchingRule, outputPath, saveInboxSettings } from './model';
 import type { InboxDraft, InboxFormat, InboxRule, InboxSettings } from './model';
 import { importedInboxNote, inboxFingerprint } from './receipt';
+import { externalFileLimit, openExternalSource } from './external-source';
+import type { SavedMounts } from './external-source';
 
 type State = 'settling' | 'ready' | 'unmatched' | 'preparing' | 'review' | 'failed' | 'paused' | 'duplicate' | 'imported';
 export interface InboxItem {
@@ -39,9 +41,10 @@ export class InboxSession {
   private receiptCorpus?: ProjectIndex['documents'];
   private receipts = new Map<string, string>();
   private stopped = false;
+  private externalSource?: Awaited<ReturnType<typeof openExternalSource>>;
 
   constructor(readonly project: string, readonly files: PluginProjectFiles, readonly conversion: PluginDocumentConversion,
-    readonly notes: NonNullable<ProjectHost['notes']>) {
+    readonly notes: NonNullable<ProjectHost['notes']>, readonly mounts?: SavedMounts) {
     this.settings = loadInboxSettings(project, conversion.ocrLanguages);
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(historyKey(project)) ?? '[]');
@@ -65,6 +68,15 @@ export class InboxSession {
     this.stopPolling?.();
     this.scanJob?.abort();
     this.job?.abort();
+    this.externalSource?.close();
+  }
+
+  get watchedFolder() {
+    return this.settings.external?.name ?? this.settings.folder;
+  }
+
+  get projectFolder() {
+    return this.settings.external ? '' : this.settings.folder;
   }
 
   private assertActive() {
@@ -79,7 +91,7 @@ export class InboxSession {
       this.receiptCorpus = documents;
       this.receipts = new Map();
       for (const { path, source } of documents) {
-        const key = !path.toLowerCase().startsWith(this.settings.folder.toLowerCase() + '/') &&
+        const key = !path.toLowerCase().startsWith(this.projectFolder.toLowerCase() + '/') &&
           inboxFingerprint(source);
         if (key && !this.receipts.has(key)) this.receipts.set(key, path);
       }
@@ -88,27 +100,64 @@ export class InboxSession {
   }
 
   private remember(item: InboxItem, fingerprint: string, state: ImportHistory['state']) {
-    this.history.delete(item.file.path);
-    this.history.set(item.file.path, { stamp: item.file.stamp, fingerprint, state });
+    const key = this.historyPath(item.file.path);
+    this.history.delete(key);
+    this.history.set(key, { stamp: item.file.stamp, fingerprint, state });
     try { localStorage.setItem(historyKey(this.project), JSON.stringify([...this.history].slice(-2000).reverse())); }
     catch { /* The Markdown receipt is the source of truth. */ }
   }
 
+  private historyPath(path: string) {
+    const external = this.settings.external;
+    return external ? external.id + '\0' + path : path;
+  }
+
   async watch(folder: string) {
     this.assertActive();
-    if (this.busy || this.activePath) throw new Error('Finish or cancel the current import first.');
+    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
     const valid = portableFolder(folder, false);
     for (const rule of this.settings.rules) inboxDestination(rule.destination, valid);
-    const actual = await this.files.ensureFolder(valid);
+    this.busy = true;
+    try {
+      const actual = await this.files.ensureFolder(valid);
+      this.assertActive();
+      if (actual !== this.settings.folder || this.settings.external) {
+        this.changeSource({ ...this.settings, folder: actual, external: undefined });
+      }
+    } finally { this.busy = false; }
+    await this.scan();
+  }
+
+  async watchExternal() {
     this.assertActive();
-    if (actual === this.settings.folder) return this.scan();
-    this.configure({ ...this.settings, folder: actual });
+    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
+    if (!this.mounts) throw new Error('External folders require a compatible desktop build of Lode.');
+    this.busy = true;
+    try {
+      const external = await this.mounts.request('read', { outsideProject: true });
+      this.assertActive();
+      if (!external) return;
+      if (external.id !== this.settings.external?.id) this.changeSource({ ...this.settings, external });
+    } finally { this.busy = false; }
+    await this.scan();
+  }
+
+  stopExternal() {
+    this.assertActive();
+    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
+    this.changeSource({ ...this.settings, folder: '', external: undefined });
+  }
+
+  private changeSource(settings: InboxSettings) {
+    this.configure(settings);
     this.receiptCorpus = undefined;
     this.scanJob?.abort();
     this.scanJob = undefined;
+    this.externalSource?.close();
+    this.externalSource = undefined;
     this.scanning = false;
+    this.error = '';
     this.items = [];
-    await this.scan();
   }
 
   setPaused(paused: boolean) {
@@ -126,7 +175,7 @@ export class InboxSession {
     this.assertActive();
     for (const rule of rules) {
       if (!rule.name.trim()) throw new Error('Every rule needs a name.');
-      inboxDestination(rule.destination, this.settings.folder);
+      inboxDestination(rule.destination, this.projectFolder);
     }
     this.configure({ ...this.settings, rules, automatic });
     this.items = this.items.map((item) => item.state === 'ready' || item.state === 'unmatched' || item.state === 'settling'
@@ -145,14 +194,24 @@ export class InboxSession {
   }
 
   async scan() {
-    if (this.scanning || !this.settings.folder || this.stopped) return;
+    if (this.scanning || !this.watchedFolder || this.stopped) return;
     const job = new AbortController();
     this.scanJob = job;
     this.scanning = true;
     const folder = this.settings.folder;
+    const external = this.settings.external;
     try {
-      const files = await this.files.list(folder, job.signal);
-      if (job.signal.aborted || this.stopped || this.settings.folder !== folder) return;
+      if (external && !this.externalSource) {
+        if (!this.mounts) throw new Error('External folders require a compatible desktop build of Lode.');
+        const source = await openExternalSource(this.mounts, external.id, job.signal);
+        if (job.signal.aborted) {
+          source.close();
+          return;
+        }
+        this.externalSource = source;
+      }
+      const files = await (this.externalSource ?? this.files).list(folder, job.signal);
+      if (job.signal.aborted || this.stopped) return;
       const previous = new Map(this.items.map((item) => [item.file.path, item]));
       const present = new Set(files.map(({ path }) => path));
       this.items = files.flatMap((file) => {
@@ -170,7 +229,7 @@ export class InboxSession {
           }
           return [old];
         }
-        const history = this.history.get(file.path);
+        const history = this.history.get(this.historyPath(file.path));
         if (history?.stamp === file.stamp) {
           const output = this.findReceipt(history.fingerprint);
           if (output) return [{ file, format, output, fingerprint: history.fingerprint, state: history.state }];
@@ -180,7 +239,8 @@ export class InboxSession {
       if (this.activePath && !this.items.some((item) => item.file.path === this.activePath && item.state === 'preparing')) this.job?.abort();
       this.error = '';
     } catch (error) {
-      if (!job.signal.aborted) this.error = 'Could not scan the inbox. ' + message(error);
+      if (!job.signal.aborted) this.error = 'Could not scan the inbox. ' + message(error) +
+        (external ? ' Choose the external folder again if access has ended.' : '');
     } finally {
       if (this.scanJob === job) {
         this.scanJob = undefined;
@@ -195,7 +255,7 @@ export class InboxSession {
   }
 
   async prepare(item: InboxItem, rule = item.rule) {
-    if (this.stopped || this.activePath || this.busy || !rule) return;
+    if (this.stopped || this.activePath || this.busy || !rule || item.state === 'settling' || !this.items.includes(item)) return;
     const job = new AbortController();
     const signal = job.signal;
     this.job = job;
@@ -204,10 +264,12 @@ export class InboxSession {
     try {
       const file = item.file;
       this.assertActive();
-      inboxDestination(rule.destination, this.settings.folder);
-      if (file.size > inboxFileLimit) throw new Error('Choose a file no larger than 100 MiB.');
+      inboxDestination(rule.destination, this.projectFolder);
+      const external = this.settings.external;
+      const fileLimit = external ? externalFileLimit : inboxFileLimit;
+      if (file.size > fileLimit) throw new Error(external ? 'Choose an external file no larger than 16 MiB.' : 'Choose a file no larger than 100 MiB.');
       if (item.format !== 'pdf' && item.format !== 'image' && file.size > inboxTextLimit) throw new Error('Choose a text, HTML, Markdown, or table file no larger than 8 MiB.');
-      const bytes = await this.files.read(file, item.format === 'pdf' || item.format === 'image' ? inboxFileLimit : inboxTextLimit, signal);
+      const bytes = await (this.externalSource ?? this.files).read(file, item.format === 'pdf' || item.format === 'image' ? fileLimit : inboxTextLimit, signal);
       let offset = 0;
       const fingerprint = await fingerprintFile(bytes.length, async (buffer) => {
         const chunk = bytes.subarray(offset, offset + buffer.length);
@@ -227,11 +289,15 @@ export class InboxSession {
         this.put(file, { fingerprint, duplicate: duplicate.file.path, state: 'duplicate' });
         return;
       }
+      if (external && item.format === 'image' && rule.ocr === 'off') {
+        throw new Error('Choose a rule with OCR to import an external image.');
+      }
       const { prepareInboxDraft } = await import('./convert');
       const draft = await prepareInboxDraft(file, item.format, bytes, rule, this.conversion, signal, (progress) => {
         if (this.job === job) this.progress = progress;
       });
       signal.throwIfAborted();
+      if (external) draft.linkOriginal = false;
       this.put(file, { fingerprint, draft, state: 'review' });
     } catch (error) {
       this.put(item.file, signal.aborted ? { state: 'paused' } : { state: 'failed', error: message(error) });
@@ -269,7 +335,7 @@ export class InboxSession {
 
   async stage(files: readonly File[]) {
     this.assertActive();
-    if (!this.settings.folder) throw new Error('Set a watched folder before dropping files.');
+    if (!this.projectFolder) throw new Error('Set a watched project folder before adding files.');
     if (this.busy || this.activePath) throw new Error('Finish the current import before adding files.');
     const accepted = files.filter((file) => inboxFormat(file.name) && file.size <= inboxFileLimit);
     if (!accepted.length) throw new Error('Choose a supported file no larger than 100 MiB.');
@@ -278,7 +344,7 @@ export class InboxSession {
     try {
       for (const file of accepted) {
         this.assertActive();
-        await this.files.importFile(this.settings.folder, file);
+        await this.files.importFile(this.projectFolder, file);
         added++;
       }
     } catch (error) {
@@ -292,7 +358,7 @@ export class InboxSession {
 
   async commit(item: InboxItem) {
     this.assertActive();
-    if (this.busy || this.activePath || item.state !== 'review' || !item.draft || !item.fingerprint) return;
+    if (this.busy || this.activePath || item.state !== 'review' || !item.draft || !item.fingerprint || !this.items.includes(item)) return;
     if (this.index.indexing) throw new Error('Wait for project indexing to finish before importing this file.');
     this.busy = true;
     try {
@@ -302,14 +368,14 @@ export class InboxSession {
         this.remember(item, item.fingerprint, 'duplicate');
         return;
       }
-      if ((await this.files.stat(item.file.path)).stamp !== item.file.stamp) {
+      this.assertActive();
+      const requested = outputPath(item.draft.title, item.draft.destination, this.projectFolder);
+      const folder = await this.files.ensureFolder(parentPath(requested));
+      if ((await (this.externalSource ?? this.files).stat(item.file.path)).stamp !== item.file.stamp) {
         throw new Error('The source file changed. Scan again and review the new version.');
       }
       this.assertActive();
-      const requested = outputPath(item.draft.title, item.draft.destination, this.settings.folder);
-      const folder = await this.files.ensureFolder(parentPath(requested));
-      this.assertActive();
-      const path = outputPath(item.draft.title, folder, this.settings.folder);
+      const path = outputPath(item.draft.title, folder, this.projectFolder);
       const markdown = importedInboxNote(item.draft, path, item.file.path, item.format, item.fingerprint);
       const created = await this.notes.create(path, markdown);
       this.put(item.file, { output: created.path, draft: undefined, state: 'imported' });

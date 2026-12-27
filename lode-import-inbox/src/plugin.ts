@@ -3,18 +3,20 @@ import type { ProjectHost } from '../../shared/project-host';
 import ImportInbox from './ImportInbox.svelte';
 import InboxConfiguration from './InboxConfiguration.svelte';
 import { InboxSession } from './session.svelte';
+import type { SavedMounts } from './external-source';
 
-export function activate(api: ProjectHost) {
+export function activate(api: ProjectHost & { files?: { mounts?: SavedMounts } }) {
   const { notes, projectFiles, conversion } = api;
   const openNote = notes?.open;
   if (!notes || !openNote || !projectFiles || !conversion) throw new Error('Update Lode to use Import Inbox.');
-  const session = new InboxSession(api.project, projectFiles, conversion, notes);
+  const session = new InboxSession(api.project, projectFiles, conversion, notes,
+    api.platform === 'desktop' ? api.files?.mounts : undefined);
   const unwatch = notes.watchIndex((index) => session.setIndex(index));
   session.start();
 
   api.commands.register('open-inbox', {
     title: 'Open Import Inbox',
-    keywords: 'watched folder file import OCR PDF metadata batch duplicate retry',
+    keywords: 'watched folder downloads scanner file import OCR PDF metadata batch duplicate retry',
     async run() {
       await api.dialogs.open({ title: 'Import Inbox', mount(root, { close }) {
         const component = mount(ImportInbox, { target: root, props: {
