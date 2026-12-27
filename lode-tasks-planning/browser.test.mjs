@@ -31,7 +31,8 @@ async function withPlanner({ mobile = false, modify = true }, check) {
         '00 Dashboard.md': '# Task dashboard\n\n' + fence + 'tasks\nnot done\nis not blocked\n' + fence + '\n',
         'Work.md': '# Work\n\n- [ ] Draft 🆔 draft\n- [ ] Review ⛔ draft 🔁 every week 📅 2026-12-15\n' +
           '- [ ] Editorial 🔁 every month 📅 2026-12-20\n',
-        'Board.md': '---\nkanban-plugin: board\n---\n\n## Backlog\n\n- [ ] First\n- [ ] Second\n    Details\n\n## Done\n\n**Complete**\n',
+         'Board.md': '---\nkanban-plugin: board\n---\n\n## Backlog\n\n- [ ] First\n- [ ] Second\n    Details\n\n## Done\n\n**Complete**\n',
+        'Calendar.md': '# Calendar fixture\n\n- [ ] **Send** 📅 2026-12-10 [Scheduled ::  2026-12-10 ] 🛫 2026-12-10 ^send\n',
       }).map(([path, source]) => [root + '/' + path, text.encode(source)]));
       const handles = new Map();
       let handle = 0;
@@ -60,7 +61,7 @@ async function withPlanner({ mobile = false, modify = true }, check) {
           const { path, rid } = args;
           switch (command) {
             case 'mobile_projects': return args.action.type === 'list' ? ['Tasks fixture'] : root;
-            case 'plugin:dialog|open': return root;
+            case 'select_project_folder': return root;
             case 'plugin:path|join': return args.paths.join('/').replace(/\\/g, '/');
             case 'plugin:event|listen': return 1;
             case 'plugin:fs|exists': return dirs.has(path) || files.has(path);
@@ -69,6 +70,12 @@ async function withPlanner({ mobile = false, modify = true }, check) {
                 .map((file) => ({ name: file.slice(path.length + 1), ...metadata(file) }));
             case 'plugin:fs|stat': case 'plugin:fs|lstat': return metadata(path);
             case 'plugin:fs|read_file': return [...(files.get(path) ?? new Uint8Array())];
+            case 'save_project_text': {
+              const current = new TextDecoder().decode(files.get(path));
+              if (current !== args.previous) return current;
+              files.set(path, text.encode(args.markdown));
+              return null;
+            }
             case 'plugin:fs|mkdir': dirs.add(path); return;
             case 'plugin:fs|open':
               if (args.options?.createNew && files.has(path)) throw new Error('Path exists');
@@ -207,11 +214,43 @@ test('installed planner updates task queries, recurring tasks, and Markdown boar
     await run('Manage plugins');
     const settings = page.getByRole('dialog', { name: 'Official plugins' });
     await settings.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Tasks and Planning/ }).click();
-    await settings.getByRole('switch', { name: 'Enable Tasks and Planning for this project' }).uncheck();
+    await settings.getByRole('switch', { name: 'Enable Tasks and Planning for this project' }).click();
+    await settings.getByText('Off for this project', { exact: true }).waitFor();
     await settings.getByRole('button', { name: 'Close dialog' }).click();
     await editorial.last().click();
     await page.waitForFunction(() => window.readNote('Work.md').includes('- [x] Editorial 🔁 every month 📅 2027-01-20'));
     assert.doesNotMatch(await page.evaluate(() => window.readNote('Work.md')), /📅 2027-02-20/u);
+  }));
+
+test('calendar drops update only the date represented by the dragged task or date handle', { timeout: 60_000 }, () =>
+  withPlanner({}, async (page, run) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 12));
+    await run('Open task calendar');
+    const planner = page.getByRole('dialog', { name: 'Tasks and Planning', exact: true });
+    const cell = (day, count) => planner.getByRole('button', {
+      name: new RegExp(`December ${day}, 2026, ${count} task`),
+    });
+    const card = planner.getByRole('list', { name: 'Calendar tasks' }).getByRole('listitem');
+    const source = () => page.evaluate(() => window.readNote('Calendar.md'));
+    let expected = await source();
+    await cell(10, 1).click();
+    await card.getByText('Scheduled', { exact: true }).dragTo(cell(11, 0));
+    await cell(11, 1).waitFor();
+    expected = expected.replace('[Scheduled ::  2026-12-10 ]', '[Scheduled ::  2026-12-11 ]');
+    assert.equal(await source(), expected);
+
+    await card.getByText('Due', { exact: true }).dragTo(cell(12, 0));
+    await cell(12, 1).waitFor();
+    expected = expected.replace('📅 2026-12-10', '📅 2026-12-12');
+    assert.equal(await source(), expected);
+
+    await card.dragTo(cell(13, 0), { sourcePosition: { x: 3, y: 3 } });
+    await cell(13, 1).waitFor();
+    expected = expected.replace('🛫 2026-12-10', '🛫 2026-12-13');
+    assert.equal(await source(), expected);
+    await cell(10, 0).waitFor();
+    await cell(13, 1).click();
+    await card.getByText('Starts', { exact: true }).waitFor();
   }));
 
 test('named planner filters restore the view and filter fields across planner sessions', { timeout: 60_000 }, () =>

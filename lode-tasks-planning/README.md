@@ -6,6 +6,8 @@ Install the release from **Settings → Official plugins → Browse official** w
 
 Run **Open task planner**, **Open task calendar**, or **Create task** in the command palette. Add a fenced `tasks` block to create a live task dashboard in Reading view or Live Preview. [Tasks and Planning guide](https://docs.lodenotes.com/workflows/tasks/)
 
+In the task calendar, select a day and drag a task’s **Due**, **Scheduled**, or **Starts** label to another day. If the task shows only one date label, you can also drag the card. The move updates that date on the original Markdown checkbox. You can also change dates with the task’s Edit button.
+
 Open an existing `kanban-plugin` Markdown note and run **Open Markdown board** in the command palette. Drag cards within or between columns, or select a card and choose a destination using the move controls. Moves save to the original note. Archived cards, board settings, and Markdown details such as nested lists, links, and tags stay in the file.
 
 ## Development

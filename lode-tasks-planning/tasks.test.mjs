@@ -91,7 +91,7 @@ test('scheduling edits preserve Markdown, legacy inline fields, literal tokens, 
 
 test('calendar and agenda distinguish date kinds and combine dates on the same day', () => {
   const tasks = scanTasks('Notes.md', '- [ ] A 📅 2026-12-15 ⏳ 2026-12-15\n- [ ] B 🛫 2026-12-16\n- [ ] Undated');
-  assert.deepEqual(taskEvents(tasks, 'all').get('2026-12-15').map(({ kinds }) => kinds), [['Due', 'Scheduled']]);
+  assert.deepEqual(taskEvents(tasks, 'all').get('2026-12-15').map(({ kinds }) => kinds), [['due', 'scheduled']]);
   assert.equal(taskEvents(tasks, 'all').get('2026-12-16')[0].task.title, 'B');
   assert.equal(taskEvents(tasks, 'due').size, 1);
 });

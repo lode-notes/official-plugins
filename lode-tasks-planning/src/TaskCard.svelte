@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { noteTitle } from './markdown';
   import { taskPriorities, taskStatuses } from './metadata';
   import type { TaskStatus } from './metadata';
   import type { PlannedTask } from './tasks';
 
   let { task, today, busy, blocked, eventLabel, draggable = false, onstatus, onedit, onopen, ondragstart, ondragend }: {
-    task: PlannedTask; today: string; busy: boolean; blocked?: string; eventLabel?: string; draggable?: boolean;
+    task: PlannedTask; today: string; busy: boolean; blocked?: string; eventLabel?: Snippet; draggable?: boolean;
     onstatus: (task: PlannedTask, status: TaskStatus) => void;
     onedit: (task: PlannedTask) => void; onopen: (task: PlannedTask) => void;
     ondragstart?: (event: DragEvent, task: PlannedTask) => void; ondragend?: () => void;
@@ -23,7 +24,7 @@
   </div>
   <div class="task-detail">
     <button class="task-link" type="button" title={task.path} aria-label={'Open note for ' + title} disabled={busy} onclick={() => onopen(task)}>{noteTitle(task.path)}</button>
-    {#if eventLabel}<span>{eventLabel}</span>{/if}
+    {@render eventLabel?.()}
     {#if task.due}<span class:overdue={!task.checked && task.due < today}>Due <time datetime={task.due}>{task.due}</time></span>{/if}
     {#if task.scheduled}<span>Scheduled <time datetime={task.scheduled}>{task.scheduled}</time></span>{/if}
     {#if task.start}<span>Starts <time datetime={task.start}>{task.start}</time></span>{/if}

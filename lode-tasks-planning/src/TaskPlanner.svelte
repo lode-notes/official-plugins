@@ -15,9 +15,9 @@
   import { taskPriorities, taskStatuses } from './metadata';
   import type { TaskStatus } from './metadata';
   import { taskDate } from './recurrence';
-  import { changeTaskStatus, editTaskDetails, newTaskLine } from './tasks';
-  import type { PlannedTask, TaskDetails } from './tasks';
-  import { compareTasks, taskEvents, taskKey } from './timeline';
+  import { changeTaskStatus, editTaskDetails, moveTaskDate, newTaskLine } from './tasks';
+  import type { PlannedTask, TaskDateField, TaskDetails } from './tasks';
+  import { compareTasks, taskDateLabels, taskEvents, taskKey } from './timeline';
   import type { TaskEvent } from './timeline';
   import TaskCalendar from './TaskCalendar.svelte';
   import TaskCard from './TaskCard.svelte';
@@ -59,6 +59,8 @@
   let agendaLength = $state(7);
   let form = $state.raw<{ task?: PlannedTask; day?: string } | undefined>(untrack(() => createTask ? {} : undefined));
   let dragging = $state.raw<PlannedTask>();
+  let draggedDateField = $state<TaskDateField>();
+  let dropDay = $state<string>();
   let dropStatus = $state<TaskStatus>();
   let limit = $state(pageSize);
   let saving = $state(false);
@@ -202,17 +204,23 @@
     return mutate(() => planning.saveEdits(task, changeTaskStatus(task, status)));
   }
 
-  function beginDrag(event: DragEvent, task: PlannedTask) {
+  function beginDrag(event: DragEvent, task: PlannedTask, field?: TaskDateField) {
     if (busy || !event.dataTransfer || !(event.target instanceof Element) || event.target.closest('button, input, select')) {
       event.preventDefault();
       return;
     }
     dragging = task;
+    draggedDateField = field;
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData(dragType, taskKey(task));
   }
 
-  function endDrag() { dragging = undefined; dropStatus = undefined; }
+  function endDrag() {
+    dragging = undefined;
+    draggedDateField = undefined;
+    dropStatus = undefined;
+    dropDay = undefined;
+  }
 
   function dragOver(event: DragEvent, status: TaskStatus) {
     if (!dragging || dragging.status === status || busy || !event.dataTransfer?.types.includes(dragType)) return;
@@ -228,6 +236,23 @@
     endDrag();
     if (task.status !== status) void statusTask(task, status);
   }
+
+  function dragOverDay(event: DragEvent, date: string) {
+    if (!dragging || !draggedDateField || dragging[draggedDateField] === date || busy ||
+        !event.dataTransfer?.types.includes(dragType)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    dropDay = date;
+  }
+
+  function dropOnDay(event: DragEvent, date: string) {
+    const task = dragging;
+    const field = draggedDateField;
+    if (!task || !field || event.dataTransfer?.getData(dragType) !== taskKey(task)) return;
+    event.preventDefault();
+    endDrag();
+    if (task[field] !== date) void mutate(() => planning.saveEdits(task, moveTaskDate(task, field, date)));
+  }
 </script>
 
 {#snippet taskRows(items: readonly PlannedTask[], label: string)}
@@ -238,10 +263,27 @@
   </ul>
 {/snippet}
 
-{#snippet datedRows(items: readonly TaskEvent[], label: string)}
+{#snippet datedRows(items: readonly TaskEvent[], label: string, calendar = false)}
   <ul class="task-rows" aria-label={label}>
     {#each items as item (taskKey(item.task))}
-      <TaskCard task={item.task} eventLabel={item.kinds.join(' · ')} {today} {busy} blocked={blocked.get(item.task)} onstatus={statusTask} onedit={edit} {onopen} />
+      {@const singleDate = calendar && item.kinds.length === 1 ? item.kinds[0] : undefined}
+      <TaskCard task={item.task} {today} {busy} blocked={blocked.get(item.task)} onstatus={statusTask} onedit={edit} {onopen}
+        draggable={Boolean(singleDate) && !busy}
+        ondragstart={singleDate ? (event, task) => beginDrag(event, task, singleDate) : undefined} ondragend={endDrag}>
+        {#snippet eventLabel()}
+          {#if calendar}
+            {#each item.kinds as field (field)}
+              <!-- svelte-ignore a11y_no_static_element_interactions (The Edit button provides keyboard and touch date editing.) -->
+              <span class="date-drag-handle" draggable={!busy} ondragstart={(event) => {
+                event.stopPropagation();
+                beginDrag(event, item.task, field);
+              }}>{taskDateLabels[field]}</span>
+            {/each}
+          {:else}
+            <span>{item.kinds.map((field) => taskDateLabels[field]).join(' · ')}</span>
+          {/if}
+        {/snippet}
+      </TaskCard>
     {/each}
   </ul>
 {/snippet}
@@ -340,7 +382,9 @@
       {/each}
     </div>
   {:else if view === 'calendar'}
-    <TaskCalendar {today} {month} selected={day} {events} firstDay={settings.weekStart} onmonth={chooseMonth} onselect={(value) => { day = value; limit = pageSize; }} />
+    <TaskCalendar {today} {month} selected={day} {events} firstDay={settings.weekStart} onmonth={chooseMonth}
+      onselect={(value) => { day = value; limit = pageSize; }} {dropDay}
+      ondragover={dragOverDay} ondrop={dropOnDay} ondragleave={(date) => { if (dropDay === date) dropDay = undefined; }} />
     <section aria-label="Selected calendar date">
       <h3>{readableDay.format(selectedDate)}</h3>
       {#if onjournal}
@@ -350,7 +394,7 @@
         </div>
       {/if}
       {#if selectedEvents.length}
-        {@render datedRows(selectedEvents.slice(0, limit), 'Calendar tasks')}
+        {@render datedRows(selectedEvents.slice(0, limit), 'Calendar tasks', true)}
         {#if selectedEvents.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>Show more tasks</button>{/if}
       {:else}<p class="muted">No tasks on this date.</p>{/if}
     </section>
@@ -393,6 +437,8 @@
   .planner-count { font-size: .82em; }
   h3 { font-size: .94rem; margin-bottom: 4px; }
   .task-rows { display: grid; gap: 5px; list-style: none; padding: 0; margin: 0; }
+  .date-drag-handle { border: 1px solid var(--line); border-radius: var(--lode-control-radius); padding-inline: 4px; }
+  .date-drag-handle[draggable='true'] { cursor: grab; }
   .kanban { display: grid; grid-template-columns: repeat(3, minmax(190px, 1fr)); align-items: start; gap: 8px; overflow-x: auto; }
   .kanban-lane { border: 1px solid var(--line); border-radius: var(--lode-control-radius); padding: 7px; min-height: 110px; min-width: 0; }
   .kanban-lane h3 { display: flex; justify-content: space-between; }

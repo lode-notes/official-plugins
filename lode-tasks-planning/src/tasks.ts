@@ -6,6 +6,8 @@ import type { TaskDates } from './recurrence';
 
 export { blockedTasks } from './dependencies';
 
+export type TaskDateField = keyof TaskDates;
+
 export interface PlannedTask {
   path: string;
   source: string;
@@ -156,6 +158,14 @@ export function editTaskDetails(task: PlannedTask, details: TaskDetails) {
   const title = details.title.trim() === task.title ? undefined : details.title.trim();
   if (!title && !Object.keys(updates).length) return [];
   return lineEdit(task, buildLine(task, task.status, updates, title));
+}
+
+export function moveTaskDate(task: PlannedTask, field: TaskDateField, date: string): TaskEdit[] {
+  if (task[field] === date || !taskDate(date)) return [];
+  const token = task.parts.tokens.findLast((item) => item.key === field);
+  if (!token) return [];
+  const from = task.content + token.from + token.raw.indexOf(token.value);
+  return [{ from, to: from + token.value.length, insert: date }];
 }
 
 export function newTaskLine(details: TaskDetails) {

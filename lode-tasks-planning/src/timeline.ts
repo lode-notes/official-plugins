@@ -1,10 +1,10 @@
 import { taskPriorities } from './metadata';
-import type { PlannedTask } from './tasks';
+import type { PlannedTask, TaskDateField } from './tasks';
 
-export type PlanningDate = 'all' | 'due' | 'scheduled' | 'start';
-export interface TaskEvent { task: PlannedTask; kinds: string[] }
+export type PlanningDate = 'all' | TaskDateField;
+export interface TaskEvent { task: PlannedTask; kinds: TaskDateField[] }
 
-const labels = { due: 'Due', scheduled: 'Scheduled', start: 'Starts' };
+export const taskDateLabels = { due: 'Due', scheduled: 'Scheduled', start: 'Starts' };
 const rank = new Map(taskPriorities.map(({ id }, index) => [id, index]));
 
 export function taskKey(task: PlannedTask) {
@@ -22,10 +22,10 @@ export function taskEvents(tasks: readonly PlannedTask[], mode: PlanningDate) {
   const events = new Map<string, TaskEvent[]>();
   const fields = mode === 'all' ? ['due', 'scheduled', 'start'] as const : [mode];
   for (const task of tasks) {
-    const days = new Map<string, string[]>();
+    const days = new Map<string, TaskDateField[]>();
     for (const field of fields) {
       const date = task[field];
-      if (date) days.set(date, [...days.get(date) ?? [], labels[field]]);
+      if (date) days.set(date, [...days.get(date) ?? [], field]);
     }
     for (const [date, kinds] of days) {
       const onDay = events.get(date) ?? [];
