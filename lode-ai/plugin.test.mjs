@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import { aiExcerpt } from './src/ai-context.ts';
+import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
 
 test('all advertised commands open the scoped AI dialog without requiring project read access', async () => {
   const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
@@ -21,10 +21,22 @@ test('all advertised commands open the scoped AI dialog without requiring projec
 
 test('AI excerpts keep the original match when lowercasing expands preceding text', () => {
   const source = 'İ'.repeat(2000) + ' Find This Match ' + 'x'.repeat(3000);
-  assert.equal(aiExcerpt(source, 'find this match').indexOf('Find This Match'), 402);
+  const { markdown, passage } = aiExcerpt(source, 'find this match');
+  assert.equal(markdown.indexOf('Find This Match'), 402);
+  assert.equal(source.slice(passage.from, passage.from + passage.length), 'Find This Match');
+  assert.equal(passage.anchor.indexOf('Find This Match'), passage.anchorOffset);
 });
 
 test('AI excerpts find Unicode case variants matched by project search', () => {
   const source = 'x'.repeat(2000) + ' ΟΣ ' + 'x'.repeat(2500) + ' οσ';
-  assert.match(aiExcerpt(source, 'οσ'), /ΟΣ/);
+  assert.match(aiExcerpt(source, 'οσ').markdown, /ΟΣ/);
+});
+
+test('reply markers resolve only against the sources sent with that reply', () => {
+  const source = { label: 'Meeting notes' };
+  const answer = 'One [1], missing [2], again [1]. [[1]] [1](https://example.com)';
+  const parts = aiReplyParts(answer, [source]);
+  assert.equal(parts.map(({ text }) => text).join(''), answer);
+  assert.deepEqual(parts.flatMap((part) => part.source ? [part.source] : []), [source, source]);
+  assert.equal(aiReplyParts(answer, []).some((part) => part.source), false);
 });

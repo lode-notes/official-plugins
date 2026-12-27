@@ -3,7 +3,9 @@ function literalPattern(text: string) {
 }
 
 export type SelectedAiScope = 'selection' | 'note' | 'selected-notes' | 'project-search' | 'none';
-export type AiSource = { path?: string; label?: string; markdown: string };
+export type AiCitation = { label?: string; open?: () => Promise<void> };
+export type AiSource = AiCitation & { markdown: string };
+export type AiPassage = { from: number; anchor: string; anchorOffset: number; length: number };
 export type AiTurn = { question: string; answer: string };
 export const aiNoteLimit = 5;
 export const aiContextBytes = 48 * 1024;
@@ -23,6 +25,13 @@ export function aiRecentTurns(turns: readonly AiTurn[]): AiTurn[] {
     history.unshift({ question, answer });
   }
   return history;
+}
+
+export function aiReplyParts(answer: string, sources: readonly AiCitation[]) {
+  return answer.split(/(?<![\[\\])(\[[1-5]\])(?![\](])/gu).map((text, index) => ({
+    text,
+    source: index % 2 ? sources[Number(text[1]) - 1] : undefined,
+  }));
 }
 
 export function aiExcerpt(markdown: string, term: string) {
@@ -47,5 +56,10 @@ export function aiExcerpt(markdown: string, term: string) {
   let to = Math.min(markdown.length, from + 1800);
   if (/[\uDC00-\uDFFF]/.test(markdown[from] ?? '')) from--;
   if (/[\uDC00-\uDFFF]/.test(markdown[to] ?? '')) to++;
-  return `${from ? '…\n' : ''}${markdown.slice(from, to)}${to < markdown.length ? '\n…' : ''}`;
+  const anchor = markdown.slice(from, to);
+  return {
+    markdown: `${from ? '…\n' : ''}${anchor}${to < markdown.length ? '\n…' : ''}`,
+    passage: { from: Math.max(0, index), anchor, anchorOffset: Math.max(0, index) - from,
+      length: index < 0 ? 0 : Math.min(query.length, to - index) },
+  };
 }

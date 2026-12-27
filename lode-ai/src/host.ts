@@ -1,5 +1,5 @@
 import type { AiProvider } from './ai-connection';
-import type { AiTurn, SelectedAiScope } from './ai-context';
+import type { AiPassage, AiSource, AiTurn, SelectedAiScope } from './ai-context';
 
 type Endpoint = string | null;
 type ModelAction = { kind: 'import' } | { kind: 'pull'; link: string };
@@ -26,13 +26,15 @@ export interface AiChatView {
   path: string;
   folder?: string;
   selection: string;
+  selectionFrom?: number;
   notes: readonly string[];
   checkNote(path: string, signal: AbortSignal): Promise<void>;
   read(path: string, signal: AbortSignal): Promise<string>;
   search(term: string): readonly string[];
+  searchAttachments?(term: string, signal: AbortSignal): Promise<readonly AiSource[]>;
   active(): boolean;
   copy(text: string): Promise<void>;
   insert?: (text: string, replaceSelection?: boolean) => boolean;
   save(title: string, text: string): Promise<boolean>;
-  openNote(path: string): Promise<void>;
+  openNote(path: string, passage?: AiPassage): Promise<void>;
 }

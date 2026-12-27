@@ -12,7 +12,11 @@ Right-click a Markdown note in Files and choose **Ask AI…**, or run **Ask AI�
 
 To ask about a folder, right-click it in Files and choose **Ask AI about this folder…**. Use **Find notes** to narrow the results, then choose **Review notes** to see excerpts from up to five notes in the folder and its subfolders. If you save the response as a note, Lode saves it in that folder.
 
-Project search uses local keyword search and shares up to five excerpts only after you send. Linked notes and attachments are not added automatically. The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
+Project search uses local keyword search and shares up to five excerpts only after you send. On compatible desktop builds, select **Also search PDFs and transcripts** to include matching PDF text and WebVTT or SRT cues in the preview. Folder searches stay within that folder and its subfolders. Linked files are not added automatically.
+
+Click a citation such as **[1]** to check the source reviewed for that reply. Lode opens the matching text in a note, the cited PDF page with its search passage, or the transcript cue and seeks matching local media when available. The conversation stays open while you check sources on compatible builds. If the model omits citations, project-search replies still list the sources you sent.
+
+The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
 
 ### Connect a model
 

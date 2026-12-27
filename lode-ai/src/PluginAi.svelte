@@ -1,18 +1,18 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
-  import { aiContextBytes, aiExcerpt, aiNoteLimit, aiQuestionBytes, aiRecentTurns, utf8Size, type AiSource, type AiTurn, type SelectedAiScope } from './ai-context';
+  import { aiContextBytes, aiExcerpt, aiNoteLimit, aiQuestionBytes, aiRecentTurns, aiReplyParts, utf8Size, type AiCitation, type AiSource, type AiTurn, type SelectedAiScope } from './ai-context';
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
   import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, type AiConnection } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
-  type ConversationTurn = AiTurn & { links: { path: string; label: string }[]; scope: SelectedAiScope };
+  type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
   const presetPrompts: Prompt[] = [
     { id: 'summarize', name: 'Summarize', text: 'Summarize the attached material and list any action items.' },
     { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' },
     { id: 'outline', name: 'Create an outline', text: 'Organize the main points in the attached material into a Markdown outline.' },
   ];
-  let { host, initialScope, path, folder, selection, notes, checkNote, read, search, active, copy, insert, save, openNote }: AiChatView = $props();
+  let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, save, openNote }: AiChatView = $props();
 
   const promptStorage = 'lode.ai-prompts.v1';
   function loadPrompts(): Prompt[] {
@@ -40,6 +40,7 @@
   let chosen = $state.raw<string[]>([]);
   let filter = $state('');
   let term = $state('');
+  let includeAttachments = $state(false);
   let question = $state('');
   let savedPrompts = $state.raw(loadPrompts());
   let promptId = $state('');
@@ -76,7 +77,7 @@
       && note.toLowerCase().includes(noteQuery)).slice(0, 6) : []);
   const candidates = $derived(notes.filter((note) => note.toLowerCase().includes(filter.trim().toLowerCase())).slice(0, 50));
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
-    : scope === 'selected-notes' ? chosen.length > 0 : !!folder || !!term.trim());
+    : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
     && connectionReady && !loading && !request && !saving);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
@@ -99,19 +100,26 @@
       const list: AiSource[] = [];
       if (mode === 'selection') {
         await checkNote(path, controller.signal);
-        list.push({ markdown: selection });
+        list.push({ markdown: selection, open: () => openNote(path, selectionFrom === undefined ? undefined :
+          { from: selectionFrom, anchor: selection, anchorOffset: 0, length: selection.length }) });
       } else if (mode !== 'none') {
         const paths = mode === 'note' ? [path] : mode === 'selected-notes' ? chosen : search(query);
+        const attachments = mode === 'project-search' && includeAttachments && query
+          ? await searchAttachments?.(query, controller.signal) ?? [] : [];
+        const noteLimit = aiNoteLimit - Math.min(2, attachments.length);
         for (const candidate of paths) {
-          if (controller.signal.aborted || !active() || list.length >= aiNoteLimit) break;
+          if (controller.signal.aborted || !active() || list.length >= noteLimit) break;
           try {
             const markdown = await read(candidate, controller.signal);
-            list.push({ path: candidate, label: candidate, markdown: mode === 'project-search' ? aiExcerpt(markdown, query) : markdown });
+            const excerpt = mode === 'project-search' ? aiExcerpt(markdown, query) : undefined;
+            list.push({ label: candidate, markdown: excerpt?.markdown ?? markdown,
+              open: () => openNote(candidate, excerpt?.passage) });
           } catch (err) { if (mode !== 'project-search') throw err; }
         }
+        list.push(...attachments.slice(0, aiNoteLimit - list.length));
       }
       if (controller.signal.aborted || !active()) return;
-      if (!list.length) throw new Error(folder
+      if (!list.length) throw new Error(includeAttachments ? 'No readable notes, PDFs, or transcripts matched. Try another search.' : folder
         ? query ? 'No notes in this folder matched. Try another search.' : 'There are no readable notes in this folder.'
         : 'No readable notes matched. Try another search.');
       if (list.reduce((size, source) => size + utf8Size(source.markdown), 0) > aiContextBytes) {
@@ -199,9 +207,7 @@
         sources: included.map(({ label, markdown }) => ({ label: label ?? null, markdown })),
       }, current.signal);
       if (mounted && active() && request === current) {
-        const links = mode === 'project-search' ? included.flatMap(({ path, label }, index) =>
-          path ? [{ path, label: `[${index + 1}] ${label ?? path}` }] : []) : [];
-        const turn = { question: message, answer, links, scope: mode };
+        const turn = { question: message, answer, sources: included.map(({ label, open }) => ({ label, open })), scope: mode };
         if (side) sideTurns = [...sideTurns, turn];
         else {
           turns = [...turns, turn];
@@ -214,6 +220,10 @@
       }
     } catch (err) { if (mounted && active()) error = describe(err); }
     finally { if (mounted && request === current) request = undefined; }
+  }
+
+  function openSource(source: AiCitation) {
+    void source.open?.().catch((err) => { if (mounted && active()) error = describe(err); });
   }
 
   async function saveNote(text: string) {
@@ -268,17 +278,22 @@
         {:else}<p class="muted">No matching notes.</p>{/each}
       </div>
     {:else if scope === 'project-search'}
-      <label>{folder ? 'Find notes (optional)' : 'Search words or phrase'}
-        <input bind:value={term} oninput={invalidate} placeholder={folder ? 'Enter a word or phrase' : 'Search local notes'} />
+      <label>{folder && !includeAttachments ? 'Find notes (optional)' : 'Search words or phrase'}
+        <input bind:value={term} oninput={invalidate} placeholder="Enter a word or phrase" />
       </label>
-      <p class="muted">{folder ? 'Review excerpts from up to five notes in this folder and its subfolders.' : 'Review up to five matching excerpts before sending.'}</p>
+      {#if searchAttachments}
+        <label class="ai-checkbox"><input type="checkbox" bind:checked={includeAttachments} onchange={invalidate} />
+          Also search PDFs and transcripts
+        </label>
+      {/if}
+      <p class="muted">{folder ? 'Review up to five excerpts from this folder and its subfolders.' : 'Review up to five matching excerpts before sending.'}</p>
     {/if}
     {#if scope !== 'none'}
       <button class="secondary" disabled={!canPreview || loading} onclick={preview}>{loading ? 'Preparing…' : folder ? 'Review notes' : 'Preview context'}</button>
     {/if}
     {#each sources as source, index (source)}
       <details>
-        <summary>{source.label ? `[${index + 1}] ${source.label}` : 'Selected text'}</summary>
+        <summary>[{index + 1}] {source.label ?? 'Selected text'}</summary>
         <pre>{source.markdown}</pre>
       </details>
     {/each}
@@ -291,11 +306,11 @@
           <strong>You</strong>
           <pre>{turn.question}</pre>
           <strong>Response</strong>
-          <pre>{turn.answer}</pre>
-          {#if turn.links.length}
-            <div class="ai-actions">
-              {#each turn.links as link (link.path)}
-                <button class="secondary" disabled={!!request || saving} onclick={() => openNote(link.path)}>{link.label}</button>
+          <pre>{#each aiReplyParts(turn.answer, turn.sources) as { text, source }}{#if source?.open}<button class="ai-citation" type="button" title={source.label ?? 'Selected text'} aria-label={`${text} ${source.label ?? 'Selected text'}`} disabled={!!request || saving} onclick={() => openSource(source)}>{text}</button>{:else}{text}{/if}{/each}</pre>
+          {#if turn.scope === 'project-search' && turn.sources.length}
+            <div class="ai-actions" role="group" aria-label="Sources sent">
+              {#each turn.sources as source, index (source)}
+                <button class="secondary" disabled={!source.open || !!request || saving} onclick={() => openSource(source)}>[{index + 1}] {source.label}</button>
               {/each}
             </div>
           {/if}
@@ -420,8 +435,9 @@
   .ai-turn + .ai-turn { border-top: 1px solid var(--line); padding-top: .75rem; }
   .ai-replacement { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .55rem; }
   .ai-notes { display: grid; gap: .2rem; max-height: 9rem; overflow: auto; }
-  .ai-notes label { display: flex; gap: .35rem; align-items: baseline; overflow-wrap: anywhere; }
-  .ai-notes input { width: auto; }
+  .ai-notes label, .ai-checkbox { display: flex; gap: .35rem; align-items: baseline; overflow-wrap: anywhere; }
+  .ai-notes input, .ai-checkbox input { width: auto; }
+  .ai-citation { display: inline; padding: 0 .15em; color: var(--link); font: inherit; text-decoration: underline; }
   summary { cursor: pointer; overflow-wrap: anywhere; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 16rem; margin: 0; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; }
   p { margin: 0; }
