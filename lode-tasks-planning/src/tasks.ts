@@ -21,6 +21,7 @@ export interface PlannedTask {
   checked: boolean;
   status: TaskStatus;
   priority: TaskPriority;
+  assignee?: string;
   due?: string;
   scheduled?: string;
   start?: string;
@@ -66,10 +67,10 @@ export function scanTasks(path: string, source: string) {
       if (tag) tags.add(tagKey(tag.name));
     }
     const checked = source[marker] !== ' ';
-    const { due, scheduled, start: earliest, repeat, completion } = parts.fields;
+    const { assignee, due, scheduled, start: earliest, repeat, completion } = parts.fields;
     results.push({ path, source, line, from, to, marker, content, itemEnd: start + parent.to,
       title: parts.title, checked, status: checked ? 'done' : parts.fields.status === 'doing' ? 'doing' : 'todo',
-      priority: parts.priority, due, scheduled, start: earliest, repeat, completed: completion, tags: [...tags], parts });
+      priority: parts.priority, assignee, due, scheduled, start: earliest, repeat, completed: completion, tags: [...tags], parts });
   } });
   return results;
 }
@@ -89,9 +90,14 @@ export class TaskIndex {
   }
 }
 
-export interface TaskDetails extends TaskDates {
-  title: string;
+export interface CardDetails {
   priority: TaskPriority;
+  due?: string;
+  assignee?: string;
+}
+
+export interface TaskDetails extends TaskDates, CardDetails {
+  title: string;
   repeat?: string;
   id?: string;
   dependencies?: string;
@@ -101,14 +107,25 @@ export interface TaskEdit { from: number; to: number; insert: string }
 
 const mark = (status: TaskStatus) => status === 'done' ? 'x' : ' ';
 
+function cardFields({ priority, due, assignee }: CardDetails, previous?: PlannedTask): TaskFieldUpdates {
+  if (due && !taskDate(due)) throw new Error('Use a valid due date.');
+  const next = assignee?.trim();
+  const fields: TaskFieldUpdates = { priority, due: due || null };
+  if (next !== undefined && next !== (previous?.assignee ?? '')) {
+    if (/[\r\n[\]]/u.test(next)) throw new Error('Enter an assignee on one line without square brackets.');
+    fields.assignee = next || null;
+  }
+  return fields;
+}
+
 function detailsFields(details: TaskDetails, previous?: PlannedTask) {
-  const { title, due, scheduled, start, priority, repeat, id, dependencies } = details;
+  const { title, scheduled, start, repeat, id, dependencies } = details;
   if (!title.trim() || /[\r\n]/u.test(title)) throw new Error('Enter a task title on one line.');
-  if ([due, scheduled, start].some((value) => value && !taskDate(value))) throw new Error('Use valid task dates.');
+  if ([scheduled, start].some((value) => value && !taskDate(value))) throw new Error('Use valid task dates.');
   if (repeat && repeat.trim() !== previous?.repeat?.trim() && !parseRepeat(repeat)) {
     throw new Error('Use a supported repeat rule, such as “every week” or “every 2 months”.');
   }
-  const fields: TaskFieldUpdates = { due: due || null, scheduled: scheduled || null, start: start || null, priority, repeat: repeat?.trim() || null };
+  const fields: TaskFieldUpdates = { ...cardFields(details, previous), scheduled: scheduled || null, start: start || null, repeat: repeat?.trim() || null };
   const nextId = id?.trim();
   const nextDependencies = dependencies?.trim();
   const previousId = previous?.parts.fields.id ?? '';
@@ -134,7 +151,8 @@ function detailsFields(details: TaskDetails, previous?: PlannedTask) {
 function buildLine(task: PlannedTask, status: TaskStatus, updates: TaskFieldUpdates, title?: string, newOccurrence = false) {
   const body = updateTaskParts(task.parts, updates, title, newOccurrence);
   const marker = task.marker - task.from;
-  const prefix = task.line.slice(0, marker) + mark(status) + task.line.slice(marker + 1, task.content - task.from);
+  const checkbox = status === task.status ? task.line[marker] : mark(status);
+  const prefix = task.line.slice(0, marker) + checkbox + task.line.slice(marker + 1, task.content - task.from);
   return prefix + (body && !/[ \t]$/u.test(prefix) ? ' ' : '') + body;
 }
 
@@ -148,16 +166,23 @@ function lineEdit(task: PlannedTask, line: string): TaskEdit[] {
   return line === task.line ? [] : [{ from: task.from, to: task.to, insert: line }];
 }
 
-export function editTaskDetails(task: PlannedTask, details: TaskDetails) {
-  const fields = detailsFields(details, task);
+function editFields(task: PlannedTask, fields: TaskFieldUpdates, title?: string) {
   const fromTask = { ...task.parts.fields, ...task, repeat: task.repeat?.trim() };
   const updates: TaskFieldUpdates = {};
   for (const key of Object.keys(fields) as (keyof TaskFieldUpdates)[]) {
     if (fields[key] !== (fromTask[key] ?? null)) updates[key] = fields[key];
   }
-  const title = details.title.trim() === task.title ? undefined : details.title.trim();
   if (!title && !Object.keys(updates).length) return [];
   return lineEdit(task, buildLine(task, task.status, updates, title));
+}
+
+export function editTaskDetails(task: PlannedTask, details: TaskDetails) {
+  const title = details.title.trim();
+  return editFields(task, detailsFields(details, task), title === task.title ? undefined : title);
+}
+
+export function editTaskCard(task: PlannedTask, details: CardDetails) {
+  return editFields(task, cardFields(details, task));
 }
 
 export function moveTaskDate(task: PlannedTask, field: TaskDateField, date: string): TaskEdit[] {

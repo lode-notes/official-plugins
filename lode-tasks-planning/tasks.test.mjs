@@ -8,11 +8,12 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false, watch: null },
 });
 after(() => server.close());
-const { TaskIndex, scanTasks, applyTaskEdits, blockedTasks, changeTaskStatus, editTaskDetails } = await server.ssrLoadModule('/src/tasks.ts');
+const { TaskIndex, scanTasks, applyTaskEdits, blockedTasks, changeTaskStatus, editTaskDetails, editTaskCard } = await server.ssrLoadModule('/src/tasks.ts');
 const { nextOccurrence, parseRepeat } = await server.ssrLoadModule('/src/recurrence.ts');
 const { taskEvents } = await server.ssrLoadModule('/src/timeline.ts');
 const { parseTaskQuery } = await server.ssrLoadModule('/src/query.ts');
 const { parseMarkdownBoard, moveBoardCard } = await server.ssrLoadModule('/src/markdown-board.ts');
+const { boardTaskKeys, sortLane } = await server.ssrLoadModule('/src/board-order.ts');
 
 test('board recognition skips ordinary notes and Markdown examples', () => {
   const columns = '```md\n## Example\n- [ ] Fake\n```\n\n## To do\n\n> - [ ] Quoted\n\n- [ ] Real\n    - [ ] Nested\n';
@@ -87,6 +88,30 @@ test('scheduling edits preserve Markdown, legacy inline fields, literal tokens, 
   const planned = applyTaskEdits(source, editTaskDetails(task, { ...task, scheduled: '2026-12-12' }));
   assert.match(planned, /\[scheduled:: 2026-12-12\] \^review/u);
   assert.equal(scanTasks('Project.md', planned)[0].due, '2026-12-15');
+});
+
+test('card fields update only the checkbox line and can be cleared', () => {
+  const source = '> - [X] **Review** `[assignee:: example]` 🔁 every week ⏫ [due:: 2026-12-15] ^review\n>   - [ ] Child\n';
+  const [before] = scanTasks('Work.md', source);
+  const updated = applyTaskEdits(source, editTaskCard(before, { priority: 'low', due: '2026-12-30', assignee: 'Dana ⏫ Lee' }));
+  assert.equal(updated, source.replace('⏫ [due:: 2026-12-15]', '🔽 [due:: 2026-12-30] [assignee:: Dana ⏫ Lee]'));
+  const [after] = scanTasks('Work.md', updated);
+  assert.equal(after.assignee, 'Dana ⏫ Lee');
+  assert.equal(after.title, before.title);
+  assert.equal(after.repeat, before.repeat);
+  assert.equal(applyTaskEdits(updated, editTaskCard(after, { priority: 'normal', due: '', assignee: '' })),
+    source.replace(' ⏫ [due:: 2026-12-15]', ''));
+});
+
+test('lane ordering survives offset and metadata edits and distinguishes duplicate titles', () => {
+  const source = '- [ ] Review\n- [ ] Review ^review\n- [ ] Review\n';
+  const original = scanTasks('Work.md', source);
+  const keys = boardTaskKeys(original);
+  assert.equal(new Set(keys.values()).size, 3);
+  const order = [keys.get(original[2]), keys.get(original[1]), keys.get(original[0])];
+  const updated = scanTasks('Work.md', '# New heading\n\n' +
+    source.replace('Review ^review', 'Renamed 📅 2026-12-31 ^review').replace('Review\n', 'Review [assignee:: Dana]\n') + '- [ ] New\n');
+  assert.deepEqual(sortLane([...updated], boardTaskKeys(updated), order), [updated[2], updated[1], updated[0], updated[3]]);
 });
 
 test('calendar and agenda distinguish date kinds and combine dates on the same day', () => {

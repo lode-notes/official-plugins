@@ -3,19 +3,40 @@
   import { noteTitle } from './markdown';
   import { taskPriorities, taskStatuses } from './metadata';
   import type { TaskStatus } from './metadata';
-  import type { PlannedTask } from './tasks';
+  import type { CardDetails, PlannedTask } from './tasks';
+  import { taskKey } from './timeline';
 
-  let { task, today, busy, blocked, eventLabel, draggable = false, onstatus, onedit, onopen, ondragstart, ondragend }: {
+  let { task, today, busy, blocked, eventLabel, boardActions, dropEdge, draggable = false,
+    onstatus, onedit, onopen, ondragstart, ondragend, onsavedetails }: {
     task: PlannedTask; today: string; busy: boolean; blocked?: string; eventLabel?: Snippet; draggable?: boolean;
+    boardActions?: Snippet; dropEdge?: 'before' | 'after';
     onstatus: (task: PlannedTask, status: TaskStatus) => void;
     onedit: (task: PlannedTask) => void; onopen: (task: PlannedTask) => void;
     ondragstart?: (event: DragEvent, task: PlannedTask) => void; ondragend?: () => void;
+    onsavedetails?: (task: PlannedTask, details: CardDetails) => Promise<boolean>;
   } = $props();
   const priority = $derived(taskPriorities.find(({ id }) => id === task.priority));
   const title = $derived(task.title || 'Untitled task');
+  let editing = $state.raw<PlannedTask>();
+  let details = $state<CardDetails>({ priority: 'normal' });
+
+  function toggleDetails() {
+    if (editing) {
+      editing = undefined;
+      return;
+    }
+    editing = task;
+    details = { priority: task.priority, due: task.due ?? '', assignee: task.assignee ?? '' };
+  }
+
+  async function saveDetails(event: SubmitEvent) {
+    event.preventDefault();
+    if (editing && await onsavedetails?.(editing, details)) editing = undefined;
+  }
 </script>
 
-<li class="task-card" class:completed={task.checked} {draggable}
+<li class="task-card" class:completed={task.checked} draggable={draggable && !editing}
+  data-task-key={taskKey(task)} class:drop-before={dropEdge === 'before'} class:drop-after={dropEdge === 'after'}
   ondragstart={(event) => ondragstart?.(event, task)} ondragend={() => ondragend?.()}>
   <div class="task-main">
     <input type="checkbox" aria-label={task.checked ? 'Reopen ' + title : 'Complete ' + title} checked={task.checked}
@@ -30,6 +51,7 @@
     {#if task.start}<span>Starts <time datetime={task.start}>{task.start}</time></span>{/if}
     {#if task.completed && task.checked}<span>Done <time datetime={task.completed}>{task.completed}</time></span>{/if}
     {#if priority?.symbol}<span class="priority" data-priority={priority.id}>{priority.label} priority</span>{/if}
+    {#if task.assignee}<span>Assigned to {task.assignee}</span>{/if}
     {#if task.repeat}<span title={task.repeat}>↻ {task.repeat}</span>{/if}
     {#if blocked}<span class="blocked">Blocked · {blocked}</span>{/if}
   </div>
@@ -37,6 +59,25 @@
     onchange={(event) => { const next = event.currentTarget.value as TaskStatus; event.currentTarget.value = task.status; onstatus(task, next); }}>
     {#each taskStatuses as status (status.id)}<option value={status.id}>{status.label}</option>{/each}
   </select>
+  {#if onsavedetails}
+    <div class="card-actions">
+      <button type="button" class="secondary" aria-expanded={Boolean(editing)} aria-label={'Edit card details for ' + title}
+        disabled={busy} onclick={toggleDetails}>Card details</button>
+      {@render boardActions?.()}
+    </div>
+    {#if editing}
+      <form class="card-fields" onsubmit={saveDetails}>
+        <fieldset disabled={busy}>
+          <label>Priority <select aria-label="Priority" bind:value={details.priority}>
+            {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
+          </select></label>
+          <label>Due date <input type="date" min="0001-01-01" max="9999-12-31" bind:value={details.due} /></label>
+          <label>Assignee <input bind:value={details.assignee} /></label>
+          <button type="submit" class="primary">Save details</button>
+        </fieldset>
+      </form>
+    {/if}
+  {/if}
 </li>
 
 <style>
@@ -50,6 +91,13 @@
   .task-detail { display: flex; min-width: 0; flex-wrap: wrap; gap: 3px 9px; color: var(--muted); font-size: .78em; grid-column: 1 / -1; }
   .task-detail span { overflow-wrap: anywhere; }
   .task-link { color: var(--accent); padding: 0; overflow-wrap: anywhere; text-align: start; }
-  select { grid-column: 2; grid-row: 1; font-size: .76em; padding: 2px 4px; }
+  .task-card > select { grid-column: 2; grid-row: 1; font-size: .76em; padding: 2px 4px; }
+  .card-actions, .card-fields { grid-column: 1 / -1; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+  .card-fields fieldset { display: grid; min-width: 0; gap: 4px; margin: 0; padding: 4px 0; border: 0; }
+  .card-fields label { display: grid; gap: 2px; font-size: .85em; }
+  .card-fields input { min-width: 0; }
+  .drop-before { box-shadow: 0 -3px var(--accent); }
+  .drop-after { box-shadow: 0 3px var(--accent); }
   .overdue, .blocked, .priority[data-priority='highest'], .priority[data-priority='high'] { color: var(--warning); }
 </style>

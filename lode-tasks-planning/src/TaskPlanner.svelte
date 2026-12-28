@@ -8,6 +8,7 @@
   import List from '@lucide/svelte/icons/list';
   import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+  import { boardTaskKeys, loadBoardOrder, saveBoardOrder, sortLane } from './board-order';
   import { calendarDate, shiftDay, templateDate, type JournalKind } from './markdown';
   import { loadSettings, maxPlannerFilterName, saveSettings } from './settings';
   import type { InboxDateFilter, PlannerFilters, PlannerView, SavedPlannerFilter } from './settings';
@@ -15,8 +16,8 @@
   import { taskPriorities, taskStatuses } from './metadata';
   import type { TaskStatus } from './metadata';
   import { taskDate } from './recurrence';
-  import { changeTaskStatus, editTaskDetails, moveTaskDate, newTaskLine } from './tasks';
-  import type { PlannedTask, TaskDateField, TaskDetails } from './tasks';
+  import { changeTaskStatus, editTaskCard, editTaskDetails, moveTaskDate, newTaskLine } from './tasks';
+  import type { CardDetails, PlannedTask, TaskDateField, TaskDetails } from './tasks';
   import { compareTasks, taskDateLabels, taskEvents, taskKey } from './timeline';
   import type { TaskEvent } from './timeline';
   import TaskCalendar from './TaskCalendar.svelte';
@@ -37,6 +38,7 @@
     { id: 'board', title: 'Kanban', icon: Columns2 },
   ] as const;
   const dragType = 'application/x-lode-planned-task';
+  type BoardDrop = { status: TaskStatus; target?: string; edge?: 'before' | 'after' };
   const pageSize = 40;
   const readableDay = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
   const now = new Date();
@@ -61,23 +63,32 @@
   let dragging = $state.raw<PlannedTask>();
   let draggedDateField = $state<TaskDateField>();
   let dropDay = $state<string>();
-  let dropStatus = $state<TaskStatus>();
+  let boardDrop = $state.raw<BoardDrop>();
+  let boardOrder = $state.raw(untrack(() => loadBoardOrder(project)));
   let limit = $state(pageSize);
   let saving = $state(false);
   let error = $state('');
   let feedback = $state('');
   const busy = $derived(saving);
   const blocked = $derived(planning.blocked);
+  const sortedTasks = $derived([...planning.tasks].sort(compareTasks));
   const matches = $derived.by(() => {
     const words = filters.query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
-    return planning.tasks.filter((task) => {
+    return sortedTasks.filter((task) => {
       if (filters.priority && task.priority !== filters.priority) return false;
-      const text = (task.title + ' ' + task.path + ' ' + (task.repeat ?? '')).toLowerCase();
+      const text = [task.title, task.path, task.repeat, task.assignee].join(' ').toLowerCase();
       return words.every((word) => text.includes(word));
-    }).sort(compareTasks);
+    });
   });
   const visible = $derived(matches.filter((task) => filters.showDone || !task.checked));
-  const columns = $derived(taskStatuses.map((lane) => ({ ...lane, tasks: matches.filter((task) => task.status === lane.id) })));
+  const boardKeys = $derived(boardTaskKeys(planning.tasks));
+  const lanes = $derived(taskStatuses.map((lane) => ({
+    ...lane, tasks: sortLane(sortedTasks.filter((task) => task.status === lane.id), boardKeys, boardOrder[lane.id]),
+  })));
+  const columns = $derived.by(() => {
+    const matching = new Set(matches);
+    return lanes.map((lane) => ({ ...lane, tasks: lane.tasks.filter((task) => matching.has(task)) }));
+  });
   const events = $derived(taskEvents(visible, filters.dateMode));
   const selectedDate = $derived(taskDate(day) ?? now);
   const selectedEvents = $derived(events.get(day) ?? []);
@@ -182,11 +193,11 @@
   }
 
   async function mutate(action: () => Promise<void>, success?: string) {
-    if (busy) return;
+    if (busy) return false;
     saving = true;
     error = feedback = '';
-    try { await action(); if (success) feedback = success; }
-    catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
+    try { await action(); if (success) feedback = success; return true; }
+    catch (failure) { error = failure instanceof Error ? failure.message : String(failure); return false; }
     finally { saving = false; }
   }
 
@@ -204,6 +215,10 @@
     return mutate(() => planning.saveEdits(task, changeTaskStatus(task, status)));
   }
 
+  function saveCardDetails(task: PlannedTask, details: CardDetails) {
+    return mutate(() => planning.saveEdits(task, editTaskCard(task, details)), 'Task saved');
+  }
+
   function beginDrag(event: DragEvent, task: PlannedTask, field?: TaskDateField) {
     if (busy || !event.dataTransfer || !(event.target instanceof Element) || event.target.closest('button, input, select')) {
       event.preventDefault();
@@ -218,23 +233,52 @@
   function endDrag() {
     dragging = undefined;
     draggedDateField = undefined;
-    dropStatus = undefined;
+    boardDrop = undefined;
     dropDay = undefined;
   }
 
+  function boardDestination(event: DragEvent, status: TaskStatus): BoardDrop {
+    const card = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-task-key]') : null;
+    if (!card) return { status };
+    const { top, height } = card.getBoundingClientRect();
+    return { status, target: card.dataset.taskKey, edge: event.clientY < top + height / 2 ? 'before' : 'after' };
+  }
+
   function dragOver(event: DragEvent, status: TaskStatus) {
-    if (!dragging || dragging.status === status || busy || !event.dataTransfer?.types.includes(dragType)) return;
+    if (!dragging || busy || !event.dataTransfer?.types.includes(dragType)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
-    dropStatus = status;
+    const destination = boardDestination(event, status);
+    boardDrop = destination.target === taskKey(dragging) ? undefined : destination;
   }
 
   function drop(event: DragEvent, status: TaskStatus) {
     const task = dragging;
     if (!task || event.dataTransfer?.getData(dragType) !== taskKey(task)) return;
     event.preventDefault();
+    const destination = boardDestination(event, status);
     endDrag();
-    if (task.status !== status) void statusTask(task, status);
+    void moveCard(task, destination);
+  }
+
+  function moveCard(task: PlannedTask, { status, target, edge }: BoardDrop) {
+    const key = boardKeys.get(task);
+    if (!key || target === taskKey(task) || planning.snapshot.indexing) return;
+    const lane = lanes.find(({ id }) => id === status)!;
+    const remaining = lane.tasks.filter((item) => item !== task);
+    const neighbor = target ? remaining.findIndex((item) => taskKey(item) === target) : remaining.length;
+    if (neighbor < 0) return;
+    const index = neighbor + (edge === 'after' ? 1 : 0);
+    if (task.status === status && lane.tasks[index] === task) return;
+    const order = remaining.map((item) => boardKeys.get(item)!);
+    order.splice(index, 0, key);
+    const next = { ...boardOrder, [status]: order };
+    if (task.status !== status) next[task.status] = boardOrder[task.status]?.filter((item) => item !== key);
+    return mutate(async () => {
+      await planning.saveEdits(task, changeTaskStatus(task, status));
+      saveBoardOrder(project, next);
+      boardOrder = next;
+    }, 'Card moved to ' + lane.label + '.');
   }
 
   function dragOverDay(event: DragEvent, date: string) {
@@ -365,16 +409,27 @@
   {:else if view === 'board'}
     <div class="kanban" aria-label="Task Kanban">
       {#each columns as lane (lane.id)}
-        <section class="kanban-lane" class:drop-target={dropStatus === lane.id} aria-label={lane.label}
+        <section class="kanban-lane" class:drop-target={boardDrop?.status === lane.id} aria-label={lane.label}
           ondragover={(event) => dragOver(event, lane.id)} ondrop={(event) => drop(event, lane.id)}
           ondragleave={(event) => {
-            if (dropStatus === lane.id && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) dropStatus = undefined;
+            if (boardDrop?.status === lane.id && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) boardDrop = undefined;
           }}>
           <h3>{lane.label} <small class="muted">{lane.tasks.length}</small></h3>
           <ul class="task-rows" aria-label={lane.label + ' tasks'}>
-            {#each lane.tasks.slice(0, limit) as task (taskKey(task))}
-              <TaskCard {task} {today} {busy} blocked={blocked.get(task)} draggable={!busy} onstatus={statusTask} onedit={edit} {onopen}
-                ondragstart={beginDrag} ondragend={endDrag} />
+            {#each lane.tasks.slice(0, limit) as task, index (boardKeys.get(task))}
+              <TaskCard {task} {today} {busy} blocked={blocked.get(task)}
+                draggable={!busy && !planning.snapshot.indexing} dropEdge={boardDrop?.target === taskKey(task) ? boardDrop?.edge : undefined}
+                onstatus={statusTask} onedit={edit} {onopen} onsavedetails={saveCardDetails}
+                ondragstart={beginDrag} ondragend={endDrag}>
+                {#snippet boardActions()}
+                  <button type="button" class="secondary" aria-label={'Move up: ' + task.title}
+                    disabled={busy || planning.snapshot.indexing || index === 0}
+                    onclick={() => moveCard(task, { status: lane.id, target: taskKey(lane.tasks[index - 1]), edge: 'before' })}>↑</button>
+                  <button type="button" class="secondary" aria-label={'Move down: ' + task.title}
+                    disabled={busy || planning.snapshot.indexing || index === lane.tasks.length - 1}
+                    onclick={() => moveCard(task, { status: lane.id, target: taskKey(lane.tasks[index + 1]), edge: 'after' })}>↓</button>
+                {/snippet}
+              </TaskCard>
             {/each}
           </ul>
           {#if lane.tasks.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>Show more tasks</button>{/if}

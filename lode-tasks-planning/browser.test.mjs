@@ -124,7 +124,7 @@ async function withPlanner({ mobile = false, modify = true }, check) {
         },
       };
     }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify });
-    await page.goto(server.resolvedUrls.local[0]);
+    await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded', timeout: 35_000 });
     await page.getByRole('button', { name: 'Open project', exact: true }).first().click();
     await page.getByRole('button', { name: mobile ? 'Tasks fixture' : 'Open folder…', exact: true }).click();
     await page.waitForFunction(() => window.plannerActivation, undefined, { timeout: 15_000 });
@@ -253,6 +253,46 @@ test('calendar drops update only the date represented by the dragged task or dat
     await card.getByText('Starts', { exact: true }).waitFor();
   }));
 
+test('planner Kanban edits the source task and remembers card order after reopening', { timeout: 60_000 }, () =>
+  withPlanner({}, async (page, run) => {
+    const planner = page.getByRole('dialog', { name: 'Tasks and Planning', exact: true });
+    const openBoard = async () => {
+      await run('Open task planner');
+      await planner.getByRole('button', { name: 'Kanban', exact: true }).click();
+      await planner.getByLabel('Filter tasks').fill('Work.md');
+    };
+    const todo = planner.getByRole('list', { name: 'To do tasks', exact: true });
+    const doing = planner.getByRole('list', { name: 'In progress tasks', exact: true });
+    const card = (lane, title) => lane.locator('.task-card').filter({ has: page.getByRole('button', { name: 'Edit ' + title, exact: true }) });
+    const titles = (lane) => lane.locator('.task-title').allTextContents();
+    const source = () => page.evaluate(() => window.readNote('Work.md'));
+    const original = await source();
+
+    await openBoard();
+    await card(todo, 'Editorial').dragTo(card(todo, 'Review'), { sourcePosition: { x: 4, y: 4 }, targetPosition: { x: 4, y: 3 } });
+    await planner.getByText('Card moved to To do.', { exact: true }).waitFor();
+    assert.deepEqual(await titles(todo), ['Editorial', 'Review', 'Draft']);
+    assert.equal(await source(), original);
+
+    const review = card(todo, 'Review');
+    await review.getByRole('button', { name: 'Edit card details for Review' }).click();
+    await review.getByLabel('Priority', { exact: true }).selectOption('high');
+    await review.getByLabel('Due date', { exact: true }).fill('2026-12-31');
+    await review.getByLabel('Assignee', { exact: true }).fill('Dana Lee');
+    await review.getByRole('button', { name: 'Save details' }).click();
+    await review.getByText('Assigned to Dana Lee').waitFor();
+    assert.equal(await source(), original.replace('📅 2026-12-15', '📅 2026-12-31 ⏫ [assignee:: Dana Lee]'));
+    await planner.getByRole('button', { name: 'Close dialog' }).click();
+
+    await openBoard();
+    await card(todo, 'Review').getByText('Assigned to Dana Lee').waitFor();
+    assert.deepEqual(await titles(todo), ['Editorial', 'Review', 'Draft']);
+    await card(todo, 'Review').dragTo(planner.getByRole('region', { name: 'In progress', exact: true }),
+      { sourcePosition: { x: 4, y: 4 } });
+    await card(doing, 'Review').waitFor();
+    assert.match(await source(), /\[assignee:: Dana Lee\] <!-- lode-task:doing -->/u);
+  }));
+
 test('named planner filters restore the view and filter fields across planner sessions', { timeout: 60_000 }, () =>
   withPlanner({}, async (page, run) => {
     await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
@@ -304,6 +344,16 @@ test('named planner filters restore the view and filter fields across planner se
 
 test('mobile board moves use the touch controls and save to the note', { timeout: 60_000 }, () =>
   withPlanner({ mobile: true }, async (page, run) => {
+    await run('Open task planner');
+    const planner = page.getByRole('dialog', { name: 'Tasks and Planning' });
+    await planner.getByRole('button', { name: 'Kanban', exact: true }).tap();
+    await planner.getByLabel('Filter tasks').fill('Work.md');
+    const todo = planner.getByRole('list', { name: 'To do tasks', exact: true });
+    await todo.getByRole('button', { name: 'Move up: Editorial' }).tap();
+    await planner.getByText('Card moved to To do.', { exact: true }).waitFor();
+    assert.deepEqual(await todo.locator('.task-title').allTextContents(), ['Editorial', 'Review', 'Draft']);
+    await planner.getByRole('button', { name: 'Close dialog' }).tap();
+
     await page.getByRole('button', { name: 'Toggle project sidebar' }).tap();
     await page.locator('button[data-tree-path="Board.md"]').tap();
     await page.locator('[data-note-path="Board.md"]').waitFor();
@@ -327,5 +377,15 @@ test('board moves respect a denied note modification grant', { timeout: 60_000 }
     await board.getByLabel('Destination').selectOption({ label: 'End of Done' });
     await board.getByRole('button', { name: 'Move card', exact: true }).click();
     await board.getByRole('alert').filter({ hasText: 'needs vault:modify' }).waitFor();
+    assert.equal(await page.evaluate(() => window.readNote('Board.md')), source);
+    await board.getByRole('button', { name: 'Close dialog' }).click();
+
+    await run('Open task planner');
+    const planner = page.getByRole('dialog', { name: 'Tasks and Planning' });
+    await planner.getByRole('button', { name: 'Kanban', exact: true }).click();
+    await planner.getByRole('button', { name: 'Edit card details for First', exact: true }).click();
+    await planner.getByLabel('Assignee', { exact: true }).fill('Dana');
+    await planner.getByRole('button', { name: 'Save details' }).click();
+    await planner.getByRole('alert').filter({ hasText: 'needs vault:modify' }).waitFor();
     assert.equal(await page.evaluate(() => window.readNote('Board.md')), source);
   }));

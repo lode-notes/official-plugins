@@ -13,13 +13,13 @@ export const taskPriorities = [
 export type TaskPriority = typeof taskPriorities[number]['id'];
 
 const emojiFields = { '📅': 'due', '⏳': 'scheduled', '🛫': 'start', '✅': 'completion', '➕': 'created', '🔁': 'repeat', '❌': 'cancelled' } as const;
-type Field = typeof emojiFields[keyof typeof emojiFields] | 'priority' | 'status' | 'spawned' | 'id' | 'dependencies' | 'extra';
+type Field = typeof emojiFields[keyof typeof emojiFields] | 'priority' | 'assignee' | 'status' | 'spawned' | 'id' | 'dependencies' | 'extra';
 export type TaskFields = Partial<Record<Field, string>>;
 export interface TaskField { key: Field; value: string; from: number; to: number; raw: string; format: 'emoji' | 'inline' | 'comment' }
 type Range = { from: number; to: number };
 const priorityBySymbol = new Map<string, TaskPriority>(taskPriorities.filter(({ symbol }) => symbol).map(({ symbol, id }) => [symbol, id]));
 const emojiByField = new Map<Field, string>(Object.entries(emojiFields).map(([mark, field]) => [field, mark]));
-const tokenStart = /(?:\[(?:due|scheduled|start|completion|created|repeat|priority|cancelled)\s*::|<!--\s*lode-(?:task:|repeat)|📅|⏳|🛫|✅|➕|🔁|❌|🆔|⛔|🏁|🔺|⏫|🔼|🔽|⏬)/giu;
+const tokenStart = /(?:\[assignee[ \t]*::[^[\]\r\n]*\]|\[(?:due|scheduled|start|completion|created|repeat|priority|cancelled)\s*::|<!--\s*lode-(?:task:|repeat)|📅|⏳|🛫|✅|➕|🔁|❌|🆔|⛔|🏁|🔺|⏫|🔼|🔽|⏬)/giu;
 const blockId = /[ \t]+\^[\w-]+(?=[ \t]*$)/u;
 
 export const validTaskId = (value: string) => /^[A-Za-z0-9_-]+$/u.test(value);
@@ -46,7 +46,9 @@ export function taskParts(body: string, base: number, protectedRanges: readonly 
     if (inline) {
       const key = inline[1].toLowerCase() as Field;
       const value = inline[2].trim();
-      if (key === 'repeat' ? value : key === 'priority' ? taskPriorities.some(({ id }) => id === value.toLowerCase()) : taskDate(value)) {
+      const valid = key === 'assignee' || (key === 'repeat' ? Boolean(value)
+        : key === 'priority' ? taskPriorities.some(({ id }) => id === value.toLowerCase()) : Boolean(taskDate(value)));
+      if (valid) {
         add(key, key === 'priority' ? value.toLowerCase() : value, inline[0], 'inline');
       }
     } else if (comment) add(comment[1] === 'repeat' ? 'spawned' : 'status', comment[1] === 'repeat' ? 'yes' : 'doing', comment[0], 'comment');
@@ -91,6 +93,7 @@ function writeToken(key: Field, value: string | null, format: TaskField['format'
   if (key === 'spawned') return '<!-- lode-repeat -->';
   if (key === 'id') return '🆔 ' + value;
   if (key === 'dependencies') return '⛔ ' + value;
+  if (key === 'assignee') return '[assignee:: ' + value + ']';
   if (key === 'priority') {
     if (value === 'normal') return '';
     return format === 'inline' ? '[priority:: ' + value + ']' : taskPriorities.find(({ id }) => id === value)?.symbol ?? '';
@@ -103,7 +106,7 @@ function writeToken(key: Field, value: string | null, format: TaskField['format'
 export function updateTaskParts(parts: ReturnType<typeof taskParts>, update: TaskFieldUpdates, title?: string, removeBlockId = false) {
   const keys = Object.keys(update) as Field[];
   const existing = new Set(parts.tokens.map(({ key }) => key));
-  const style = parts.tokens.some((token) => token.format === 'inline') && !parts.tokens.some((token) => token.format === 'emoji' && emojiByField.has(token.key))
+  const style = parts.tokens.some((token) => token.format === 'inline' && token.key !== 'assignee') && !parts.tokens.some((token) => token.format === 'emoji' && emojiByField.has(token.key))
     ? 'inline' : 'emoji';
   const last = new Map(parts.tokens.map((token) => [token.key, token]));
   const tokenText = (token: TaskField) => keys.includes(token.key)

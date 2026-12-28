@@ -15,6 +15,7 @@
   let title = $state(untrack(() => task?.title ?? ''));
   let priority = $state<TaskPriority>(untrack(() => task?.priority ?? 'normal'));
   let due = $state(untrack(() => task?.due ?? ''));
+  let assignee = $state(untrack(() => task?.assignee ?? ''));
   let scheduled = $state(untrack(() => task ? task.scheduled ?? '' : initialDay ?? ''));
   let start = $state(untrack(() => task?.start ?? ''));
   let repeat = $state(untrack(() => task?.repeat ?? ''));
@@ -26,7 +27,7 @@
   }));
 </script>
 
-<form class="task-form" onsubmit={(event) => { event.preventDefault(); onsubmit({ title, priority, due, scheduled, start, repeat, id, dependencies }, path || undefined); }}>
+<form class="task-form" onsubmit={(event) => { event.preventDefault(); onsubmit({ title, priority, assignee, due, scheduled, start, repeat, id, dependencies }, path || undefined); }}>
   <h3>{task ? 'Edit task' : 'Add task'}</h3>
   <label>Task title <input required maxlength="2000" bind:value={title} /></label>
   {#if !task}
@@ -46,6 +47,7 @@
     <label>Priority <select bind:value={priority}>
       {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
     </select></label>
+    <label>Assignee <input bind:value={assignee} /></label>
   </div>
   <label>Repeat <input placeholder="No recurrence" list={choices} maxlength="120" bind:value={repeat} /></label>
   <datalist id={choices}>{#each repeatPresets as rule (rule)}<option value={rule}></option>{/each}</datalist>

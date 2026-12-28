@@ -8,6 +8,8 @@ Run **Open task planner**, **Open task calendar**, or **Create task** in the com
 
 In the task calendar, select a day and drag a task’s **Due**, **Scheduled**, or **Starts** label to another day. If the task shows only one date label, you can also drag the card. The move updates that date on the original Markdown checkbox. You can also change dates with the task’s Edit button.
 
+In the planner’s **Kanban** view, open **Card details** to change the priority, due date, or assignee on the original checkbox line. Assignees are plain text stored as `[assignee:: Dana Lee]`. Drag a card before or after another card, or use the up and down buttons. The planner remembers each project’s lane order on this device without rearranging the note files.
+
 Open an existing `kanban-plugin` Markdown note and run **Open Markdown board** in the command palette. Drag cards within or between columns, or select a card and choose a destination using the move controls. Moves save to the original note. Archived cards, board settings, and Markdown details such as nested lists, links, and tags stay in the file.
 
 ## Development
