@@ -1,0 +1,7 @@
+{
+  "name": "lode-images-plugin",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node --test", "build": "node build.mjs" }
+}

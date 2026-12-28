@@ -1,0 +1,11 @@
+{
+  "id": "lode-tools.image-grids",
+  "name": "Lode Images",
+  "author": "Lode",
+  "version": "0.2.0",
+  "apiVersion": 15,
+  "description": "Arrange and reorder Markdown image grids, and resize, convert, and compress attachments offline.",
+  "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write", "attachments:read", "attachments:write"],
+  "platforms": ["desktop"],
+  "markdownBlocks": [{ "id": "grid", "body": "markdown" }]
+}
