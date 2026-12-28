@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseHTML } from 'linkedom';
-import { mountBrowser } from './src/browser.js';
-import { readPreferences, writePreferences } from './src/preferences.js';
-import { activate } from './src/webview.js';
+import { mountBrowser } from './src/loose-files/browser.js';
+import { readPreferences, writePreferences } from './src/loose-files/preferences.js';
+import { activate } from './src/loose-files/webview.js';
 
 const settle = () => new Promise(setImmediate);
 

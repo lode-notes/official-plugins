@@ -12,9 +12,7 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
 - [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, live task queries, and editable Kanban boards in Markdown notes on desktop and mobile.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
-- [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
-- [Loose Files](lode-loose-files/) browses user-selected external folders beside the editor and imports copies into the project on desktop builds with Plugin API 15.
-- [Project Importer](lode-importer/) previews note exports and spreadsheet rows before importing Markdown and attachments on desktop builds with Plugin API 15.
+- [Import & Capture](lode-import-inbox/) reviews file conversions from a watched folder, previews and imports note exports, and browses read-only external folders beside the desktop editor. The project inbox also works on mobile.
 - [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
 - [Runbooks](lode-runbooks/) renders step-by-step guides from Markdown notes on desktop.
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.

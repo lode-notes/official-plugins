@@ -4,6 +4,7 @@ import ImportInbox from './ImportInbox.svelte';
 import InboxConfiguration from './InboxConfiguration.svelte';
 import { InboxSession } from './session.svelte';
 import type { SavedMounts } from './external-source';
+import { activate as activateLooseFiles } from './loose-files/webview.js';
 
 export function activate(api: ProjectHost & { files?: { mounts?: SavedMounts } }) {
   const { notes, projectFiles, conversion } = api;
@@ -30,5 +31,6 @@ export function activate(api: ProjectHost & { files?: { mounts?: SavedMounts } }
     const component = mount(InboxConfiguration, { target: root, props: { session, showRules: true } });
     return () => { void unmount(component); };
   } });
+  activateLooseFiles(api);
   return () => { unwatch(); session.stop(); };
 }

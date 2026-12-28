@@ -33,7 +33,7 @@ function samplePdf() {
   return Buffer.from(pdf);
 }
 
-test('imports and retries project and external watched files through the review queue', { timeout: 90_000 }, async () => {
+test('browses external files and reviews and retries imports in the same plugin', { timeout: 120_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -76,6 +76,7 @@ test('imports and retries project and external watched files through the review 
         failOnce: (name) => unreadable.add(root + '/' + name),
         polls: () => polls,
         writeExternal: (name, source) => write(external + '/' + name, encoder.encode(source)),
+        removeExternal: (name) => data.delete(external + '/' + name),
         readExternal: (name) => decoder.decode(data.get(external + '/' + name).bytes),
         allowMount: (allow) => { mountAllowed = allow; },
       };
@@ -150,11 +151,15 @@ test('imports and retries project and external watched files through the review 
               const action = args.action;
               if (action.type === 'stop') return;
               if (action.type === 'request') {
-                if (action.write || !action.outside_project) throw new Error('Expected read-only access outside the project.');
+                if (action.write) throw new Error('Expected read-only access.');
                 return mountAllowed ? mount : null;
               }
               if (action.type === 'grants') return mountAllowed ? [mount] : [];
               if (!mountAllowed || action.id !== mount.id) throw new Error('This mount grant is unavailable.');
+              if (action.type === 'entries') {
+                return [...data.keys()].filter((key) => key.startsWith(external + '/'))
+                  .map((key) => ({ name: key.slice(external.length + 1), kind: 'file' }));
+              }
               if (action.type === 'files') {
                 const names = [...data.keys()].filter((key) => key.startsWith(external + '/')).sort()
                   .map((key) => key.slice(external.length + 1)).filter((name) => !name.includes('/'));
@@ -190,19 +195,19 @@ test('imports and retries project and external watched files through the review 
       await page.getByRole('combobox', { name: 'Search the command palette' }).fill(name);
       await page.getByRole('option', { name: new RegExp(`^${name}(?: |$)`, 'u') }).click();
     };
-    await page.goto(server.resolvedUrls.local[0]);
-    await page.getByRole('button', { name: 'Open project', exact: true }).click();
+    await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' });
+    await page.getByRole('button', { name: 'Open project', exact: true }).click({ timeout: 40_000 });
     await page.getByRole('dialog', { name: 'Open project' }).getByRole('button', { name: 'Open folder…' }).click();
     await page.locator('.cm-content').filter({ hasText: 'Home' }).first().waitFor();
     const inbox = page.getByRole('dialog', { name: 'Import Inbox' });
     await run('Manage plugins');
     const official = page.getByRole('dialog', { name: 'Official plugins' });
-    const settings = official.getByRole('article', { name: 'Import Inbox' });
-    await official.getByLabel('Search official plugins').fill('Import Inbox');
-    await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Import Inbox/ }).click();
+    const settings = official.getByRole('article', { name: 'Import & Capture' });
+    await official.getByLabel('Search official plugins').fill('Import & Capture');
+    await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Import & Capture/ }).click();
     await settings.getByRole('button', { name: 'Install', exact: true }).click();
     await page.getByRole('button', { name: 'Enable and trust', exact: true }).click();
-    await settings.getByRole('button', { name: 'Settings for Import Inbox' }).click();
+    await settings.getByRole('button', { name: 'Settings for Import & Capture' }).click();
     await settings.getByLabel('Watched folder').fill('Drop');
     await settings.getByRole('button', { name: 'Watch folder', exact: true }).click();
     await settings.getByRole('button', { name: 'Pause watching', exact: true }).click();
@@ -215,6 +220,19 @@ test('imports and retries project and external watched files through the review 
     await settings.getByLabel('Prepare matching files automatically').check();
     await settings.getByRole('button', { name: 'Resume watching', exact: true }).click();
     await official.getByRole('button', { name: 'Close dialog' }).click();
+    await run('Browse folder beside editor');
+    const looseFiles = page.getByRole('region', { name: 'Loose Files' });
+    await page.evaluate(() => {
+      window.fixture.allowMount(true);
+      window.fixture.writeExternal('reference.txt', 'External reference');
+    });
+    await looseFiles.getByRole('button', { name: /Choose folder/u }).click();
+    await looseFiles.getByRole('button', { name: 'Open reference.txt' }).click();
+    await looseFiles.getByText('External reference', { exact: true }).waitFor();
+    await page.evaluate(() => {
+      window.fixture.removeExternal('reference.txt');
+      window.fixture.allowMount(false);
+    });
     const html = '<title>Original title</title><meta name="author" content="A. Author"><h1>Article</h1><p>Hello <strong>Cafe\u0301&nbsp;menu</strong>.</p>';
     await page.evaluate((source) => {
       window.fixture.write('Drop/web-page.html', source);

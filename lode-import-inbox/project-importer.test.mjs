@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { strToU8, zipSync } from 'fflate';
-import { parseExport } from './src/formats.js';
-import { importPanel } from './src/plugin.js';
+import { parseExport } from './src/project-importer/formats.js';
+import { importPanel } from './src/project-importer/plugin.js';
 
 const keepJson = (value) => strToU8(JSON.stringify(value));
 
@@ -189,21 +189,26 @@ test('an extracted folder imports one item at a time and resolves local Keep att
 });
 
 test('the packaged script runs without browser and Node globals', async () => {
-  const packageFile = new URL('./dist/lode-tools.importer-0.1.0.lode-plugin', import.meta.url);
+  const { asset } = JSON.parse(await readFile(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
+  const packageFile = new URL('./dist/' + asset, import.meta.url);
   const { code, manifest } = JSON.parse(await readFile(packageFile, 'utf8'));
   const sandbox = {};
   runInNewContext(code, sandbox);
+  const path = 'Exports/Notes.html';
+  const bytes = strToU8('<h1>Café</h1><p>Tea &amp; coffee 🍵</p>');
   let opened;
   await sandbox.LodePlugin.default.commands.import({
     workspace: {
-      getContext: async () => ({ menu: 'attachment', targetPath: 'Exports/Notes.csv' }),
+      getContext: async () => ({ menu: 'attachment', targetPath: path }),
       openModal: async (panel, state) => { opened = { panel, state }; },
     },
   });
   assert.equal(opened.panel, 'import');
-  const path = 'Exports/Notes.csv', bytes = strToU8('Title,Contents\nCafé,🍵\n');
   const { context, values } = mockProject(path, [[path, { path, kind: 'attachment', bytes, version: '1' }]]);
   const result = await sandbox.LodePlugin.default.panels.import({ ...context, state: opened.state, action: 'preview', values });
   assert.equal(manifest.apiVersion, 15);
-  assert.match(result.blocks[4].text, /Café/u);
+  assert.equal(manifest.id, 'lode-tools.import-inbox');
+  assert.ok(manifest.commands.some(({ id }) => id === 'import'));
+  assert.ok(manifest.panels.some(({ id }) => id === opened.panel));
+  assert.match(result.blocks[4].text, /# Café[\s\S]*Tea & coffee 🍵/u);
 });

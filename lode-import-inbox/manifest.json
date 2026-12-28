@@ -1,10 +1,10 @@
 {
   "id": "lode-tools.import-inbox",
-  "name": "Import Inbox",
+  "name": "Import & Capture",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Watch a project or desktop external folder and review file conversions before saving Markdown notes.",
+  "description": "Review watched files, preview and migrate note exports, and browse external folders beside the desktop editor.",
   "platforms": [
     "desktop",
     "mobile"
@@ -16,5 +16,15 @@
     "folders:write",
     "attachments:read",
     "attachments:write"
+  ],
+  "commands": [
+    { "id": "import", "title": "Open Project Importer" }
+  ],
+  "panels": [
+    { "id": "import", "title": "Project Importer" }
+  ],
+  "menus": [
+    { "surface": "attachment", "command": "import" },
+    { "surface": "folder", "command": "import" }
   ]
 }

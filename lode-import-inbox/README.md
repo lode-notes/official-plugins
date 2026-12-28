@@ -1,6 +1,12 @@
-# Import Inbox
+# Import & Capture
 
-Install and enable **Import Inbox** from Lode's official catalog. On desktop and mobile, it requires a Lode build with the trusted project file and document conversion APIs.
+Install and enable **Import & Capture** from Lode's official catalog. It brings together Import Inbox, Project Importer, and Loose Files in one Plugin API v15 package.
+
+If you already have Import Inbox, update it to keep your inbox rules and import history. Disable or uninstall the standalone Project Importer and Loose Files if you have them installed, so each command appears once. Saved external-folder access is scoped to the plugin release: choose the folders again after switching or updating, and re-pin your Loose Files locations as needed. Existing notes and attachments stay in the project.
+
+## Import Inbox
+
+On desktop and mobile, the inbox requires a compatible Lode build with the trusted project file and document conversion APIs.
 
 Run **Open Import Inbox** and choose a folder inside the project. Copy files into it, use **Choose files**, or drop files into the inbox on desktop. The plugin watches while the project is open. A file must have a stable size and timestamp across two scans before preparation.
 
@@ -10,7 +16,7 @@ External originals stay where they are. Imported notes can record the source fil
 
 Use **Conversion rules** to match PDFs, HTML, Markdown, text, CSV, TSV, or raster images. The first matching rule sets the destination and controls OCR, source links, and YAML metadata. **Prepare matching files automatically** sends files to review. You can edit the Markdown and metadata before saving. Imports keep the original file and recognize previously imported content after a rename. PDF extraction and image OCR use Lode's shared conversion engines.
 
-## Retry-safe Markdown imports
+### Retry-safe Markdown imports
 
 An external tool can deliver a UTF-8 `.md` file to a watched folder with a stable `import_record` in its YAML frontmatter:
 
@@ -26,6 +32,30 @@ Use a case-sensitive `source:id` value. Start the source with a letter or digit 
 
 Review and save the first delivery as usual. Further deliveries with the same key in the same project offer **Open imported note**, even if the source filename or Markdown changed. The existing note keeps its edits. Keep the `lode_import_record` property on the saved note so retries can still find it after a move or rename. Files without a record key continue to use content-based duplicate detection.
 
+## Project Importer
+
+1. Copy your export into the project and refresh the file explorer.
+2. Right-click the export and choose **Open Project Importer**, or run the command and enter the project-relative path.
+3. Choose a separate destination folder and select **Preview import**. Review the output paths and the first available note excerpt.
+4. Select **Import first batch**, then **Import next batch** until the panel reports completion. If you start again with the same destination, identical outputs are skipped and conflicts stop the batch.
+
+| Input | What the importer carries over |
+| --- | --- |
+| Evernote ENEX | Titles, Markdown formatting, tasks, tags, timestamps, attachments, and inline media links |
+| Google Keep JSON, Takeout ZIP, or extracted Keep folder | Text, checklists, labels, timestamps, pin and archive status, and available attachments |
+| Markdown ZIP or TextPack | Folder structure, Markdown, and local media. Relative Markdown links follow renamed files included in the archive. |
+| Extracted folder | Direct Markdown, text, HTML, and Keep JSON files plus common image, audio, video, and PDF attachments. Select nested subfolders separately. |
+| CSV or TSV | One note per row. The first column names the note; headers become frontmatter properties with text values. |
+| HTML | A Markdown note with common formatting, links, headings, and lists |
+
+Limits are 2 MiB per input file, 3 MiB expanded per archive, 1,000 items, and 240 KiB per generated note.
+
+## Loose Files
+
+On desktop, run **Browse folder beside editor**, choose a folder outside the project, and approve read access. Use **Back**, **Forward**, and **Up** to navigate, **Pin location** to save a shortcut, and **Load more** or **Refresh** to update the listing. The pane remembers pins, its last location, and whether it was left open on this device.
+
+**Open** previews text and common raster images. **Import a Copy** copies any readable file into the project root under an unused filename. External files are never modified. Saved-mount reads are limited to 16 MiB per file. Manage grants under **Settings → Installed → Project access → Saved external folders**.
+
 ## Build and test
 
-Run `npm ci`, `npm test`, and `npm run build` from this folder. The build writes the package and its catalog metadata to `dist/`. Run `npm run test:browser` against a Lode checkout with its dependencies installed. Set `LODE_APP_DIR` if that checkout is elsewhere, and `LODE_TEST_BROWSER` for a Chromium executable other than Edge.
+Run `npm ci`, `npm test`, and `npm run build` from this folder. The build writes one package and its catalog metadata to `dist/`. The Project Importer runs in the sandbox; its MIT license and bundled dependency licenses are included in the package. Run `npm run test:browser` against a Lode checkout with its dependencies installed. Set `LODE_APP_DIR` if that checkout is elsewhere, and `LODE_TEST_BROWSER` for a Chromium executable other than Edge.

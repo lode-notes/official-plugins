@@ -63,3 +63,14 @@ test('publishing Lode Writing Tools replaces Spell Check and retires Writing Com
   assert.equal(withListing(catalog, { ...merged, version: '0.1.1' }).plugins[1], completions);
   assert.deepEqual(withListing(catalog, merged), { ...catalog, plugins: [merged] });
 });
+
+test('publishing Import & Capture updates Import Inbox and retires both standalone listings', () => {
+  const inbox = { ...first, id: 'lode-tools.import-inbox', version: '0.1.0' };
+  const importer = { ...second, id: 'lode-tools.importer' };
+  const looseFiles = { ...second, id: 'lode-tools.loose-files', sha256: 'c'.repeat(64) };
+  const merged = { ...inbox, name: 'Import & Capture', version: '0.3.0', sha256: 'd'.repeat(64) };
+  const catalog = { format: 1, plugins: [inbox, importer, looseFiles], blocked: [] };
+  const olderInbox = { ...merged, version: '0.2.0' };
+  assert.deepEqual(withListing(catalog, olderInbox).plugins, [olderInbox, importer, looseFiles]);
+  assert.deepEqual(withListing(catalog, merged), { ...catalog, plugins: [merged] });
+});
