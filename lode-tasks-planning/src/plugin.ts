@@ -4,6 +4,7 @@ import MarkdownBoard from './MarkdownBoard.svelte';
 import TaskPlanner from './TaskPlanner.svelte';
 import TaskQuery from './TaskQuery.svelte';
 import TaskSettings from './TaskSettings.svelte';
+import { registerInlineBoards } from './inline-board-view.js';
 import { noteTitle, type JournalKind } from './markdown';
 import type { InboxDateFilter } from './settings';
 import { PlanningState, type NoteAccess } from './state.svelte';
@@ -42,6 +43,7 @@ export function activate(api: Host) {
   const planning = new PlanningState(api.notes);
   const notes = api.notes;
   api.markdown.registerTaskEdit(planTaskEdit);
+  registerInlineBoards(api);
 
   api.bases?.registerView('contact-timeline', { title: 'Contact and project timeline', mount(root, context) {
     let stop: Cleanup;

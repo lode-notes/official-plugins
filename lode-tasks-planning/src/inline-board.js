@@ -1,9 +1,10 @@
-export const blockName = 'lode-tools.kanban/board';
+export const blockName = 'lode-tools.tasks-planning/board';
+export const legacyBlockName = 'lode-tools.kanban/board';
 export const archiveName = 'Archive';
 const archiveKey = archiveName.toLowerCase();
 const heading = /^##[ \t]+(\S.*?)\s*$/u;
 const task = /^(- \[)([ xX])(\][ \t]+)(\S.*)$/u;
-const fence = /^( {0,3})(:{3,12})[ \t]+lode-tools\.kanban\/board[ \t]*$/u;
+const fence = /^ {0,3}(:{3,12})[ \t]+(lode-tools\.(?:tasks-planning|kanban)\/board)[ \t]*$/u;
 
 export const starter = [
   '::: ' + blockName,
@@ -48,7 +49,7 @@ export function writeBoard(lanes) {
 
 export function readBoardAt(doc, position, expectedBody) {
   const open = doc.lineAt(position);
-  const marker = fence.exec(open.text)?.[2];
+  const marker = fence.exec(open.text)?.[1];
   if (!marker || open.number === doc.lines) return;
   const bodyStart = open.to + 1;
   const closeNumber = open.number + Math.max(1, expectedBody.split('\n').length) + 1;

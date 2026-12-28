@@ -1,11 +1,11 @@
 {
   "name": "lode-tasks-planning",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "test": "node --test tasks.test.mjs",
+    "test": "node --test tasks.test.mjs inline-board.test.mjs",
     "build": "node build.mjs"
   },
   "dependencies": {

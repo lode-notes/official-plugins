@@ -42,3 +42,15 @@ test('catalog metadata must pin the exact packaged bytes and manifest', (t) => {
   writeFileSync(join(directory, asset), 'changed');
   assert.throws(() => releaseListing(directory, folder, repo, manifest), /checksum/);
 });
+
+test('publishing the merged planner retires the standalone Kanban listing without blocking installs', () => {
+  const kanban = { ...first, id: 'lode-tools.kanban', version: '0.1.0' };
+  const planner = { ...second, id: 'lode-tools.tasks-planning', version: '0.4.0' };
+  const merged = { ...planner, version: '0.5.0', sha256: 'd'.repeat(64) };
+  const catalog = { format: 1, plugins: [kanban, planner], blocked: [] };
+  assert.deepEqual(withListing(catalog, { ...merged, version: '0.4.1' }).plugins.map(({ id }) => id), [kanban.id, planner.id]);
+  const updated = withListing(catalog, merged);
+  assert.deepEqual(updated.plugins, [merged]);
+  assert.deepEqual(updated.blocked, []);
+  assert.equal(withListing(updated, merged), null);
+});

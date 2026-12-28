@@ -30,7 +30,15 @@ const webview = script.code + `\nvar LodeWebviewPlugin = { activate(api) {
   api.addStyle(${JSON.stringify(css)});
   return result;
 } };\n`;
-const code = 'globalThis.LodePlugin = { default: {} };';
+const [{ output: [commands] }] = await build({
+  root: fileURLToPath(new URL('.', import.meta.url)),
+  configFile: false,
+  build: {
+    write: false, minify: true, target: ['es2022'],
+    lib: { entry: 'src/commands.js', name: 'TasksPlanningCommands', formats: ['iife'] },
+  },
+});
+const code = commands.code + '\nglobalThis.LodePlugin = { default: TasksPlanningCommands };';
 const bundle = JSON.stringify({ format: 1, manifest, code, webview }) + '\n';
 checkPluginPackageSize(bundle);
 

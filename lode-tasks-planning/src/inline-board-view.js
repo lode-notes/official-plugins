@@ -1,10 +1,11 @@
 import {
   archiveCards, cardChecked, cardLabel, cardText, cardWithText, checkCard, column,
   moveCard, parseBoard, readBoardAt, writeBoard,
-} from './board.js';
-import { styles } from './styles.js';
+} from './inline-board.js';
+import { inlineBoardStyle } from './inline-board-style.js';
 
-const selector = '[data-lode-kanban-source]';
+const sourceAttribute = 'data-lode-tasks-board-source';
+const selector = `[${sourceAttribute}]`;
 const dragType = 'application/x-lode-kanban-card';
 const escapeAttribute = (value) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -96,7 +97,7 @@ function editText(api, title, label, value, validate, multiline) {
 
 function mountBoard(api, container, root, context, editor, locations) {
   const document = container.ownerDocument;
-  const expected = container.getAttribute('data-lode-kanban-source');
+  const expected = container.getAttribute(sourceAttribute);
   const fallback = [...container.childNodes];
   const board = element(document, 'section', undefined, 'lode-kanban');
   board.setAttribute('aria-label', 'Kanban board');
@@ -405,10 +406,10 @@ function mountBoard(api, container, root, context, editor, locations) {
   };
 }
 
-export function activate(api) {
-  api.addStyle(styles);
+export function registerInlineBoards(api) {
+  api.addStyle(inlineBoardStyle);
   api.markdown.registerSerializer('board', ({ body, argument, closed, html }) => closed && !argument
-    ? '<div data-lode-kanban-source="' + escapeAttribute(body) + '">' + html + '</div>'
+    ? '<div ' + sourceAttribute + '="' + escapeAttribute(body) + '">' + html + '</div>'
     : null);
   const draftUi = new WeakMap();
   for (const surface of ['live-preview', 'reading']) {
@@ -416,8 +417,10 @@ export function activate(api) {
       const editorRoot = context.scope === 'widget' && root.closest('.cm-editor');
       const editor = editorRoot ? api.codeMirror.view.EditorView.findFromDOM(editorRoot) : undefined;
       if (editor && !draftUi.has(editor)) draftUi.set(editor, new Map());
-      const cleanup = Array.from(root.querySelectorAll(selector), (container) =>
-        mountBoard(api, container, root, context, editor, draftUi.get(editor)));
+      const scope = root.closest('[data-embed-path]');
+      const cleanup = [...root.querySelectorAll(selector)]
+        .filter((container) => container.closest('[data-embed-path]') === scope)
+        .map((container) => mountBoard(api, container, root, context, editor, draftUi.get(editor)));
       return () => cleanup.forEach((release) => release());
     });
   }

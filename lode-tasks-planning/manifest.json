@@ -2,9 +2,11 @@
   "id": "lode-tools.tasks-planning",
   "name": "Tasks and Planning",
   "author": "Lode",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "apiVersion": 15,
-  "description": "Plan Markdown tasks and see contact and project timelines in Bases.",
+  "description": "Plan Markdown tasks, edit inline Kanban boards, and see contact and project timelines in Bases.",
   "platforms": ["desktop", "mobile"],
-  "permissions": ["app:trusted", "vault:read", "vault:write", "vault:modify", "editor:extensions", "editor:write"]
+  "permissions": ["app:trusted", "vault:read", "vault:write", "vault:modify", "editor:extensions", "editor:read", "editor:write"],
+  "commands": [{ "id": "insert-board", "title": "Insert Kanban board" }],
+  "markdownBlocks": [{ "id": "board", "body": "markdown" }]
 }

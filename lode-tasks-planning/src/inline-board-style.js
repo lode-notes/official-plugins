@@ -1,4 +1,4 @@
-export const styles = `
+export const inlineBoardStyle = `
 .lode-kanban { display: grid; gap: .65rem; min-width: 0; margin-block: .55rem; }
 .lode-kanban-toolbar, .lode-kanban-badges { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .lode-kanban-toolbar input { flex: 1 1 10rem; min-width: 0; }

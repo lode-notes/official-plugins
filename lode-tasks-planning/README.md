@@ -12,6 +12,25 @@ In the planner’s **Kanban** view, open **Card details** to change the priority
 
 Open an existing `kanban-plugin` Markdown note and run **Open Markdown board** in the command palette. Drag cards within or between columns, or select a card and choose a destination using the move controls. Moves save to the original note. Archived cards, board settings, and Markdown details such as nested lists, links, and tags stay in the file.
 
+## Inline Kanban boards
+
+In Live Preview, run **Insert Kanban board** to append a board to the current note. Use **Add column**, **Add card**, and the column and card **Actions** menus to build your board. Drag cards on desktop or use **Move to**, **Move up**, and **Move down**. Archive a card from its Actions menu, or archive all completed cards from a column’s menu. Open **Archive** and use **Move to** to restore a card.
+
+The first line is the card title. Indent details by four spaces in Markdown. Wikilinks open notes, and tags and due dates such as `📅 2026-12-20` appear as badges. Use **Filter cards** to search card text, tags, or dates. Reading view and embeds show read-only boards. Use **Edit Markdown** or Source mode to work with the underlying text.
+
+```markdown
+::: lode-tools.tasks-planning/board
+## To do
+- [ ] Review [[Release checklist]] #launch 📅 2026-12-20
+    Check the desktop builds and release notes.
+
+## Done
+- [x] Draft release notes
+:::
+```
+
+If you used the standalone Kanban Boards plugin, update Lode to a build with support for the merger, enable Tasks and Planning 0.5.0 or later, and disable Kanban Boards. Existing `lode-tools.kanban/board` blocks remain editable in place.
+
 ## Contact and project timelines in Bases
 
 In a Base, choose **Add view → Contact and project timeline**. Select a contact or project note from the Base results. Its timeline includes open checkboxes and dated notes from the selected record and notes explicitly linked to it using `timeline_for`. Related notes can live anywhere in the project; the Base filters only the record picker.

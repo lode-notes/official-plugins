@@ -1,4 +1,4 @@
-import { starter } from './board.js';
+import { starter } from './inline-board.js';
 
 export default {
   commands: {

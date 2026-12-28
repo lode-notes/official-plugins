@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   archiveCards, cardChecked, cardLabel, cardText, cardWithText, checkCard, column,
-  moveCard, parseBoard, readBoardAt, starter, writeBoard,
-} from './src/board.js';
-import plugin from './src/index.js';
+  blockName, legacyBlockName, moveCard, parseBoard, readBoardAt, starter, writeBoard,
+} from './src/inline-board.js';
+import plugin from './src/commands.js';
 
 function document(source) {
   let from = 0;
@@ -19,12 +19,16 @@ function document(source) {
 
 test('locates one board by position and verifies the full original text before editing', () => {
   const source = '# Plan 📌\n\n' + starter + '\n\n' + starter + '\n\nKeep this paragraph.';
-  const position = source.lastIndexOf('::: lode-tools.kanban/board');
+  const position = source.lastIndexOf('::: ' + blockName);
   const body = starter.split('\n').slice(1, -1).join('\n');
   const { from, to } = readBoardAt(document(source), position, body);
   assert.equal(source.slice(from, to), body + '\n');
   assert.equal(readBoardAt(document(source), 0, body), undefined);
   assert.equal(readBoardAt(document(source.replaceAll('first', 'second')), position, body), undefined);
+  const legacy = source.replaceAll(blockName, legacyBlockName);
+  const oldPosition = legacy.lastIndexOf('::: ' + legacyBlockName);
+  const oldRange = readBoardAt(document(legacy), oldPosition, body);
+  assert.equal(legacy.slice(oldRange.from, oldRange.to), body + '\n');
   const empty = ':::: lode-tools.kanban/board\n::::\n';
   const start = empty.indexOf('\n') + 1;
   assert.deepEqual(readBoardAt(document(empty), 0, ''), { from: start, to: start, position: 0 });

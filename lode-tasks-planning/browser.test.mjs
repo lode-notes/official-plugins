@@ -11,7 +11,7 @@ const { chromium, devices } = createRequire(resolve(app, 'package.json'))('playw
 const entry = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + entry.asset, import.meta.url), 'utf8'));
 
-async function withPlanner({ mobile = false, modify = true, timeline = false, read = true }, check) {
+async function withPlanner({ mobile = false, modify = true, timeline = false, read = true, inlineBoard }, check) {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -22,12 +22,16 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
     page.setDefaultTimeout(12_000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(({ manifest, webview, sha256, mobile, modify, timeline, read }) => {
+    await page.addInitScript(({ manifest, webview, sha256, mobile, modify, timeline, read, inlineBoard }) => {
       const root = mobile ? '/private/Projects/Tasks fixture' : 'C:/Tasks fixture';
       const fence = String.fromCharCode(96).repeat(3);
       const text = new TextEncoder();
       const dirs = new Set([root]);
       const files = new Map(Object.entries({
+        ...(inlineBoard ? {
+          '00 Inline board.md': '# Board note\n\n::: ' + inlineBoard +
+            '\n## Queue\n- [x] Release #work\n    Keep this detail.\n\n## Done\n:::\n\nKeep this paragraph.\n',
+        } : {}),
         '00 Dashboard.md': '# Task dashboard\n\n' + fence + 'tasks\nnot done\nis not blocked\n' + fence + '\n',
         'Work.md': '# Work\n\n- [ ] Draft 🆔 draft\n- [ ] Review ⛔ draft 🔁 every week 📅 2026-12-15\n' +
           '- [ ] Editorial 🔁 every month 📅 2026-12-20\n',
@@ -130,7 +134,7 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
           }
         },
       };
-    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify, timeline, read });
+    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify, timeline, read, inlineBoard });
     await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded', timeout: 35_000 });
     await page.getByRole('button', { name: 'Open project', exact: true }).first().click();
     await page.getByRole('button', { name: mobile ? 'Tasks fixture' : 'Open folder…', exact: true }).click();
@@ -149,6 +153,35 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
     await browser?.close();
     await server.close();
   }
+}
+
+for (const { mobile, name } of [
+  { mobile: false, name: 'lode-tools.kanban/board' },
+  { mobile: true, name: 'lode-tools.tasks-planning/board' },
+]) {
+  test(`inline board preserves the ${name} fence on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
+    withPlanner({ mobile, inlineBoard: name }, async (page, run) => {
+      const board = page.getByRole('region', { name: 'Kanban board', exact: true });
+      const card = board.getByRole('checkbox', { name: 'Complete Release' });
+      await card.waitFor();
+      assert.equal(await card.isChecked(), true);
+      await card.click();
+      await page.waitForFunction(() => window.readNote('00 Inline board.md').includes('- [ ] Release #work'));
+      const source = await page.evaluate(() => window.readNote('00 Inline board.md'));
+      assert.equal(source, '# Board note\n\n::: ' + name +
+        '\n## Queue\n- [ ] Release #work\n    Keep this detail.\n\n## Done\n:::\n\nKeep this paragraph.\n');
+      await board.getByLabel('Actions for Release').click();
+      await board.getByRole('button', { name: 'Archive card', exact: true }).click();
+      await board.getByRole('button', { name: 'Archive (1)', exact: true }).click();
+      await board.getByLabel('Actions for Release').click();
+      await board.getByLabel('Move Release to column').selectOption({ label: 'Done' });
+      await page.waitForFunction(() => window.readNote('00 Inline board.md').includes('## Done\n- [ ] Release #work\n    Keep this detail.'));
+
+      await run('Switch to Read');
+      const readBoard = page.getByRole('article', { name: 'Markdown preview' }).getByRole('region', { name: 'Kanban board', exact: true });
+      await readBoard.getByText('Keep this detail.').waitFor();
+      assert.equal(await readBoard.getByRole('button', { name: 'Add column', exact: true }).count(), 0);
+    }));
 }
 
 for (const mobile of [false, true]) {

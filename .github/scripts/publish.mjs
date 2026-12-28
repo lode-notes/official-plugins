@@ -73,7 +73,11 @@ export function withListing(catalog, entry) {
   const plugins = [...catalog.plugins];
   if (current) plugins[index] = entry;
   else plugins.push(entry);
-  return { ...catalog, plugins };
+  // Withdraw the separate listing only once the merged package is available.
+  const retireKanban = entry.id === 'lode-tools.tasks-planning' && compareVersions(entry.version, '0.5.0') >= 0;
+  return { ...catalog, plugins: retireKanban
+    ? plugins.filter(({ id, repository }) => id !== 'lode-tools.kanban' || repository !== entry.repository)
+    : plugins };
 }
 
 async function publish(folder) {
