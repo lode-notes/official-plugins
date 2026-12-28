@@ -4,17 +4,21 @@ Review Git history and working or staged diffs, stage changes, commit, and sync 
 
 Install from **Settings → Official plugins → Browse official**. Enable Project Git for the project and allow project changes to restore note revisions, stage, commit, and sync. Open the repository root and run **Open Project Git**. The palette also offers note-specific diff and history commands.
 
+In the plugin's settings, choose whether **Open Project Git** starts in **Changes** or **History** and whether long diff lines wrap. Note-specific commands still open the view they name.
+
 In project or note history, select a commit and choose **Copy commit ID** to copy its full ID to the clipboard.
 
-To restore an existing note, select a commit in **Open Git history for current note**, choose **Restore this revision**, then confirm **Restore note**. In project-wide **History**, select the Markdown file in the commit first. Lode saves the previous note content in File Recovery. The restore applies to the working copy. Stage and commit it when you want to record it in Git.
+To restore an existing note, select a commit in **Open Git history for current note** and choose **Restore this revision**. Review the changes from the current note to the selected revision, then confirm **Restore note**. In **Compare two commits**, inspect both paths and commit IDs and choose which revision to restore. In project-wide **History**, select the Markdown file in the commit first. Lode saves the previous note content in File Recovery. The restore applies to the working copy. Stage and commit it when you want to record it in Git.
 
 In **Changes**, choose **Resolve** beside a conflicted Markdown note. Compare **Ours** and **Theirs**, then edit **Result**, use one version, or accept a deletion when a side deleted the note. **Save and stage resolution** stages the result and keeps the previous working text in File Recovery. After resolving all files in a merge, review the staged list and select **Commit merge**. Continue rebases, cherry-picks, and reverts in Git after staging their resolutions. In-app editing requires a Lode build with conflict resolution support and accepts regular UTF-8 Markdown versions up to 512 KiB each.
 
 Lode authorizes the native helper for the current project and official release. The helper exposes the panel’s Git operations and keeps Git’s repository validation, path checks, and fast-forward rules. Confirm the upstream branch and URL before syncing.
 
+Use **Review and push…** to fetch the upstream and inspect outgoing commits, file changes, possible collisions, and ignored paths. Use **Changes** to stage and commit the files you want to send. A reviewed push sends the displayed commit and leaves uncommitted files local.
+
 ## Schedule free Git backups
 
-Open **Project Git → Automatic sync** in a compatible Lode desktop build. Choose **Push only** to back up commits to your Git remote, **Pull only** to receive upstream commits, or **Two-way** to fast-forward either branch. Choose an interval, select **Enable schedule**, and confirm the branch, upstream, and remote URL. The panel shows the next run and last result. **Run now** uses your saved direction.
+Open **Project Git → Automatic sync** in a compatible Lode desktop build. Choose **Push only** to back up commits to your Git remote, **Pull only** to receive upstream commits, or **Two-way** to fast-forward either branch. Choose an interval, select **Enable schedule**, and confirm the branch, upstream, and remote URL. The panel shows the next run, last attempt, last successful run, last pushed commit, and last checked remote commit. **Run now** uses your saved direction.
 
 The free schedule runs on your device while the project is open and uses Git and credentials you provide. Stage and commit the files you want included. Runs skip uncommitted changes and pause on diverged branches or a changed destination. Reconcile divergent histories in Git before reviewing and resuming the schedule. Projects linked to Lode Sync use a separate folder for Git backups.
 

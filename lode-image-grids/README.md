@@ -1,6 +1,6 @@
 # Lode Images
 
-Arrange images in Markdown grids and optimize project attachments offline on desktop builds with Plugin API 15. Existing Image Grids blocks work as written. If you installed the separate Image Optimizer package locally, disable or uninstall it to avoid duplicate menu actions.
+Arrange images in Markdown grids and edit project attachments offline on desktop builds with Plugin API 15. Existing Image Grids blocks work as written. If you installed the separate Image Optimizer package locally, disable or uninstall it to avoid duplicate tools.
 
 ## Create and reorder a grid
 
@@ -22,11 +22,15 @@ In Live Preview, move the cursor out of the block to see the grid. Drag an image
 
 Each image remains a regular Markdown image link. Without the plugin, other Markdown readers can show the images as separate paragraphs, with the opening and closing markers as text. To remove a grid, delete those two marker lines.
 
-## Resize, convert, and compress attachments
+## Edit image attachments
 
-Right-click a PNG, JPEG, or WebP attachment in the project tree or its open tab and choose **Resize or compress…**. Set the size and format, then choose **Preview output** to see the encoded image and compare file sizes. The quality slider applies to JPEG and WebP.
+Open a PNG, JPEG, or WebP project attachment and choose **Edit image…** in the preview. The same action is available in the file tree and tab menus. Rotate in 90° steps or select a rectangle by dragging on the image or entering pixel coordinates. Choose **Crop selection** to keep that area or **Redact selection** to replace the covered pixels with a solid color. **Reset edits** restores the image before saving.
 
-**Save as copy** creates a new attachment beside the original. **Replace original** is available for same-format output on hosts that support attachment replacement. Existing links keep pointing to that path. If the source changed after you opened it, reopen the dialog before replacing it.
+Set the final width, height, and format, then choose **Preview output** to see the encoded image and compare file sizes. Plugin settings control the starting aspect-ratio lock, redaction fill (black or white), output format, and JPEG/WebP quality. The defaults are a locked aspect ratio, black fill, source format, and 85% quality.
+
+**Save as copy** is the default and creates a new attachment beside the original. On hosts that support attachment replacement, same-format output can replace the original after you select **Allow replacing the original**. Existing links keep pointing to that path. If the source changed after you opened it, reopen the dialog before replacing it.
+
+Redaction is permanent in the saved output: the covered pixels are replaced before encoding. The unedited original remains when you save a copy. Backups, sync history, and other copies may still contain the original even after replacement.
 
 Lode Images processes static images up to 32 MiB, 8,192 pixels per side, and 32 megapixels total. JPEG fills transparency with white, and re-encoding can remove metadata. Available encoders depend on your system webview.
 
@@ -36,4 +40,4 @@ The plugin uses trusted WebView and Markdown extension access for rendering, edi
 
 Run `npm ci`, `npm test`, and `npm run build` with Node.js 22.13 or newer. The build writes the installable package and catalog entry to `dist/`. See the [official release process](../README.md#release-a-plugin).
 
-To smoke-test the packaged grid and optimizer, set `LODE_APP_DIR` to a Lode checkout with its dependencies installed and run `node --test browser.mjs` after building. The test uses Edge by default; set `LODE_TEST_BROWSER` to use another Chromium binary.
+To smoke-test the packaged grid and image editor, set `LODE_APP_DIR` to a Lode checkout with its dependencies installed and run `node --test browser.mjs` after building. The test uses Edge by default; set `LODE_TEST_BROWSER` to use another Chromium binary.

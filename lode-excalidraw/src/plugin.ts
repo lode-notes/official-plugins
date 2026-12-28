@@ -1,10 +1,10 @@
 import type { TrustedPluginDesktop } from '@lode/plugin-sdk';
 import { exportToBlob, getNonDeletedElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
-import { action, copyEmbed, drawingEditors, message, type PngOptions } from './editor.ts';
-import { sceneFile } from './drawing-file.ts';
+import { action, drawingEditors, message, type PngOptions } from './editor.ts';
+import { replaceDrawing, replaceDrawingNote, sceneFile } from './drawing-file.ts';
 import { basename, drawingTarget, fileTarget, folderOf, resolveDrawing, resolveProjectPath } from './paths.ts';
-import { type Drawing, drawingImageLinks, isDrawing, isDrawingNote, maxDrawingBytes, readDrawing, writeDrawing } from './scene.ts';
+import { type Drawing, drawingImageLinks, isDrawing, isDrawingNote, maxDrawingBytes, readDrawing } from './scene.ts';
 import './style.css';
 
 const viewId = 'drawing';
@@ -64,8 +64,9 @@ export function activate(api: TrustedPluginDesktop) {
     const file = await files.stat(path);
     if (file.size > maxDrawingBytes) throw new Error('This drawing exceeds the 12 MiB file limit.');
     const bytes = await files.read(file, maxDrawingBytes, signal);
-    const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     const drawing = readDrawing(path, source);
+    const linkedImages = new Set<string>();
     if (isDrawingNote(path)) {
       const referenced = new Set(getNonDeletedElements(drawing.elements)
         .flatMap((element) => element.type === 'image' && element.fileId ? [String(element.fileId)] : []));
@@ -84,16 +85,20 @@ export function activate(api: TrustedPluginDesktop) {
           remaining -= data.length;
           const url = await dataUrl(new Blob([data], { type: mimeType }));
           drawing.files[id] = { id, dataURL: url, mimeType, created: 0 } as typeof drawing.files[string];
+          linkedImages.add(id);
         } catch { signal.throwIfAborted(); }
       }
     }
     signal.throwIfAborted();
-    return { file, bytes, drawing };
+    return { source: isDrawingNote(path) ? { path, markdown: source } : { file, bytes }, drawing, linkedImages };
   }
 
   const previews = new Map<string, Set<() => void>>();
   const mountEditor = drawingEditors({
     api, read,
+    save(source, json) {
+      return 'markdown' in source ? replaceDrawingNote(notes, source, json) : replaceDrawing(files, source, json, api.signal);
+    },
     copy: (path, json) => files.importFile(folderOf(path), sceneFile(json, `${stem(path)} copy.excalidraw`)),
     async png(path, drawing, options) {
       const blob = await pngImage(drawing, false, options);
@@ -114,7 +119,7 @@ export function activate(api: TrustedPluginDesktop) {
     else if (!await api.workspace.createView(viewId, { pane, state: path })) throw new Error('Could not open this drawing.');
   }
 
-  function mountPreview(root: HTMLElement, path: string, signal: AbortSignal, thumbnail?: { label: string; width?: string }) {
+  function mountPreview(root: HTMLElement, path: string, signal: AbortSignal, thumbnail: { label: string; width?: string }) {
     const document = root.ownerDocument;
     let url: string | undefined;
     let work: AbortController | undefined;
@@ -129,17 +134,15 @@ export function activate(api: TrustedPluginDesktop) {
         const status = errorMessage(document, 'Loading drawing…');
         root.append(status);
       }
-      void read(path, live).then(({ drawing }) => pngImage(drawing, !!thumbnail)).then((blob) => {
+      void read(path, live).then(({ drawing }) => pngImage(drawing, true)).then((blob) => {
         if (live.aborted) return;
         if (url) URL.revokeObjectURL(url);
         url = blob ? URL.createObjectURL(blob) : undefined;
-        if (!thumbnail && !url) { root.replaceChildren(errorMessage(document, 'Empty drawing')); return; }
         const preview = document.createElement('img');
-        preview.alt = thumbnail ? '' : basename(path);
+        preview.alt = '';
         preview.decoding = 'async';
-        if (thumbnail?.width) preview.style.width = `${thumbnail.width}px`;
+        if (thumbnail.width) preview.style.width = `${thumbnail.width}px`;
         if (url) preview.src = url;
-        if (!thumbnail) { root.replaceChildren(preview); return; }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'lode-excalidraw-open';
@@ -164,43 +167,6 @@ export function activate(api: TrustedPluginDesktop) {
       if (!listeners.size) previews.delete(path);
       if (url) URL.revokeObjectURL(url);
     };
-  }
-
-  function mountNote(root: HTMLElement, path: string, signal: AbortSignal) {
-    const document = root.ownerDocument;
-    const preview = document.createElement('div');
-    preview.className = 'lode-excalidraw-view';
-    const toolbar = document.createElement('div');
-    toolbar.className = 'lode-excalidraw-actions';
-    const status = errorMessage(document, 'Obsidian drawing note');
-    const copy = action(toolbar, 'Create editable copy', () => void (async () => {
-      copy.disabled = true;
-      status.textContent = 'Creating copy…';
-      try {
-        const { drawing } = await read(path, signal);
-        const { elements, appState, files: images } = drawing;
-        const copyPath = await files.importFile(folderOf(path), sceneFile(writeDrawing(JSON.stringify({
-          type: 'excalidraw', version: 2, elements: getNonDeletedElements(elements), appState, files: images,
-        }), drawing.original), `${stem(path)}.excalidraw`));
-        if (!signal.aborted) {
-          status.textContent = `Created ${basename(copyPath)}`;
-          await open(copyPath);
-        }
-      } catch (error) {
-        if (!signal.aborted) status.textContent = message(error);
-      } finally { copy.disabled = false; }
-    })());
-    action(toolbar, 'Copy embed link', () => {
-      void copyEmbed(document, path).then(() => { status.textContent = 'Embed link copied'; })
-        .catch((error) => { status.textContent = message(error); });
-    });
-    toolbar.append(status);
-    const panel = document.createElement('div');
-    panel.className = 'lode-excalidraw-note';
-    panel.append(toolbar, preview);
-    root.append(panel);
-    const cleanup = mountPreview(preview, path, signal);
-    return () => { cleanup(); panel.remove(); };
   }
 
   async function createDrawing(folder: string, pane?: number) {
@@ -255,9 +221,9 @@ export function activate(api: TrustedPluginDesktop) {
     title: 'Excalidraw',
     create(view) {
       const path = view.getState().data;
-      if (typeof path !== 'string' || !isDrawingNote(path)) throw new Error('Choose an Obsidian Excalidraw drawing note.');
+      if (typeof path !== 'string' || !isDrawingNote(path)) throw new Error('Choose an Excalidraw drawing note.');
       view.setTitle(basename(path).replace(/\.excalidraw\.md$/i, ''));
-      return { mount: (root, signal) => mountNote(root, path, signal) };
+      return { mount: (root, signal) => mountEditor(root, path, signal) };
     },
   });
   api.commands.register('open-drawing', {

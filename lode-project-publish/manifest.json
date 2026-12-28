@@ -2,7 +2,7 @@
   "id": "lode-tools.project-publish",
   "name": "Project Publish",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "apiVersion": 15,
   "description": "Export selected notes as a searchable website and preview changes live in your desktop browser.",
   "platforms": [
@@ -13,5 +13,14 @@
     "app:trusted",
     "vault:read",
     "attachments:read"
+  ],
+  "settings": [
+    { "id": "include-images", "label": "Include referenced local images by default", "type": "toggle", "default": true },
+    { "id": "include-backlinks", "label": "Include backlinks in published notes", "type": "toggle", "default": true },
+    { "id": "include-review-banners", "label": "Show review banners in published notes", "type": "toggle", "default": true },
+    { "id": "automatic-glossary-links", "label": "Automatically link glossary terms in published notes", "type": "toggle", "default": false },
+    { "id": "expand-submenus", "label": "Expand published sidebar submenus by default", "type": "toggle", "default": false },
+    { "id": "default-language", "label": "Default publishing language", "description": "Use a language tag such as en or pt-BR. Leave blank to keep existing URLs and turn off multilingual publishing.", "type": "text", "default": "" },
+    { "id": "show-language-switcher", "label": "Show a language switcher on translated pages", "type": "toggle", "default": true }
   ]
 }

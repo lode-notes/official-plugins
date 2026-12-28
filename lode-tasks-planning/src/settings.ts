@@ -2,6 +2,8 @@ import { taskPriorities, type TaskPriority } from './metadata';
 import type { PlanningDate } from './timeline';
 
 export const plannerViews = { inbox: 'Inbox', calendar: 'Calendar', agenda: 'Agenda', board: 'Kanban' } as const;
+export const planningDates = { all: 'All dates', due: 'Due dates', scheduled: 'Scheduled dates', start: 'Start dates' } satisfies Record<PlanningDate, string>;
+export const agendaRanges = [7, 30] as const;
 export type PlannerView = keyof typeof plannerViews;
 export type InboxDateFilter = 'today' | 'upcoming' | 'overdue';
 export interface PlannerFilters {
@@ -13,9 +15,19 @@ export interface PlannerFilters {
   dateMode: PlanningDate;
 }
 export interface SavedPlannerFilter extends PlannerFilters { name: string; view: PlannerView }
-export interface TaskSettings { inbox: string; view: PlannerView; weekStart: number; savedFilters: SavedPlannerFilter[] }
+export interface TaskSettings {
+  inbox: string;
+  view: PlannerView;
+  weekStart: number;
+  showDone: boolean;
+  dateMode: PlanningDate;
+  agendaLength: (typeof agendaRanges)[number];
+  savedFilters: SavedPlannerFilter[];
+}
 export const maxPlannerFilterName = 80;
-export const defaultTasks: TaskSettings = { inbox: 'Task Inbox.md', view: 'inbox', weekStart: 1, savedFilters: [] };
+export const defaultTasks: TaskSettings = {
+  inbox: 'Task Inbox.md', view: 'inbox', weekStart: 1, showDone: false, dateMode: 'all', agendaLength: 7, savedFilters: [],
+};
 
 // Keep the same project key as the built-in planner so existing preferences are picked up.
 const key = (project: string) => 'lode.built-in-settings.v1.' + JSON.stringify([project, 'tasks']);
@@ -27,10 +39,10 @@ function validFilter(value: unknown): value is SavedPlannerFilter {
     typeof view === 'string' && Object.hasOwn(plannerViews, view) && typeof query === 'string' && typeof showDone === 'boolean' &&
     (priority === '' || taskPriorities.some(({ id }) => id === priority)) &&
     ['', 'today', 'upcoming', 'overdue'].includes(inboxFilter) && ['', 'blocked', 'unblocked'].includes(dependencyFilter) &&
-    ['all', 'due', 'scheduled', 'start'].includes(dateMode);
+    typeof dateMode === 'string' && Object.hasOwn(planningDates, dateMode);
 }
 
-function validate({ inbox, view, weekStart, savedFilters }: TaskSettings): TaskSettings {
+function validate({ inbox, view, weekStart, showDone, dateMode, agendaLength, savedFilters }: TaskSettings): TaskSettings {
   const path = inbox.trim();
   const validName = (name: string) => name && !/^[.]|[. ]$|[<>:"\\|?*\x00-\x1f]|^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/iu.test(name);
   if (!/\.md$/iu.test(path) || !path.split('/').every(validName)) {
@@ -45,7 +57,12 @@ function validate({ inbox, view, weekStart, savedFilters }: TaskSettings): TaskS
       if (validFilter(filter)) filters.set(filter.name.toLowerCase(), filter);
     }
   }
-  return { inbox: path, view, weekStart, savedFilters: [...filters.values()] };
+  return {
+    inbox: path, view, weekStart, showDone: showDone === true,
+    dateMode: typeof dateMode === 'string' && Object.hasOwn(planningDates, dateMode) ? dateMode : defaultTasks.dateMode,
+    agendaLength: agendaRanges.includes(agendaLength) ? agendaLength : defaultTasks.agendaLength,
+    savedFilters: [...filters.values()],
+  };
 }
 
 export function loadSettings(project: string): TaskSettings {

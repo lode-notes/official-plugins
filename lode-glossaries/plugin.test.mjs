@@ -1,6 +1,46 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findDefinition, glossaryTarget, isReference } from './src/glossary.js';
+import { activate } from './src/webview.js';
+
+test('settings independently register and remove the definition hooks', () => {
+  const hooks = new Map();
+  const listeners = [];
+  activate({
+    settings: {},
+    addStyle() {},
+    markdown: {
+      registerInlineSerializer() {},
+      registerRenderHook(surface, hook) {
+        assert.equal(hooks.has(surface), false);
+        hooks.set(surface, hook);
+        return () => hooks.delete(surface);
+      },
+    },
+    onSettingsChange(listener) { listeners.push(listener); },
+  });
+  const update = (settings) => listeners.forEach((listener) => listener(settings));
+  assert.deepEqual([...hooks.keys()], ['reading', 'live-preview']);
+  update({ 'live-preview-definitions': false });
+  assert.deepEqual([...hooks.keys()], ['reading']);
+  update({ 'reading-definitions': false, 'live-preview-definitions': true });
+  assert.deepEqual([...hooks.keys()], ['live-preview']);
+});
+
+test('denying project index access leaves explicit definition hooks available', () => {
+  const surfaces = [];
+  activate({
+    document: { createElement() {} },
+    settings: { 'automatic-glossary-links': true },
+    addStyle() {},
+    notes: { watchIndex() { throw new Error('This operation needs vault:read in the current project.'); } },
+    markdown: {
+      registerInlineSerializer() {},
+      registerRenderHook(surface) { surfaces.push(surface); },
+    },
+  });
+  assert.deepEqual(surfaces, ['reading', 'live-preview']);
+});
 
 test('a glossary reference wraps exactly one wiki link', () => {
   assert.equal(isReference('[[/Reference/Web#Cache|caches]]'), true);

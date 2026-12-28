@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import InboxRules from './InboxRules.svelte';
+  import { queueFilters, queueOrders } from './model';
   import type { InboxSession } from './session.svelte';
 
   let { session, configuring = $bindable(false), showRules = false }: {
@@ -8,6 +9,10 @@
   } = $props();
   let folder = $state(untrack(() => session.settings.folder || 'Import Inbox'));
   let rulesOpen = $state(untrack(() => showRules));
+  let queueFilter = $state(untrack(() => session.settings.queueFilter));
+  let queueOrder = $state(untrack(() => session.settings.queueOrder));
+  let queueSaved = $state(false);
+  let queueError = $state('');
   let error = $state('');
   const locked = $derived(session.busy || Boolean(session.activePath) || session.batch || configuring);
 
@@ -24,6 +29,14 @@
     error = '';
     try { session.setPaused(!session.settings.paused); }
     catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
+  }
+
+  function saveQueuePreferences(event: SubmitEvent) {
+    event.preventDefault();
+    queueSaved = false;
+    queueError = '';
+    try { session.setQueuePreferences({ queueFilter, queueOrder }); queueSaved = true; }
+    catch (failure) { queueError = failure instanceof Error ? failure.message : String(failure); }
   }
 </script>
 
@@ -59,6 +72,23 @@
 {#if session.error}<p class="modal-error" role="alert">{session.error}</p>{/if}
 {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
 {#if rulesOpen}<InboxRules {session} />{/if}
+{#if showRules}
+  <form class="inbox-tools" onsubmit={saveQueuePreferences} onchange={() => { queueSaved = false; }}>
+    <label>Default queue filter
+      <select bind:value={queueFilter}>
+        {#each Object.entries(queueFilters) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+      </select>
+    </label>
+    <label>Queue order
+      <select bind:value={queueOrder}>
+        {#each Object.entries(queueOrders) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+      </select>
+    </label>
+    <button type="submit" class="secondary">Save queue preferences</button>
+  </form>
+  {#if queueSaved}<p role="status">Queue preferences saved.</p>{/if}
+  {#if queueError}<p class="modal-error" role="alert">{queueError}</p>{/if}
+{/if}
 
 <style>
   .inbox-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }

@@ -5,7 +5,7 @@
   import { readPublishNote, saveSite } from './export';
   import type { BrowserPreview } from './preview';
   import { buildSite } from './site';
-  import type { PublishedSite } from './site';
+  import type { PublishedSite, PublishOptions } from './site';
 
   let { api, initialNote, preview, close }: {
     api: ProjectPublishApi; initialNote?: string; preview?: BrowserPreview; close: () => void;
@@ -32,10 +32,18 @@
   let title = $state('');
   let query = $state('');
   let selection = $state.raw(untrack(() => new Set(initialNote ? [initialNote] : [])));
-  let includeImages = $state(true);
+  let includeImages = $state(untrack(() => api.settings?.['include-images'] !== false));
+  const includeBacklinks = untrack(() => api.settings?.['include-backlinks'] !== false);
+  const includeReviewBanners = untrack(() => api.settings?.['include-review-banners'] !== false);
+  const automaticGlossaryLinks = untrack(() => api.settings?.['automatic-glossary-links'] === true);
+  const expandSubmenus = untrack(() => api.settings?.['expand-submenus'] === true);
+  const defaultLanguage = untrack(() => api.settings?.['default-language'] ?? '');
+  const showLanguageSwitcher = untrack(() => api.settings?.['show-language-switcher'] !== false);
+  let sidebar = $state('');
+  let redirects = $state('');
   let busy = $state<'prepare' | 'write' | 'preview'>();
   let review = $state.raw<PublishedSite>();
-  let reviewedOptions: { title: string; paths: string[]; includeImages: boolean };
+  let reviewedOptions: PublishOptions;
   let output = $state('');
   let error = $state('');
   let profiles = $state.raw(loadProfiles(project));
@@ -60,6 +68,8 @@
   function applyProfile(profile: PublishProfile) {
     title = profile.title;
     includeImages = profile.images;
+    sidebar = profile.sidebar ?? '';
+    redirects = profile.redirects ?? '';
     selection = new Set(profile.notes);
     query = '';
     error = '';
@@ -83,7 +93,7 @@
     profileError = '';
     try {
       const next = updateProfile(loadProfiles(project), '', {
-        name: profileName, title, notes: selected, images: includeImages,
+        name: profileName, title, notes: selected, images: includeImages, sidebar, redirects,
       });
       saveProfiles(project, next);
       profiles = next;
@@ -102,7 +112,8 @@
     busy = 'prepare';
     error = '';
     output = '';
-    const options = { title: title.trim() || host.projectName, paths: selected, includeImages };
+    const options = { title: title.trim() || host.projectName, paths: selected, includeImages, includeBacklinks,
+       includeReviewBanners, automaticGlossaryLinks, sidebar, redirects, expandSubmenus, defaultLanguage, showLanguageSwitcher };
     try {
       await host.flush();
       signal.throwIfAborted();
@@ -163,6 +174,12 @@
         <details>
           <summary>{review.excluded.length} {review.excluded.length === 1 ? 'note marked' : 'notes marked'} <code>publish: false</code></summary>
           <ul>{#each review.excluded as path}<li>{path}</li>{/each}</ul>
+        </details>
+      {/if}
+      {#if review.warnings.length}
+        <details open>
+          <summary>Skipped sidebar links or old URLs</summary>
+          <ul>{#each review.warnings as warning}<li>{warning}</li>{/each}</ul>
         </details>
       {/if}
       {#if review.images.size}

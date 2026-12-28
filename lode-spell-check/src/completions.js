@@ -9,14 +9,14 @@ const snippetPattern = /^;[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,62}$/u;
 const maxResults = 12;
 const key = (text) => text.normalize('NFC').toLowerCase();
 
-export function completionRange(context, automatic) {
+export function completionRange(context, automatic, wordPrefix = 3) {
   if (context.signal.aborted || (!context.explicit && !automatic)) return null;
   const { markdown, cursor, line, lineStart } = context;
   const offset = cursor - lineStart;
   const token = tokenEnd.exec(line.slice(Math.max(0, offset - 66), offset))?.[1];
   if (!token || token.length > 64) return null;
   const snippet = token.startsWith(';');
-  const minimum = context.explicit ? (snippet ? 0 : 1) : snippet ? 1 : 3;
+  const minimum = context.explicit ? (snippet ? 0 : 1) : snippet ? 1 : wordPrefix;
   if ([...(snippet ? token.slice(1) : token)].length < minimum) return null;
   const from = cursor - token.length;
   const visible = prose(markdown);

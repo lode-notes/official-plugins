@@ -1,0 +1,18 @@
+{
+  "name": "lode-document-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test plugin.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "rtf.js": "3.0.9"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "29.1.1"
+  }
+}

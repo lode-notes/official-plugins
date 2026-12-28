@@ -104,6 +104,11 @@ test('registers with the host, shares in-flight reads, and drops aborted or stal
   assert.equal(await provide(context('Customer\ncust¦', true)), null);
   api.settings.completions = true;
   assert.deepEqual((await provide(context('Customer\ncust¦'))).items, [{ label: 'Customer', detail: 'Current note' }]);
+  api.settings['word-prefix'] = '5';
+  assert.equal(await provide(context('Customer\ncust¦')), null);
+  assert.equal((await provide(context('Customer\nc¦', true))).items[0].label, 'Customer');
+  api.settings['word-prefix'] = '2';
+  assert.equal((await provide(context('Customer\ncu¦'))).items[0].label, 'Customer');
   controller.abort();
   assert.equal(await provide(context('Customer\ncust¦')), null);
 });

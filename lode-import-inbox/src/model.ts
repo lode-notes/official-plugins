@@ -29,7 +29,15 @@ export interface InboxRule {
   includeMetadata: boolean;
 }
 
-export interface InboxSettings {
+export const queueFilters = { all: 'All files', unfinished: 'Unfinished files', review: 'Needs review', failed: 'Failed' } as const;
+export const queueOrders = { source: 'Folder order', newest: 'Newest first', oldest: 'Oldest first' } as const;
+export interface InboxQueueSettings {
+  queueFilter: keyof typeof queueFilters;
+  queueOrder: keyof typeof queueOrders;
+}
+export const defaultInboxQueue: InboxQueueSettings = { queueFilter: 'all', queueOrder: 'source' };
+
+export interface InboxSettings extends InboxQueueSettings {
   folder: string;
   external?: ExternalFolder;
   automatic: boolean;
@@ -113,9 +121,11 @@ export function loadInboxSettings(root: string, ocrLanguages: Readonly<Record<st
     return {
       folder, external: typeof external?.id === 'string' && typeof external.name === 'string' ? external : undefined,
       automatic: saved?.automatic === true, paused: saved?.paused === true,
+      queueFilter: saved?.queueFilter && Object.hasOwn(queueFilters, saved.queueFilter) ? saved.queueFilter : defaultInboxQueue.queueFilter,
+      queueOrder: saved?.queueOrder && Object.hasOwn(queueOrders, saved.queueOrder) ? saved.queueOrder : defaultInboxQueue.queueOrder,
       rules: [...new Map(rules.map((rule) => [rule.id, rule])).values()],
     };
-  } catch { return { folder: '', automatic: false, paused: false, rules: [defaultInboxRule] }; }
+  } catch { return { ...defaultInboxQueue, folder: '', automatic: false, paused: false, rules: [defaultInboxRule] }; }
 }
 
 export function saveInboxSettings(root: string, settings: InboxSettings) {

@@ -1,4 +1,5 @@
 import { findDefinition, glossaryTarget, isReference } from './glossary.js';
+import { registerAutomaticLinks } from './automatic-links.js';
 
 const referenceSelector = '[data-lode-glossary-reference]';
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -32,7 +33,8 @@ export function activate(api) {
 
   let nextId = 0;
   for (const surface of ['reading', 'live-preview']) {
-    api.markdown.registerRenderHook(surface, (root, { path, signal }) => {
+    const setting = `${surface}-definitions`;
+    const mount = (root, { path, signal }) => {
       const controls = [];
       for (const reference of root.querySelectorAll(referenceSelector)) {
         const link = reference.querySelector('a[data-kind="wiki"][data-target]');
@@ -86,6 +88,18 @@ export function activate(api) {
       return () => {
         for (const control of controls) control.remove();
       };
-    });
+    };
+    let removeHook;
+    const update = (settings) => {
+      if (settings?.[setting] === false) {
+        removeHook?.();
+        removeHook = undefined;
+      } else if (!removeHook) {
+        removeHook = api.markdown.registerRenderHook(surface, mount);
+      }
+    };
+    update(api.settings);
+    api.onSettingsChange?.(update);
   }
+  registerAutomaticLinks(api);
 }

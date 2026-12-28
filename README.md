@@ -7,11 +7,13 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Lode AI](lode-ai/) opens a local or cloud AI provider for questions about notes or search results on desktop builds with Plugin API 15.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
-- [Lode Images](lode-image-grids/) arranges and reorders Markdown image grids and resizes, converts, and compresses attachments offline on desktop builds with Plugin API 15.
+- [Lode Images](lode-image-grids/) arranges Markdown image grids and crops, rotates, resizes, redacts, converts, and compresses attachments offline on desktop builds with Plugin API 15.
 - [Lode Writing Tools](lode-spell-check/) checks spelling, completes words and project terms, and expands Markdown snippets offline in Source and Live Preview on desktop builds with Plugin API 15.
 - [Code Block Navigation](lode-code-block-navigation/) adds offline Vim motions, syntax text objects, code outlines, and folding for JavaScript, JSX, TypeScript, TSX, Python, and Rust fences on compatible desktop builds. It also adds Markdown heading and section navigation.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
 - [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, live task queries, and editable Kanban boards in Markdown notes on desktop and mobile.
+- [Project Review](lode-project-review/) brings broken links, overdue tasks, and suggested note links into an offline review queue on compatible desktop builds.
+- [Meeting Notes](lode-meeting-notes/) creates and reopens Markdown notes from local calendar exports on desktop.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
 - [Import & Capture](lode-import-inbox/) reviews file conversions from a watched folder, previews and imports note exports, and browses read-only external folders beside the desktop editor. The project inbox also works on mobile.
 - [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
@@ -23,10 +25,12 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Offline Charts](lode-offline-charts/) creates bar, line, and scatter charts from Markdown tables and project CSV or TSV files on desktop and mobile.
 - [IronCalc Spreadsheets](lode-ironcalc-spreadsheets/) edits Excel workbooks, CSV, and TSV files offline on desktop.
 - [Visual Workspace](lode-visual-workspace/) opens note graphs and property boards and creates, edits, or embeds JSON Canvas files on desktop and mobile.
-- [Excalidraw](lode-excalidraw/) opens and embeds Excalidraw and Obsidian drawings offline on desktop.
+- [Excalidraw](lode-excalidraw/) edits and embeds standalone and Markdown-wrapped drawings offline on desktop.
 - [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and adds Markdown conflict resolution and scheduled backups on compatible Lode desktop builds with Git installed.
 - [Project Terminal](lode-terminal/) opens an interactive shell in the current project folder on desktop.
 - [Ebook Reader](lode-ebook-reader/) opens DRM-free EPUBs on desktop with chapter filters, reading position, and searchable passage links on compatible builds.
+- [Document Preview](lode-document-preview/) opens formatted, read-only RTF attachments offline on desktop builds with Plugin API 15.
+- [Audio Transcription](lode-audio-transcription/) transcribes recordings on your desktop with Whisper, saves searchable WebVTT transcripts, and highlights cues during playback. After setup it works offline without uploading your recordings. See the plugin guide for package availability.
 
 See [Lode Docs](https://docs.lodenotes.com/settings/plugins/#downloadable-official-plugins) for installation and platform requirements, or browse the [community catalog](https://github.com/lode-notes/community-plugins) for third-party plugins.
 

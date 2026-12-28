@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { build } from 'esbuild';
 
-const source = await readFile(new URL('../webview.js', import.meta.url), 'utf8');
+const { outputFiles: [{ text: source }] } = await build({
+  entryPoints: [fileURLToPath(new URL('../webview.js', import.meta.url))],
+  bundle: true, format: 'iife', globalName: 'LodeWebviewPlugin', write: false,
+});
 const template = 'id: rehearsal\r\nRehearsal\r\n- [ ] Check bags\r\n- [ ] Wait outside | 1m 5s\r\n- [x] Preheat | 30s';
 
 // Model the host's render-hook lifetime and only the DOM operations used by the card.
@@ -43,10 +47,11 @@ class Element extends EventTarget {
   remove() { this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1); }
 }
 
-function harness({ local = new Map(), project = 'Test project' } = {}) {
+function harness({ local = new Map(), project = 'Test project', settings = {} } = {}) {
   const window = new EventTarget();
   const intervals = new Set();
   const hooks = new Map();
+  const settingsListeners = new Set();
   const disposals = [];
   let now = 100_000;
   window.localStorage = {
@@ -59,7 +64,9 @@ function harness({ local = new Map(), project = 'Test project' } = {}) {
   const document = { defaultView: window, createElement: (tag) => new Element(document, tag) };
   const { activate } = runInNewContext(`${source}\nLodeWebviewPlugin`, { Date: { now: () => now } });
   activate({
-    document, project, onDispose: (fn) => disposals.push(fn), addStyle() {},
+    document, project, get settings() { return settings; },
+    onSettingsChange(fn) { settingsListeners.add(fn); return () => settingsListeners.delete(fn); },
+    onDispose: (fn) => disposals.push(fn), addStyle() {},
     markdown: { registerRenderHook: (surface, hook) => hooks.set(surface, hook) },
   });
 
@@ -93,7 +100,8 @@ function harness({ local = new Map(), project = 'Test project' } = {}) {
     };
   }
   return {
-    mount, local, intervals, window,
+    mount, local, intervals, window, settingsListeners,
+    setSettings(values) { settings = values; settingsListeners.forEach((fn) => fn(values)); },
     advance(milliseconds) {
       now += milliseconds;
       for (const tick of intervals) tick();
@@ -107,6 +115,26 @@ function check(card, index, checked) {
   input.checked = checked;
   input.dispatchEvent(new Event('change'));
 }
+
+test('display settings update both mounted views without changing saved progress', () => {
+  const host = harness({ settings: { 'show-progress': false, 'strike-completed': true } });
+  const reading = host.mount();
+  const preview = host.mount(template, 'Checklist.md', 'live-preview');
+  check(reading, 0, true);
+  for (const view of [reading, preview]) {
+    assert.equal(view.label('2/3 complete').hidden, true);
+    assert.match(view.nodes('section')[0].className, /lode-runbook-strike-completed/u);
+  }
+  host.setSettings({});
+  for (const view of [reading, preview]) {
+    assert.equal(view.label('2/3 complete').hidden, false);
+    assert.equal(view.nodes('section')[0].className, 'lode-runbook');
+    assert.equal(view.nodes('input')[0].checked, true);
+    view.unmount();
+  }
+  assert.equal(host.settingsListeners.size, 0);
+  host.dispose();
+});
 
 test('shares reusable progress across views and embeds, but scopes it by note and project', () => {
   const host = harness();

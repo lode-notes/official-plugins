@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
 const license = (await readFile(new URL('./LICENSE', import.meta.url), 'utf8')).trim();
-const sources = await Promise.all(['grids.js', 'optimizer.js', 'webview.js']
+const sources = await Promise.all(['grids.js', 'image-edit.js', 'optimizer.js', 'webview.js']
   .map((file) => readFile(new URL(file, import.meta.url), 'utf8')));
 const webview = `/*\n${license}\n*/\n${sources.join('\n')}`;
 const { id, name, author, description, version, apiVersion } = manifest;

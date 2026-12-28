@@ -48,6 +48,8 @@ Compare the original and proposed Markdown, then check the individual edits you 
 
 Open **Settings → Official plugins → Installed → Lode AI → Settings**. You can configure a model before opening a project. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.
 
+Under **AI writing**, turn on **Start Ask AI without note context** to start general chats with **No notes** selected. You can still add context in chat, and commands such as **Ask AI about this note** keep their explicit scope.
+
 - **OpenAI, Claude, or Gemini** each start with an editable model ID. Use a chat model your API account can access.
 - **Hugging Face** accepts a model page URL such as `https://huggingface.co/OWNER/REPO` or an exact model ID. Use a token with Inference Providers access and choose a model that offers hosted chat inference.
 - **Custom API** accepts an HTTPS base URL or full Chat Completions URL for an OpenAI-compatible service. Enter its model ID and add a bearer token if required. The token is saved for that endpoint.

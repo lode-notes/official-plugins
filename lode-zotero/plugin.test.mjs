@@ -69,7 +69,12 @@ test('loads suggestions on demand, matches metadata and inserts valid keys', asy
   };
   activate(api);
   assert.equal(await provide(editorContext('No citation│')), null);
+  api.settings['automatic-suggestions'] = false;
+  assert.equal(await provide(editorContext('[@tu│]')), null);
   assert.equal(reads, 0);
+  const manual = await provide({ ...editorContext('[@tu│]'), explicit: true });
+  assert.equal(manual.items[0].insert, 'turing1950');
+  api.settings['automatic-suggestions'] = true;
   const [title, author, year] = await Promise.all(['Computing', 'Éditions', '1950'].map((term) =>
     provide(editorContext(`[@${term}│]`))));
   assert.equal(title.items[0].insert, 'turing1950');

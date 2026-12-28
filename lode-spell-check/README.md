@@ -19,7 +19,7 @@ Under **Personal word list** in the plugin’s settings, enter names and special
 
 ## Writing completions
 
-Type three characters to see word and phrase suggestions, or press Ctrl+Space to request them sooner. Select an entry to replace the current word with that suggestion. Turn off **Suggest while typing** for manual completion only, or turn off **Enable writing completions** to use Lode Writing Tools for spelling alone.
+Type three characters to see word and phrase suggestions, or press Ctrl+Space to request them sooner. Adjust **Characters before automatic word suggestions** to trigger word and phrase suggestions after two to five characters. Snippet triggers stay the same. Select an entry to replace the current word with that suggestion. Turn off **Suggest while typing** for manual completion only, or turn off **Enable writing completions** to use Lode Writing Tools for spelling alone.
 
 ### Project dictionary and snippets
 
@@ -68,11 +68,21 @@ python3 -m venv "$HOME/.lode-mishkal"
 
 Enable **Offer Arabic readings with Mishkal** in the plugin settings. Type or paste a short Arabic phrase, then choose **Suggest pronunciation**. The review can show approximate **Latin letters** or **Arabic with vowel marks**, depending on **Arabic reading format**. Readings may be wrong for names, dialects, or words with multiple meanings. Dismiss or edit them as needed. The note retains the original Arabic spelling.
 
+### Phonetic readings and playback with eSpeak NG
+
+Install [eSpeak NG](https://github.com/espeak-ng/espeak-ng/releases) separately and use a desktop Lode build with the eSpeak NG bridge. The standard Windows installer location is detected automatically. For a custom location, add the folder containing `espeak-ng.exe` to `PATH`. On macOS or Linux, install `espeak-ng` with your package manager and make sure it is on `PATH` when you launch Lode. Restart Lode after installation.
+
+Enable **Enable phonetic readings with eSpeak NG** in Writing Tools settings. Select a short passage and run **Show phonetic reading** from the command palette. Review or edit the IPA, copy it, or insert it above a single-line plain-text selection in Source or Live Preview. Insertion requires the editor write grant. **Play** reads the original selection using the chosen voice; you can stop playback at any time.
+
+Choose a default voice code (such as `en-us`, `fr`, `ar`, or `cmn`), set the speaking rate, or hide playback in plugin settings. The review can override the voice for one selection. Run `espeak-ng --voices` to list languages available on your installation. Only the selected passage is sent to the local engine. IPA and audio are approximations; the separate Mishkal option adds Arabic vowel marks.
+
 ## Development
 
 Use Node.js 22.13 or newer. Run `npm ci`, `npm test`, and `npm run build`. The build writes the installable package and catalog entry to `dist/`. For local testing, import the generated `.lode-plugin` from **Settings → Community plugins → Install from file**. See the [official release process](../README.md#release-a-plugin).
 
 To run the packaged pronunciation browser check, set `LODE_APP_DIR` to a local Lode checkout with its dependencies installed, then run `node --test browser.mjs` after building the package.
+
+The desktop eSpeak NG bridge only accepts the active Writing Tools package from the official catalog. Run the packaged browser check for the review UI and, from the Lode checkout with eSpeak NG installed, run `cargo test --locked --manifest-path src-tauri/Cargo.toml --lib community::espeak -- --include-ignored` to exercise the real engine.
 
 The package includes [Hunspell 1.7.2](https://github.com/hunspell/hunspell/tree/v1.7.2) via [hunspell-wasm 0.3.0](https://github.com/rotemdan/hunspell-wasm), distributed under MPL 1.1. Dictionary sources are [English](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en), [British English](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en-gb), [Spanish](https://github.com/wooorm/dictionaries/tree/main/dictionaries/es), and [French](https://github.com/wooorm/dictionaries/tree/main/dictionaries/fr). Exact package versions are pinned in `package-lock.json`. The packaged release includes the upstream license notices.
 

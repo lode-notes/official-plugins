@@ -6,5 +6,10 @@
   "apiVersion": 15,
   "description": "Read EPUB books offline, find chapters, resume reading, and link to book passages.",
   "platforms": ["desktop"],
-  "permissions": ["app:trusted", "attachments:read", "attachments:write", "folders:write"]
+  "permissions": ["app:trusted", "attachments:read", "attachments:write", "folders:write"],
+  "settings": [
+    { "id": "text-size", "label": "Reading text size", "type": "select", "default": "100%", "options": ["85%", "100%", "115%", "130%", "150%"] },
+    { "id": "show-contents", "label": "Show the table of contents when opening a book", "type": "toggle", "default": false },
+    { "id": "remember-position", "label": "Remember reading position", "description": "Resume where you left off. Passage links still open at their target when this is off.", "type": "toggle", "default": true }
+  ]
 }

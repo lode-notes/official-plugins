@@ -1,11 +1,14 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fileName } from '../../shared/project-workflows';
-  import type { ReadingHighlightSession } from './session.svelte';
+  import { scanIntervals, type ReadingHighlightSession } from './session.svelte';
 
   let { session, onopen }: { session: ReadingHighlightSession; onopen?: (path: string) => void } = $props();
   let folder = $state(untrack(() => session.folder || session.suggestedFolder));
   let destination = $state(untrack(() => session.destination));
+  let scanInterval = $state(untrack(() => session.scanInterval));
+  let filenamePrefix = $state(untrack(() => session.filenamePrefix));
+  let saved = $state(false);
   let error = $state('');
   let configuring = $state(false);
 
@@ -24,10 +27,16 @@
     catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
   }
 
-  function saveDestination(event: SubmitEvent) {
+  function savePreferences(event: SubmitEvent) {
     event.preventDefault();
+    saved = false;
     error = '';
-    try { session.setPreferences(destination, session.paused); destination = session.destination; }
+    try {
+      session.setPreferences(destination, session.paused, scanInterval, filenamePrefix);
+      destination = session.destination;
+      filenamePrefix = session.filenamePrefix;
+      saved = true;
+    }
     catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
   }
 
@@ -41,9 +50,19 @@
 <div class="modal-form">
   <p>Put KOReader JSON exports in a project folder. While the project is open, highlights sync to <strong>{session.destination}</strong>.</p>
   {#if !onopen}
-    <form onsubmit={saveDestination}>
+    <form onsubmit={savePreferences} oninput={() => { saved = false; }}>
       <label>Destination folder <input bind:value={destination} required maxlength="240" /></label>
-      <button class="secondary" type="submit" disabled={!destination.trim()}>Save destination</button>
+      <label>Scan interval
+        <select bind:value={scanInterval}>
+          {#each scanIntervals as seconds (seconds)}<option value={seconds}>{seconds} seconds</option>{/each}
+        </select>
+      </label>
+      <label>Export filename starts with
+        <input bind:value={filenamePrefix} maxlength="145" placeholder="Any filename" />
+      </label>
+      <small>Leave blank to scan all JSON files. Filename matching ignores case.</small>
+      <button class="secondary" type="submit" disabled={!destination.trim()}>Save settings</button>
+      {#if saved}<p role="status">Settings saved.</p>{/if}
     </form>
   {/if}
   <form onsubmit={watch}>
@@ -64,7 +83,7 @@
       {#if session.paused}Paused.
       {:else if session.scanning}Checking exports…
       {:else if session.settling}Waiting for {session.settling} new or changed {session.settling === 1 ? 'export' : 'exports'} to settle.
-      {:else if session.exports === 0}No JSON exports found.
+      {:else if session.exports === 0}{session.filenamePrefix ? 'No matching JSON exports found.' : 'No JSON exports found.'}
       {:else if session.issues.length}Could not sync {session.issues.length} of {session.exports} exports.
       {:else}{session.exports} {session.exports === 1 ? 'export' : 'exports'} up to date.
       {/if}

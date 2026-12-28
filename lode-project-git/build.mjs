@@ -23,7 +23,9 @@ for (const target of targets) {
     params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY },
   }).toString('base64');
 }
-const licenses = await readFile(new URL('./LICENSE', import.meta.url), 'utf8');
+const license = await readFile(new URL('./LICENSE', import.meta.url), 'utf8');
+const diffLicense = await readFile(new URL('./node_modules/diff/LICENSE', import.meta.url), 'utf8');
+const licenses = `${license}\n\nDiff dependency:\n\n${diffLicense}`;
 
 const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
 const { id, name, author, description, version, apiVersion } = manifest;

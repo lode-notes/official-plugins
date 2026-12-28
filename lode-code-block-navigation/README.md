@@ -45,6 +45,7 @@ A non-recursive mapping can name the motion or text object directly. For example
 - **Expand Selection by Syntax** grows each editor selection to its next enclosing syntax node.
 
 In the plugin’s settings, turn on **Show inline syntax errors** to show parser errors and missing syntax in supported fences. The setting is off by default.
+Turn off **Show code breadcrumbs** to free up editor space, or **Show function and class fold controls** to hide the plugin’s gutter controls while keeping the fold command.
 
 Cross-file definitions, references, and rename require language servers or a symbol index. Git hunk motions require a Git integration.
 

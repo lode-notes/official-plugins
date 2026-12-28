@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import PdfProgress from './PdfProgress.svelte';
   import InboxReview from './InboxReview.svelte';
   import InboxConfiguration from './InboxConfiguration.svelte';
-  import { inboxFormats } from './model';
+  import { inboxFormats, queueFilters } from './model';
   import type { InboxItem, InboxSession } from './session.svelte';
 
   const pageSize = 60;
@@ -11,10 +12,21 @@
   let choice = $state<{ path: string; ruleId: string }>();
   let error = $state('');
   let status = $state('');
-  let filter = $state<'all' | 'review' | 'failed'>('all');
+  let filter = $state(untrack(() => session.settings.queueFilter));
   let limit = $state(pageSize);
   let configuring = $state(false);
-  const queue = $derived(filter === 'all' ? session.items : session.items.filter(({ state }) => state === filter));
+  const queue = $derived.by(() => {
+    const items = filter === 'all' ? session.items : session.items.filter(({ state, output }) =>
+      filter === 'unfinished' ? state !== 'imported' && !(state === 'duplicate' && output) : state === filter);
+    const order = session.settings.queueOrder;
+    if (order === 'source') return items;
+    return [...items].sort(({ file: a }, { file: b }) => {
+      if (a.modified === undefined && b.modified !== undefined) return 1;
+      if (b.modified === undefined && a.modified !== undefined) return -1;
+      const byTime = (a.modified ?? 0) - (b.modified ?? 0);
+      return (order === 'newest' ? -byTime : byTime) || a.path.localeCompare(b.path);
+    });
+  });
   const item = $derived(queue.find(({ file }) => file.path === selectedPath) ?? queue[0]);
   const rule = $derived(session.settings.rules.find(({ id }) => choice && choice.path === item?.file.path && id === choice.ruleId)
     ?? session.settings.rules.find(({ id }) => id === item?.rule?.id));
@@ -93,9 +105,7 @@
       <nav aria-label="Import queue">
         <label class="queue-filter">Queue filter
           <select bind:value={filter} onchange={() => { limit = pageSize; select(''); }}>
-            <option value="all">All files</option>
-            <option value="review">{labels.review}</option>
-            <option value="failed">{labels.failed}</option>
+            {#each Object.entries(queueFilters) as [id, label] (id)}<option value={id}>{label}</option>{/each}
           </select>
         </label>
         {#if queue.length}
@@ -113,6 +123,8 @@
           <p class="muted">No files need review.</p>
         {:else if filter === 'failed'}
           <p class="muted">No failed files.</p>
+        {:else if filter === 'unfinished'}
+          <p class="muted">No unfinished files.</p>
         {:else}
           <p class="muted">{session.scanning ? 'Looking for files…' : 'No supported files in the watched folder.'}</p>
         {/if}

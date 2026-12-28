@@ -2,9 +2,8 @@ import { readPublishNote, readSiteImage } from './export';
 import type { ProjectPublishApi } from './host';
 import reloadScript from './live-preview.js?raw';
 import { buildSite } from './site';
-import type { PublishedSite, PublishSource } from './site';
+import type { PublishedSite, PublishOptions } from './site';
 
-type PreviewOptions = Pick<PublishSource, 'title' | 'paths' | 'includeImages'>;
 const maxSnapshotBytes = 64 * 1024 * 1024;
 
 export async function previewSnapshot(site: Pick<PublishedSite, 'files' | 'images'>, api: ProjectPublishApi, signal: AbortSignal) {
@@ -61,7 +60,7 @@ export function browserPreview(api: ProjectPublishApi) {
     get running() { return !!dispose; },
     stop,
     open: transport.open,
-    async start(options: PreviewOptions) {
+    async start(options: PublishOptions) {
       await stop();
       api.signal.throwIfAborted();
       const controller = new AbortController();

@@ -13,6 +13,7 @@ export interface GitStatus {
   detached: boolean;
   head: string | null;
   upstream: string | null;
+  upstreamMissing?: boolean;
   ahead: number;
   behind: number;
   inProgress: boolean;
@@ -27,14 +28,37 @@ export interface Commit {
   author: string;
   date: string;
   subject: string;
+  path?: string;
+  deleted?: boolean;
 }
+
+export interface RecoveredRef { id: string; label: string; snapshot: string; reference: string; }
 
 export interface CommitFile {
   path: string;
   status: string;
 }
 
-export type DiffSource = { kind: 'staged' | 'working' | 'untracked' } | { kind: 'commit'; id: string };
+export interface FirstPublishPreview {
+  branch: string;
+  head: string;
+  url: string;
+  files: string[];
+  ignored: string[];
+}
+
+export interface PublishPreview {
+  target: Record<'branch' | 'upstream' | 'remote' | 'remoteRef' | 'trackingRef' | 'url', string>;
+  localHead: string;
+  remoteHead: string;
+  changes: string;
+  pending?: Change[];
+  collisions?: string[];
+  ignored: string[];
+  review: { local: Commit[]; upstream: Commit[] };
+}
+
+export type DiffSource = { kind: 'staged' | 'working' | 'untracked' } | { kind: 'commit'; id: string } | { kind: 'compare'; from: string; to: string; fromPath?: string; toPath?: string };
 export interface Diff {
   text: string;
   truncated: boolean;
@@ -55,6 +79,7 @@ export type Resolution = { kind: 'text'; markdown: string } | { kind: 'delete' }
 
 export function gitClient(host: ProjectGitHost, signal: AbortSignal) {
   const request = <T,>(action: { kind: string; [field: string]: unknown }) => host.request(action, signal) as Promise<T>;
+  const message = (result: string | { message: string }) => typeof result === 'string' ? result : result.message;
   return {
     status: () => request<GitStatus | null>({ kind: 'status' }),
     init: () => request<null>({ kind: 'init' }),
@@ -72,6 +97,21 @@ export function gitClient(host: ProjectGitHost, signal: AbortSignal) {
     },
     stage: (path: string, add: boolean) => request<null>({ kind: add ? 'stage' : 'unstage', path }),
     commit: (message: string, indexKey: string) => request<string>({ kind: 'commit', message, indexKey }),
-    sync: () => request<string | null>({ kind: 'sync' }),
+    recoveredRefs: () => request<RecoveredRef[]>({ kind: 'recoveredRefs' }),
+    remoteBranches: () => request<string[]>({ kind: 'remoteBranches' }),
+    connectUpstream: (branch: string, trackingRef: string) => request<null>({ kind: 'connectUpstream', branch, trackingRef }),
+    reviewBranches: () => request<{ local: Commit[]; upstream: Commit[] }>({ kind: 'reviewBranches' }),
+    previewFirstPublish: (url: string) => request<FirstPublishPreview>({ kind: 'firstPublishPreview', url }),
+    firstPublish: async ({ branch, head, url }: FirstPublishPreview) =>
+      message(await request<string | { message: string }>({ kind: 'firstPublish', url, branch, head })),
+    previewPublish: () => request<PublishPreview>({ kind: 'publishPreview' }),
+    mergeReviewed: ({ target, localHead, remoteHead }: PublishPreview) =>
+      request<string>({ kind: 'mergeReviewed', target, localHead, remoteHead }),
+    publish: ({ target, localHead, remoteHead }: PublishPreview) =>
+      request<{ status: string; message: string }>({ kind: 'publish', target, localHead, remoteHead }),
+    async sync() {
+      const result = await request<string | { message: string } | null>({ kind: 'sync' });
+      return result === null ? null : message(result);
+    },
   };
 }

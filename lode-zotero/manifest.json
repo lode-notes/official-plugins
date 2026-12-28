@@ -2,7 +2,7 @@
   "id": "lode-tools.zotero",
   "name": "Zotero Citations",
   "author": "Lode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 15,
   "description": "Autocomplete citations from a Zotero CSL JSON library and export the references cited in a note as Markdown or CSL JSON.",
   "platforms": ["desktop"],
@@ -14,6 +14,13 @@
       "description": "Project-relative path to a Zotero CSL JSON or Better CSL JSON export.",
       "type": "text",
       "default": "zotero.json"
+    },
+    {
+      "id": "automatic-suggestions",
+      "label": "Suggest citations while typing",
+      "description": "Turn off to request citation suggestions manually with Ctrl+Space.",
+      "type": "toggle",
+      "default": true
     }
   ],
   "commands": [

@@ -20,6 +20,8 @@ The plugin reads the exported file locally. You can close Zotero while working i
 
 The plugin uses an explicit `citation-key` field when supplied, then the CSL item’s `id`. If Zotero exports a URL as the ID, that URL is usable as a braced key. For shorter keys, assign Citation Key values in Zotero or export with Better BibTeX.
 
+Turn off **Suggest citations while typing** in the plugin settings to open citation suggestions only with Ctrl+Space.
+
 ## Build and verify
 
 Use Node.js 22.13 or newer. In this directory, run `npm ci`, `npm test`, and `npm run build`. Install the resulting `dist/*.lode-plugin` in a disposable project to exercise suggestions and both exports. The package and catalog entry are built together.

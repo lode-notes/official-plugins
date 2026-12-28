@@ -2,9 +2,15 @@
   "id": "lode-tools.ironcalc-spreadsheets",
   "name": "IronCalc Spreadsheets",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 15,
   "description": "Edit Excel workbooks with live formulas, and edit CSV and TSV files offline.",
   "platforms": ["desktop"],
-  "permissions": ["app:trusted", "attachments:read", "attachments:write"]
+  "permissions": ["app:trusted", "attachments:read", "attachments:write"],
+  "settings": [
+    { "id": "grid-page-size", "label": "Cells per grid page", "type": "select", "default": "28 rows × 12 columns",
+      "options": ["14 rows × 6 columns", "28 rows × 12 columns", "42 rows × 16 columns"] },
+    { "id": "enter-movement", "label": "After pressing Enter in the cell editor", "type": "select", "default": "Stay on cell",
+      "options": ["Stay on cell", "Move down", "Move right"] }
+  ]
 }

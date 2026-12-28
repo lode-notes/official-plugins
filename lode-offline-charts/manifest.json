@@ -2,7 +2,7 @@
   "id": "lode-tools.offline-charts",
   "name": "Offline Charts",
   "author": "Lode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 15,
   "description": "Create bar, line, and scatter charts from Markdown tables and project CSV or TSV files.",
   "platforms": [
@@ -15,5 +15,9 @@
     "editor:write",
     "vault:read",
     "attachments:read"
+  ],
+  "settings": [
+    { "id": "default-chart-type", "label": "Default chart type", "type": "select", "default": "Bar", "options": ["Bar", "Line", "Scatter"] },
+    { "id": "prefer-file-source", "label": "Start with CSV or TSV as the data source", "type": "toggle", "default": false }
   ]
 }

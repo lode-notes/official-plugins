@@ -1,9 +1,10 @@
-import type { PluginProjectFile, PluginProjectFiles } from '@lode/plugin-sdk';
-import { maxDrawingBytes } from './scene.ts';
+import type { PluginProjectFile, PluginProjectFiles, TrustedPluginDesktop } from '@lode/plugin-sdk';
+import { maxDrawingBytes, writeDrawingNote } from './scene.ts';
 
 const mimeType = 'application/json';
 
 export type DrawingFile = { file: PluginProjectFile; bytes: Uint8Array<ArrayBuffer> };
+export type DrawingNote = { path: string; markdown: string };
 
 function drawingBytes(json: string) {
   const bytes = new TextEncoder().encode(json);
@@ -13,6 +14,14 @@ function drawingBytes(json: string) {
 
 export function sceneFile(json: string, name: string) {
   return new File([drawingBytes(json)], name, { type: mimeType });
+}
+
+export async function replaceDrawingNote(notes: TrustedPluginDesktop['notes'], source: DrawingNote, json: string) {
+  if (!notes?.update) throw new Error('This Lode build cannot update drawing notes. Use Save a copy.');
+  const markdown = writeDrawingNote(source.markdown, json);
+  drawingBytes(markdown);
+  await notes.update(source.path, source.markdown, markdown);
+  return { path: source.path, markdown };
 }
 
 export async function replaceDrawing(

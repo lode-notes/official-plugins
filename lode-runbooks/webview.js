@@ -1,4 +1,6 @@
-const LodeWebviewPlugin = (() => {
+import { registerReviews } from './reviews.js';
+
+const runbooks = (() => {
   'use strict';
 
   const storagePrefix = 'lode-tools.runbooks.v1:';
@@ -139,6 +141,7 @@ const LodeWebviewPlugin = (() => {
     .lode-runbook-items { margin-block: .5em 0; padding-inline-start: 1.5em; }
     .lode-runbook-items label { display: inline-flex; align-items: baseline; gap: .4em; }
     .lode-runbook-items input[type=checkbox] { flex: none; margin: 0; accent-color: var(--accent); }
+    .lode-runbook-strike-completed input:checked + span { text-decoration: line-through; }
     .lode-runbook-timer { margin-inline-start: 1.4em; }
     .lode-runbook-clock { font-variant-numeric: tabular-nums; min-inline-size: 7ch; }
     .lode-runbook button {
@@ -153,7 +156,7 @@ const LodeWebviewPlugin = (() => {
     .lode-runbook button:disabled { opacity: .55; }
   `;
 
-  function mountCard(source, runbook, storage, key, signal) {
+  function mountCard(source, runbook, storage, key, signal, api) {
     const document = source.ownerDocument;
     const window = document.defaultView;
     const make = (tag, text) => {
@@ -165,7 +168,6 @@ const LodeWebviewPlugin = (() => {
     const { title, steps } = runbook;
     const definition = JSON.stringify(steps);
     const card = make('section');
-    card.className = 'lode-runbook';
     card.setAttribute('aria-label', title);
     const header = make('div');
     header.className = 'lode-runbook-header';
@@ -263,11 +265,18 @@ const LodeWebviewPlugin = (() => {
     }
 
     const hidden = source.hidden;
+    function displaySettings(settings) {
+      card.className = settings?.['strike-completed'] === true ? 'lode-runbook lode-runbook-strike-completed' : 'lode-runbook';
+      progress.hidden = settings?.['show-progress'] === false;
+    }
+    displaySettings(api.settings);
+    const stopSettings = api.onSettingsChange?.(displaySettings);
     const unsubscribe = storage.subscribe(key, refresh);
     refresh();
     source.hidden = true;
     source.after(card);
     return () => {
+      stopSettings?.();
       unsubscribe();
       window.clearInterval(interval);
       card.remove();
@@ -276,6 +285,7 @@ const LodeWebviewPlugin = (() => {
   }
 
   function activate(api) {
+    registerReviews(api);
     const storage = runStorage(api.document.defaultView);
     api.onDispose(storage.dispose);
     api.addStyle(styles);
@@ -295,7 +305,7 @@ const LodeWebviewPlugin = (() => {
           continue;
         }
         const key = storagePrefix + JSON.stringify([api.project, path, runbook.id]);
-        cleanup.push(mountCard(code.parentElement, runbook, storage, key, signal));
+        cleanup.push(mountCard(code.parentElement, runbook, storage, key, signal, api));
       }
       return () => cleanup.forEach((dispose) => dispose());
     };
@@ -305,3 +315,5 @@ const LodeWebviewPlugin = (() => {
 
   return { activate };
 })();
+
+export const { activate } = runbooks;

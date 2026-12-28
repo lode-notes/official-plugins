@@ -1,8 +1,8 @@
 import type { PluginDocumentConversion, PluginPdfProgress, PluginProjectFile, PluginProjectFiles, ProjectHost, ProjectIndex } from '../../shared/project-host';
 import { isSettledFileName, parentPath, pollWatchedFolder, portableFolder } from '../../shared/project-workflows';
 import { fingerprintFile } from './fingerprint';
-import { decodeInboxText, inboxDestination, inboxFileLimit, inboxTextLimit, inboxFormat, loadInboxSettings, matchingRule, outputPath, saveInboxSettings } from './model';
-import type { InboxDraft, InboxFormat, InboxRule, InboxSettings } from './model';
+import { decodeInboxText, defaultInboxQueue, inboxDestination, inboxFileLimit, inboxTextLimit, inboxFormat, loadInboxSettings, matchingRule, outputPath, saveInboxSettings } from './model';
+import type { InboxDraft, InboxFormat, InboxQueueSettings, InboxRule, InboxSettings } from './model';
 import { importedInboxNote, inboxReceipt, inboxRecord, isInboxReceipt } from './receipt';
 import { externalFileLimit, openExternalSource } from './external-source';
 import type { SavedMounts } from './external-source';
@@ -25,7 +25,7 @@ const historyKey = (root: string) => 'lode.import-inbox.receipts.v1.' + JSON.str
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 export class InboxSession {
-  settings = $state.raw<InboxSettings>({ folder: '', automatic: false, paused: false, rules: [] });
+  settings = $state.raw<InboxSettings>({ ...defaultInboxQueue, folder: '', automatic: false, paused: false, rules: [] });
   items = $state.raw<InboxItem[]>([]);
   scanning = $state(false);
   error = $state('');
@@ -181,6 +181,11 @@ export class InboxSession {
     this.items = this.items.map((item) => item.state === 'ready' || item.state === 'unmatched' || item.state === 'settling'
       ? this.pending(item.file, item.format, item.state === 'settling') : item);
     if (automatic && !this.settings.paused) void this.preparePending();
+  }
+
+  setQueuePreferences(preferences: InboxQueueSettings) {
+    this.assertActive();
+    this.configure({ ...this.settings, ...preferences });
   }
 
   private configure(settings: InboxSettings) {

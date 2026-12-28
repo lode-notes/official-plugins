@@ -44,8 +44,12 @@ export interface DocumentHost {
   notify(status: string): void;
 }
 
+export type PandocSettings = Readonly<Partial<Record<string, string | boolean>>>;
+
 export interface PandocApi {
   signal: AbortSignal;
+  readonly settings?: PandocSettings;
+  onSettingsChange?(listener: (settings: PandocSettings) => void): () => void;
   documentExport: DocumentHost;
   commands: {
     register(id: string, command: { title: string; keywords: string;

@@ -80,6 +80,7 @@
 
 <form class="plugin-fields" onsubmit={save}>
   <label>Property board grouping <input bind:value={visual.grouping} maxlength="120" required /></label>
+  <label><input type="checkbox" bind:checked={visual.editCanvasOnOpen} /> {t('Open Canvas tabs in edit mode')}</label>
   <fieldset class="plugin-fields"><legend>Default graph filters</legend>{@render graphFields(visual.filters)}</fieldset>
   <button class="primary" type="submit">Save settings</button>
 </form>

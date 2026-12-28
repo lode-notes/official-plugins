@@ -1,4 +1,5 @@
 import { Marked, Parser, TextRenderer } from 'marked';
+import { isMap, parseDocument } from 'yaml';
 
 const wikiLink = /^\[\[([^\]|\r\n]+?)(?:\\?\|([^\]\r\n]+))?\]\]/u;
 const markdown = new Marked({
@@ -15,6 +16,7 @@ const markdown = new Marked({
 });
 const parser = new Parser(markdown.defaults);
 const textRenderer = new TextRenderer();
+const frontmatterPattern = /^\uFEFF?---[ \t]*\r?\n((?:[^\r\n]*\r?\n)*?)(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/u;
 
 export function isReference(text) {
   const value = text.trim();
@@ -47,7 +49,7 @@ function headingSlug(value) {
 
 export function findDefinition(source, heading) {
   const text = source.replace(/^\uFEFF/u, '');
-  const frontmatter = /^---[ \t]*\r?\n((?:[^\r\n]*\r?\n)*?)(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/u.exec(text);
+  const frontmatter = frontmatterPattern.exec(text);
   const body = frontmatter && (!frontmatter[1].trim() || /^[^\r\n]+:(?:[ \t]|$)/mu.test(frontmatter[1]))
     ? text.slice(frontmatter[0].length)
     : text;
@@ -66,4 +68,28 @@ export function findDefinition(source, heading) {
     }
   }
   return null;
+}
+
+export function automaticGlossary(source, path, decodeText) {
+  const header = frontmatterPattern.exec(source);
+  const properties = header && parseDocument(header[1]);
+  if (!properties || properties.errors.length || !isMap(properties.contents)) return { enabled: true, entries: [] };
+  const glossary = properties.get('glossary') === true;
+  const entries = [];
+  if (glossary) {
+    const anchors = new Set();
+    let entry;
+    for (const token of markdown.lexer(source.slice(header[0].length))) {
+      if (token.type === 'heading') {
+        const title = parser.parseInline(token.tokens, textRenderer);
+        const anchor = title.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/gu, '-');
+        entry = anchor && !anchors.has(anchor) ? { term: decodeText(title), path, anchor } : undefined;
+        anchors.add(anchor);
+      } else if (entry && token.type === 'paragraph' && parser.parseInline(token.tokens, textRenderer).trim()) {
+        entries.push(entry);
+        entry = undefined;
+      }
+    }
+  }
+  return { enabled: !glossary && properties.get('glossary-links') !== false, entries };
 }

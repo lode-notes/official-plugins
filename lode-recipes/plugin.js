@@ -8,7 +8,16 @@ function quantity(value) {
   return decimal === undefined ? Number(whole) + Number(numerator) / Number(denominator) : Number(decimal);
 }
 
-function renderCard({ text, interaction }) {
+function scaledQuantity(value, precision) {
+  const places = precision === 'Up to 2 decimal places' ? 2 : precision === 'Up to 3 decimal places' ? 3 : undefined;
+  if (places !== undefined) {
+    const rounded = Number(value.toFixed(places));
+    if (rounded !== 0) return String(rounded);
+  }
+  return String(Number(value.toPrecision(6)));
+}
+
+function renderCard({ text, interaction, settings = {} }) {
   const [title, servingLine, ...lines] = text.trim().split(/\r?\n/u);
   const base = Number(/^Servings:\s*(\d+)$/iu.exec(servingLine?.trim())?.[1]);
   const divider = lines.findIndex((line) => line.trim() === '---');
@@ -18,10 +27,13 @@ function renderCard({ text, interaction }) {
   }
 
   const previous = Number(interaction?.state);
+  const step = settings['serving-step'] === '4' ? 4 : settings['serving-step'] === '2' ? 2 : 1;
   let servings = Number.isInteger(previous) && previous >= 1 && previous <= maximumServings ? previous : base;
-  if (interaction?.action === 'less') servings = Math.max(1, servings - 1);
-  if (interaction?.action === 'more') servings = Math.min(maximumServings, servings + 1);
+  if (interaction?.action === 'less') servings = Math.max(1, servings - step);
+  if (interaction?.action === 'more') servings = Math.min(maximumServings, servings + step);
   if (interaction?.action === 'reset') servings = base;
+  const fewer = Math.min(step, servings - 1);
+  const more = Math.min(step, maximumServings - servings);
 
   const scaled = ingredients.map((line) => {
     const separator = line.indexOf('|');
@@ -30,7 +42,7 @@ function renderCard({ text, interaction }) {
     const ingredient = line.slice(separator + 1).trim();
     const result = quantity(amount) * (servings / base);
     if (!Number.isFinite(result) || !ingredient) return '• ' + line;
-    return '• ' + (servings === base ? amount : Number(result.toPrecision(6)).toString()) + ' ' + ingredient;
+    return '• ' + (servings === base ? amount : scaledQuantity(result, settings['quantity-precision'])) + ' ' + ingredient;
   });
   const directions = divider < 0 ? '' : lines.slice(divider + 1).join('\n').trim();
   return {
@@ -38,8 +50,8 @@ function renderCard({ text, interaction }) {
       ...(directions ? ['', 'Directions', directions] : [])].join('\n'),
     state: String(servings),
     buttons: [
-      ...(servings > 1 ? [{ label: 'One fewer serving', action: 'less' }] : []),
-      ...(servings < maximumServings ? [{ label: 'One more serving', action: 'more' }] : []),
+      ...(fewer ? [{ label: fewer === 1 ? 'One fewer serving' : `${fewer} fewer servings`, action: 'less' }] : []),
+      ...(more ? [{ label: more === 1 ? 'One more serving' : `${more} more servings`, action: 'more' }] : []),
       ...(servings !== base ? [{ label: 'Reset servings', action: 'reset' }] : []),
     ],
   };

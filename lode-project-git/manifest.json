@@ -2,7 +2,7 @@
   "id": "lode-tools.project-git",
   "name": "Project Git",
   "author": "Lode",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "apiVersion": 15,
   "description": "Review history and diffs, restore note revisions, commit changes, and schedule free Git backups to your own remote.",
   "platforms": [
@@ -16,5 +16,9 @@
     "vault:modify",
     "attachments:write",
     "folders:write"
+  ],
+  "settings": [
+    { "id": "start-view", "label": "Open Project Git to", "type": "select", "default": "Changes", "options": ["Changes", "History"] },
+    { "id": "wrap-diffs", "label": "Wrap long lines in diffs", "description": "Wraps text in unified diffs and restore previews.", "type": "toggle", "default": false }
   ]
 }

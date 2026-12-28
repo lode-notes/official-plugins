@@ -16,6 +16,8 @@ External originals stay where they are. Imported notes can record the source fil
 
 Use **Conversion rules** to match PDFs, HTML, Markdown, text, CSV, TSV, or raster images. The first matching rule sets the destination and controls OCR, source links, and YAML metadata. **Prepare matching files automatically** sends files to review. You can edit the Markdown and metadata before saving. Imports keep the original file and recognize previously imported content after a rename. PDF extraction and image OCR use Lode's shared conversion engines.
 
+In **Import Inbox settings**, choose the default queue filter and sort the queue by file modification time. **Unfinished files** hides files already saved as notes, along with duplicates that link to those notes. You can still switch to **All files** in the inbox. Queue order only changes the display.
+
 ### Retry-safe Markdown imports
 
 An external tool can deliver a UTF-8 `.md` file to a watched folder with a stable `import_record` in its YAML frontmatter:

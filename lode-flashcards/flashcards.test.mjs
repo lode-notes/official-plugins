@@ -68,5 +68,7 @@ test('schedules difficult cards earlier and lists cards only once due', () => {
   const cards = [{ id: 'due', path: 'B.md', from: 0 }, { id: 'new', path: 'A.md', from: 0 }, { id: 'later', path: 'A.md', from: 1 }];
   const progress = new Map([['due', { ...prior, dueAt: now - 1 }], ['later', prior]]);
   assert.deepEqual(dueFlashcards(cards, progress, now).map(({ id }) => id), ['due', 'new']);
+  assert.deepEqual(dueFlashcards(cards, progress, now, 'new').map(({ id }) => id), ['new', 'due']);
+  assert.deepEqual(dueFlashcards(cards, progress, prior.dueAt, 'note').map(({ id }) => id), ['new', 'later', 'due']);
   assert.equal(dueFlashcards(cards, progress, prior.dueAt).length, 3);
 });

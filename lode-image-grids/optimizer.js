@@ -55,10 +55,11 @@ const ImageOptimizer = (() => {
     }
   }
 
-  function mount(root, { signal, close }, files, path, sourceFormat) {
+  function mount(root, { signal, close }, files, path, sourceFormat, settings) {
     root.innerHTML = `
       <p data-source></p>
       <fieldset disabled style="border:0;padding:0;margin:0;display:grid;gap:.6em">
+        ${imageEditControls}
         <label>Width (px) <input name="width" type="number" min="1" max="8192" step="1" required></label>
         <label>Height (px) <input name="height" type="number" min="1" max="8192" step="1" required></label>
         <label><input name="lock" type="checkbox" checked> Keep aspect ratio</label>
@@ -71,32 +72,48 @@ const ImageOptimizer = (() => {
       <img alt="Encoded image preview" hidden style="max-width:100%;max-height:30vh;object-fit:contain">
       <p data-status role="status"></p>
       <p>Re-encoding can remove metadata. JPEG fills transparent areas with white.
-        Replacing the original changes it everywhere it is linked.</p>
+        Redaction removes the covered pixels from the saved image. Saving a copy leaves the original intact.
+        Replacing changes every link to the original, but backups and version history may still contain it.</p>
       <div style="display:flex;flex-wrap:wrap;gap:.5em">
         <button type="button" data-copy disabled>Save as copy</button>
         <button type="button" data-replace disabled>Replace original</button>
         <button type="button" data-close>Close</button>
-      </div>`;
+      </div>
+      <label data-replace-option hidden><input type="checkbox" name="replace" disabled> Allow replacing the original</label>`;
     const get = (selector) => root.querySelector(selector);
     const controls = get('fieldset');
     const width = get('[name=width]');
     const height = get('[name=height]');
     const lock = get('[name=lock]');
+    lock.checked = settings?.['lock-aspect-ratio'] !== false;
     const format = get('[name=format]');
     const quality = get('[name=quality]');
+    const preferredFormat = `image/${String(settings?.['optimizer-format']).toLowerCase()}`;
+    const preferredQuality = /^([1-9][0-9]?|100)%$/.exec(settings?.['optimizer-quality'])?.[1];
     const preview = get('img');
     const status = get('[data-status]');
     const copy = get('[data-copy]');
     const replace = get('[data-replace]');
+    const allowReplace = get('[name=replace]');
     const dismiss = get('[data-close]');
     replace.hidden = !files.replace;
     let source, sourceUrl, previewUrl, output;
     const image = new Image();
+    const editor = imageEditor(root, image, settings, (dimensionsChanged) => {
+      if (dimensionsChanged) {
+        width.value = editor.canvas.width;
+        height.value = editor.canvas.height;
+      }
+      updateControls();
+    });
     const size = (bytes) => `${(bytes / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KiB`;
 
     function buttons() {
       copy.disabled = !output;
-      replace.disabled = !files.replace || output?.type !== sourceFormat;
+      const canReplace = Boolean(files.replace && output?.type === sourceFormat);
+      get('[data-replace-option]').hidden = !canReplace;
+      allowReplace.disabled = !canReplace;
+      replace.disabled = !canReplace || !allowReplace.checked;
     }
 
     function clearPreview() {
@@ -105,23 +122,27 @@ const ImageOptimizer = (() => {
       preview.removeAttribute('src');
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = undefined;
+      allowReplace.checked = false;
       buttons();
     }
 
     function updateControls(event) {
-      if (lock.checked && event.target === width) {
-        height.value = width.value ? Math.max(1, Math.round(width.valueAsNumber * image.naturalHeight / image.naturalWidth)) : '';
+      const target = event?.target;
+      if (lock.checked && target === width) {
+        height.value = width.value ? Math.max(1, Math.round(width.valueAsNumber * editor.canvas.height / editor.canvas.width)) : '';
       }
-      if (lock.checked && (event.target === height || event.target === lock)) {
-        width.value = height.value ? Math.max(1, Math.round(height.valueAsNumber * image.naturalWidth / image.naturalHeight)) : '';
+      if (lock.checked && (target === height || target === lock)) {
+        width.value = height.value ? Math.max(1, Math.round(height.valueAsNumber * editor.canvas.width / editor.canvas.height)) : '';
       }
       get('[data-quality]').hidden = quality.disabled = format.value === 'image/png';
       get('output').textContent = `${quality.value}%`;
       clearPreview();
-      status.textContent = 'Preview the output before saving.';
+      get('[data-preview]').disabled = editor.pending;
+      status.textContent = editor.pending ? 'Apply or clear the selection before previewing.' : 'Preview the output before saving.';
     }
 
     controls.addEventListener('input', updateControls);
+    allowReplace.onchange = buttons;
     dismiss.onclick = () => close();
     get('[data-preview]').onclick = async () => {
       const w = width.valueAsNumber;
@@ -134,7 +155,7 @@ const ImageOptimizer = (() => {
       controls.disabled = true;
       status.textContent = 'Encoding preview…';
       try {
-        const blob = await encode(image, w, h, format.value, quality.valueAsNumber / 100);
+        const blob = await encode(editor.canvas, w, h, format.value, quality.valueAsNumber / 100);
         signal.throwIfAborted();
         output = blob;
         previewUrl = URL.createObjectURL(blob);
@@ -151,9 +172,9 @@ const ImageOptimizer = (() => {
     };
 
     async function save(inPlace) {
-      if (controls.disabled || !output || (inPlace && (!files.replace || output.type !== sourceFormat))) return;
+      if (controls.disabled || !output || (inPlace && replace.disabled)) return;
       const blob = output;
-      controls.disabled = copy.disabled = replace.disabled = dismiss.disabled = true;
+      controls.disabled = copy.disabled = replace.disabled = dismiss.disabled = allowReplace.disabled = true;
       status.textContent = 'Saving…';
       try {
         signal.throwIfAborted();
@@ -164,7 +185,7 @@ const ImageOptimizer = (() => {
           const slash = path.lastIndexOf('/');
           const folder = slash < 0 ? '' : path.slice(0, slash);
           const stem = path.slice(slash + 1, path.lastIndexOf('.'));
-          const result = await files.importFile(folder, new File([blob], `${stem}-optimized.${formats[blob.type]}`, { type: blob.type }));
+          const result = await files.importFile(folder, new File([blob], `${stem}-edited.${formats[blob.type]}`, { type: blob.type }));
           if (!signal.aborted) status.textContent = `Saved ${result}.`;
         }
         output = undefined;
@@ -196,11 +217,10 @@ const ImageOptimizer = (() => {
         const { naturalWidth, naturalHeight } = image;
         if (!validSize(naturalWidth, naturalHeight)) throw new Error('Choose an image up to 8,192 pixels per side and 32 megapixels total.');
         get('[data-source]').textContent = `${path} · ${naturalWidth} × ${naturalHeight} · ${size(source.size)}`;
-        width.value = naturalWidth;
-        height.value = naturalHeight;
-        format.value = sourceFormat;
+        format.value = Object.hasOwn(formats, preferredFormat) ? preferredFormat : sourceFormat;
+        if (preferredQuality) quality.value = preferredQuality;
+        editor.restore();
         controls.disabled = false;
-        updateControls({ target: format });
       } catch (error) {
         if (!signal.aborted) status.textContent = error?.message ?? String(error);
       }
@@ -209,6 +229,7 @@ const ImageOptimizer = (() => {
     return () => {
       if (sourceUrl) URL.revokeObjectURL(sourceUrl);
       image.removeAttribute('src');
+      editor.releaseCanvas();
       clearPreview();
     };
   }
@@ -220,10 +241,10 @@ const ImageOptimizer = (() => {
       const format = kind === 'attachment' && path && formatOf(path);
       if (!format) return [];
       return [{
-        label: 'Resize or compress…',
+        label: 'Edit image…',
         run: async () => { await api.dialogs.open({
-          title: 'Resize or compress image',
-          mount: (root, context) => mount(root, context, files, path, format),
+          title: 'Edit image',
+          mount: (root, context) => mount(root, context, files, path, format, api.settings),
         }); },
       }];
     }));

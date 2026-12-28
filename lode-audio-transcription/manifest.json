@@ -1,0 +1,14 @@
+{
+  "id": "lode-tools.audio-transcription",
+  "name": "Audio Transcription",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Transcribe project recordings offline and follow timestamped transcripts during playback.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "attachments:read", "attachments:write"],
+  "settings": [
+    { "id": "spoken-language", "label": "Spoken language", "description": "Choose a language for new transcriptions if automatic detection gets it wrong.", "type": "select", "default": "Auto-detect", "options": ["Auto-detect", "Arabic", "Chinese", "Dutch", "English", "French", "German", "Hindi", "Italian", "Japanese", "Korean", "Polish", "Portuguese", "Russian", "Spanish", "Turkish", "Ukrainian"] },
+    { "id": "playback-speed", "label": "Default playback speed", "description": "Sets the player speed when opening a recording. Transcript timestamps stay the same.", "type": "select", "default": "1×", "options": ["0.75×", "1×", "1.25×", "1.5×", "2×"] }
+  ]
+}

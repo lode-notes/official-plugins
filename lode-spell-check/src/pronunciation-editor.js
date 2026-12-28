@@ -1,7 +1,7 @@
 import { pronunciationTarget, readingEdits, suggestReadings } from './pronunciation.js';
 import { arabicReadings, arabicTarget } from './arabic.js';
 
-const opaque = /^(?:Ruby|InlineCode|FencedCode|CodeBlock|(?:Inline|Display)Math|(?:Obsidian(?:Inline|Block))?Comment|(?:HTMLBlock|HTMLTag)|(?:Wiki)?(?:Link|Image)|Autolink|URL|LinkReference|Plugin(?:Inline|Block)|Table|NoteTag|TextAttributeSuffix)$/u;
+export const opaque = /^(?:Ruby|InlineCode|FencedCode|CodeBlock|(?:Inline|Display)Math|(?:Obsidian(?:Inline|Block))?Comment|(?:HTMLBlock|HTMLTag)|(?:Wiki)?(?:Link|Image)|Autolink|URL|LinkReference|Plugin(?:Inline|Block)|Table|NoteTag|TextAttributeSuffix)$/u;
 
 async function openReview(api, target, japanese) {
   return api.dialogs.open({

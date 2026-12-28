@@ -6,6 +6,8 @@ Install the release from **Settings → Official plugins → Browse official** w
 
 Run **Open task planner**, **Open task calendar**, or **Create task** in the command palette. Add a fenced `tasks` block to create a live task dashboard in Reading view or Live Preview. [Tasks and Planning guide](https://docs.lodenotes.com/workflows/tasks/)
 
+In **Planner settings**, choose whether completed tasks are shown by default in Inbox, Calendar, and Agenda, which date types Calendar and Agenda show initially, and whether Agenda starts with a 7- or 30-day range. You can still change these filters in an open planner.
+
 In the task calendar, select a day and drag a task’s **Due**, **Scheduled**, or **Starts** label to another day. If the task shows only one date label, you can also drag the card. The move updates that date on the original Markdown checkbox. You can also change dates with the task’s Edit button.
 
 In the planner’s **Kanban** view, open **Card details** to change the priority, due date, or assignee on the original checkbox line. Assignees are plain text stored as `[assignee:: Dana Lee]`. Drag a card before or after another card, or use the up and down buttons. The planner remembers each project’s lane order on this device without rearranging the note files.

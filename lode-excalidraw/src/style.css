@@ -1,5 +1,4 @@
-.lode-excalidraw-editor,
-.lode-excalidraw-note {
+.lode-excalidraw-editor {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -66,24 +65,11 @@
   border: 0;
 }
 
-.lode-excalidraw-view {
-  box-sizing: border-box;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  padding: 1rem;
-  min-width: 0;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
 .lode-excalidraw-embed {
   display: block;
   max-width: 100%;
 }
 
-.lode-excalidraw-view img,
 .lode-excalidraw-embed img {
   display: block;
   max-width: 100%;

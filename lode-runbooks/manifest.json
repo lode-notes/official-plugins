@@ -2,9 +2,14 @@
   "id": "lode-tools.runbooks",
   "name": "Runbooks",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 15,
-  "description": "Turn Markdown runbook templates into reusable checklists with countdown timers.",
-  "permissions": ["app:trusted"],
-  "platforms": ["desktop"]
+  "description": "Turn Markdown runbooks into reusable checklists and track when notes need review.",
+  "permissions": ["app:trusted", "vault:read", "vault:modify"],
+  "platforms": ["desktop"],
+  "settings": [
+    { "id": "show-progress", "label": "Show completed step count", "type": "toggle", "default": true },
+    { "id": "strike-completed", "label": "Strike through completed steps", "type": "toggle", "default": false },
+    { "id": "show-review-banner", "label": "Show note review banners", "type": "toggle", "default": true }
+  ]
 }

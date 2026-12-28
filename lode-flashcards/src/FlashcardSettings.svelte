@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { loadSettings, reviewPresets, saveSettings } from './settings';
+  import { loadSettings, reviewOrders, reviewPresets, saveSettings } from './settings';
 
   let { project }: { project: string } = $props();
   let preferences = $state(untrack(() => loadSettings(project)));
@@ -25,6 +25,12 @@
       {#each Object.entries(reviewPresets) as [id, label] (id)}<option value={id}>{label}</option>{/each}
     </select>
   </label>
+  <label>Review order
+    <select bind:value={preferences.order}>
+      {#each Object.entries(reviewOrders) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+    </select>
+  </label>
+  <label class="toggle"><input type="checkbox" bind:checked={preferences.showIntervals} /> Show next-review intervals on rating buttons</label>
   <button type="submit" class="primary">Save settings</button>
   {#if feedback}<p role="status">{feedback}</p>{/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
@@ -32,6 +38,7 @@
 
 <style>
   .review-settings, label { display: grid; gap: 7px; }
+  .toggle { display: flex; align-items: center; }
   button { justify-self: start; }
   p { margin: 0; }
 </style>

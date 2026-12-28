@@ -9,11 +9,13 @@ import type { CanvasDraft, CanvasScene } from './canvas-document';
 import Settings from './Settings.svelte';
 import { loadSettings } from './settings';
 import { registerGraphPane } from './graph-pane';
+import { registerSessionMap } from './session-map';
 
 export function activate(api: VisualWorkspaceApi) {
   const host = api.visualWorkspace;
   if (!host) throw new Error('Update Lode and allow project read access to use Visual Workspace.');
   registerGraphPane(api);
+  const openSessionMap = registerSessionMap(api);
   const files = api.projectFiles;
   const drafts = new Map<string, CanvasDraft>();
   const editors = new Set<string>();
@@ -45,6 +47,7 @@ export function activate(api: VisualWorkspaceApi) {
             if (await host.openFile(path)) close();
           },
           ontag: (tag) => { close(); host.openTag(tag); },
+          onsessionmap: openSessionMap && (() => { close(); void openSessionMap(); }),
         } });
         return () => { void unmount(component); };
       },
@@ -88,7 +91,9 @@ export function activate(api: VisualWorkspaceApi) {
   });
   host.registerCanvas((root, context) => {
     root.classList.add('visual-canvas-host');
-    const component = mount(CanvasTab, { target: root, props: { host, context, files, drafts, editors, clipboard } });
+    const component = mount(CanvasTab, { target: root, props: {
+      host, context, files, drafts, editors, clipboard, editOnOpen: loadSettings(api.project).editCanvasOnOpen,
+    } });
     return () => { void unmount(component); root.classList.remove('visual-canvas-host'); };
   });
 }

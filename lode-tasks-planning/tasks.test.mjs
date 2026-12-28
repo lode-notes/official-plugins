@@ -15,6 +15,32 @@ const { parseTaskQuery } = await server.ssrLoadModule('/src/query.ts');
 const { parseMarkdownBoard, moveBoardCard } = await server.ssrLoadModule('/src/markdown-board.ts');
 const { boardTaskKeys, sortLane } = await server.ssrLoadModule('/src/board-order.ts');
 const { ContactTimelineIndex, contactTimeline } = await server.ssrLoadModule('/src/contact-timeline.ts');
+const { loadSettings, saveSettings } = await server.ssrLoadModule('/src/settings.ts');
+
+test('planner preferences preserve legacy settings and saved filters', (t) => {
+  const project = 'C:/Planning fixture';
+  const key = 'lode.built-in-settings.v1.' + JSON.stringify([project, 'tasks']);
+  const savedFilters = [{
+    name: 'Scheduled', view: 'calendar', query: '', priority: '', showDone: false,
+    inboxFilter: '', dependencyFilter: '', dateMode: 'scheduled',
+  }];
+  const legacy = { inbox: 'Planning/Inbox.md', view: 'agenda', weekStart: 0, savedFilters };
+  const storage = new Map([[key, JSON.stringify(legacy)]]);
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  const preferences = loadSettings(project);
+  assert.deepEqual(preferences, { ...legacy, showDone: false, dateMode: 'all', agendaLength: 7 });
+  const updated = { ...preferences, showDone: true, dateMode: 'due', agendaLength: 30 };
+  saveSettings(project, updated);
+  assert.deepEqual(loadSettings(project), updated);
+});
 
 test('contact timelines scope and update activity, people, and open tasks by explicit links', () => {
   const documents = [

@@ -48,7 +48,7 @@
   let shownAt: number | undefined;
   let elapsedMs = 0;
 
-  const allDue = $derived(dueFlashcards(cards, reviews, now));
+  const allDue = $derived(dueFlashcards(cards, reviews, now, settings.order));
   const spentMs = $derived(activity.day === today ? activity.spentMs : 0);
   const outOfTime = $derived(timeBudgetReached(settings, spentMs));
   const due = $derived.by(() => {
@@ -249,7 +249,8 @@
         <div class="grades" role="group" aria-label="Rate your recall" bind:this={gradeButtons}>
           {#each ratings as rating (rating)}
             <button type="button" class:primary={rating === 'Good'} class:secondary={rating !== 'Good'} disabled={saving} onclick={() => grade(rating)}>
-              {rating} <small>{intervalLabel(reviewInterval(rating, reviews.get(card.id)?.interval, settings.preset))}</small>
+              {rating}
+              {#if settings.showIntervals}<small>{intervalLabel(reviewInterval(rating, reviews.get(card.id)?.interval, settings.preset))}</small>{/if}
             </button>
           {/each}
         </div>

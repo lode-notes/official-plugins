@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { Writable } from 'svelte/store';
   import CanvasEditor from './CanvasEditor.svelte';
   import CanvasPreview from './CanvasPreview.svelte';
   import type { CanvasDraft, CanvasScene } from './canvas-document';
   import type { CanvasMountContext, ProjectFiles, VisualWorkspaceHost } from './host';
 
-  let { host, context, files, drafts, editors, clipboard }: {
+  let { host, context, files, drafts, editors, clipboard, editOnOpen }: {
     host: VisualWorkspaceHost; context: CanvasMountContext; files?: ProjectFiles;
     drafts: Map<string, CanvasDraft>; editors: Set<string>; clipboard: Writable<CanvasScene | undefined>;
+    editOnOpen: boolean;
   } = $props();
   let editing = $state(false);
   let editError = $state('');
@@ -25,6 +26,9 @@
     editing = false;
   }
 
+  onMount(() => {
+    if (editOnOpen && !context.embedded && files?.replace && !editors.has(context.path)) edit();
+  });
   onDestroy(preview);
 </script>
 

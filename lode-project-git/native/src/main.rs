@@ -64,6 +64,15 @@ pub enum Action {
         message: String,
         index_key: String,
     },
+    RemoteBranches,
+    ConnectUpstream { branch: String, tracking_ref: String },
+    ReviewBranches,
+    RecoveredRefs,
+    PublishPreview,
+    MergeReviewed { target: SyncTarget, local_head: String, remote_head: String },
+    FirstPublishPreview { url: String },
+    FirstPublish { url: String, branch: String, head: String },
+    Publish { target: SyncTarget, local_head: String, remote_head: String },
     SyncTarget,
     ScheduleTarget,
     Sync {
@@ -82,6 +91,14 @@ pub enum DiffSource {
     Working,
     Untracked,
     Commit { id: String },
+    Compare {
+        from: String,
+        to: String,
+        #[serde(rename = "fromPath")]
+        from_path: Option<String>,
+        #[serde(rename = "toPath")]
+        to_path: Option<String>,
+    },
 }
 
 #[derive(Default, Serialize)]
@@ -91,6 +108,7 @@ struct Status {
     detached: bool,
     head: Option<String>,
     upstream: Option<String>,
+    upstream_missing: bool,
     ahead: u32,
     behind: u32,
     in_progress: bool,
@@ -116,6 +134,18 @@ struct Commit {
     author: String,
     date: String,
     subject: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    deleted: bool,
+}
+
+#[derive(Serialize)]
+struct RecoveredRef {
+    id: String,
+    label: String,
+    snapshot: String,
+    reference: String,
 }
 
 #[derive(Serialize)]
@@ -158,7 +188,7 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
         Some(repo) => repo,
         None if matches!(action, Action::Status) => return Ok(serde_json::Value::Null),
         None if matches!(action, Action::ScheduledSync { .. }) => {
-            return serde_json::to_value(SyncOutcome::Paused("This project no longer has a Git repository."))
+            return serde_json::to_value(SyncOutcome::paused("This project no longer has a Git repository."))
                 .map_err(|error| error.to_string());
         }
         None if matches!(action, Action::Init) => {
@@ -201,8 +231,17 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
         Action::Commit { message, index_key } => {
             serde_json::to_value(repo.commit(&message, &index_key)?)
         }
+        Action::RemoteBranches => serde_json::to_value(repo.remote_branches()?),
+        Action::ConnectUpstream { branch, tracking_ref } => serde_json::to_value(repo.connect_upstream(&branch, &tracking_ref)?),
+        Action::FirstPublishPreview { url } => serde_json::to_value(repo.first_publish_preview(&url)?),
+        Action::FirstPublish { url, branch, head } => serde_json::to_value(repo.first_publish(&url, &branch, &head)?),
+        Action::MergeReviewed { target, local_head, remote_head } => serde_json::to_value(repo.merge_reviewed(&target, &local_head, &remote_head)?),
+        Action::PublishPreview => serde_json::to_value(repo.publish_preview()?),
+        Action::Publish { target, local_head, remote_head } => serde_json::to_value(repo.publish(&target, &local_head, &remote_head)?),
+        Action::RecoveredRefs => serde_json::to_value(repo.recovered_refs()?),
+        Action::ReviewBranches => serde_json::to_value(repo.review_branches()?),
         Action::SyncTarget | Action::ScheduleTarget => serde_json::to_value(repo.sync_target()?),
-        Action::Sync { target } => serde_json::to_value(repo.sync(&target)?),
+        Action::Sync { target } => serde_json::to_value(repo.sync_outcome(&target)?),
         Action::ScheduledSync { target, direction } => serde_json::to_value(repo.transfer(&target, direction)?),
     };
     value.map_err(|error| error.to_string())
@@ -296,6 +335,7 @@ impl<'a> Repo<'a> {
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("GCM_INTERACTIVE", "never")
             .env("GIT_ALLOW_PROTOCOL", "https:ssh")
+            .env("GIT_NO_LAZY_FETCH", "1")
             .env("GIT_NO_REPLACE_OBJECTS", "1")
             .env("LC_ALL", "C")
             .args([
@@ -373,6 +413,7 @@ impl<'a> Repo<'a> {
                 index.update([0]);
             } else if let Some(value) = record.strip_prefix("# branch.upstream ") {
                 status.upstream = Some(value.to_owned());
+                status.upstream_missing = true;
             } else if let Some(value) = record.strip_prefix("# branch.ab ") {
                 if let Some((ahead, behind)) = value
                     .strip_prefix('+')
@@ -380,6 +421,7 @@ impl<'a> Repo<'a> {
                 {
                     status.ahead = ahead.parse().unwrap_or_default();
                     status.behind = behind.parse().unwrap_or_default();
+                    status.upstream_missing = false;
                 }
             } else if let Some(path) = record.strip_prefix("? ") {
                 status.changes.push(Change {
@@ -439,6 +481,24 @@ impl<'a> Repo<'a> {
         Ok(status)
     }
 
+    fn recovered_refs(&self) -> Result<Vec<RecoveredRef>> {
+        let text = utf8(self.read(&[
+            "for-each-ref", "--sort=-committerdate", "--format=%(objectname)%09%(objecttype)%09%(refname)",
+            "refs/lode-recovery/",
+        ])?)?;
+        let mut refs = Vec::new();
+        for line in text.lines() {
+            let mut parts = line.splitn(3, '\t');
+            let (Some(id), Some("commit"), Some(reference)) = (parts.next(), parts.next(), parts.next()) else { continue };
+            let Some((snapshot, name)) = reference.strip_prefix("refs/lode-recovery/").and_then(|name| name.split_once('/')) else { continue };
+            check_oid(id)?;
+            if snapshot.len() != 64 || !snapshot.bytes().all(|byte| byte.is_ascii_hexdigit()) { continue; }
+            let label = if name == "current" { "Original checkout" } else if let Some(branch) = name.strip_prefix("heads/") { branch } else { continue };
+            refs.push(RecoveredRef { id: id.into(), label: label.into(), snapshot: snapshot.into(), reference: reference.into() });
+        }
+        Ok(refs)
+    }
+
     fn history(&self, skip: u32, anchor: Option<&str>, path: Option<&str>) -> Result<Vec<Commit>> {
         if let Some(path) = path {
             check_path(path)?;
@@ -453,6 +513,46 @@ impl<'a> Repo<'a> {
                 None => return Ok(Vec::new()),
             },
         };
+        if let Some(path) = path {
+            self.note_history(&head, skip, path)
+        } else {
+            self.log(&head, skip, None)
+        }
+    }
+
+    fn note_history(&self, head: &str, skip: u32, path: &str) -> Result<Vec<Commit>> {
+        let text = utf8(self.read(&[
+            "log", "--follow", "--find-renames", "--name-status", "-z", "--no-show-signature", "--encoding=UTF-8",
+            "--format=%x00%H%x00%h%x00%an%x00%aI%x00%s",
+            &format!("--max-count={}", skip.saturating_add(PAGE_SIZE as u32)),
+            head, "--", path,
+        ])?)?;
+        let mut records = text.split_terminator('\0');
+        let invalid = "Could not read note history.";
+        let mut commits = Vec::new();
+        while let Some(separator) = records.next() {
+            if !separator.is_empty() { return Err(invalid.into()); }
+            let mut field = || records.next().map(str::to_owned).ok_or(invalid);
+            let mut commit = Commit {
+                id: field()?, short_id: field()?, author: field()?, date: field()?,
+                subject: field()?, path: None, deleted: false,
+            };
+            let status = field()?;
+            commit.deleted = status.trim_start() == "D";
+            let first_path = field()?;
+            let path = if status.trim_start().starts_with('R') {
+                field()?
+            } else {
+                first_path
+            };
+            check_path(&path)?;
+            commit.path = Some(path);
+            commits.push(commit);
+        }
+        Ok(commits.into_iter().skip(skip as usize).collect())
+    }
+
+    fn log(&self, revisions: &str, skip: u32, path: Option<&str>) -> Result<Vec<Commit>> {
         let count = format!("--max-count={PAGE_SIZE}");
         let skip = format!("--skip={skip}");
         let mut args = vec![
@@ -464,7 +564,7 @@ impl<'a> Repo<'a> {
             "--format=%H%x00%h%x00%an%x00%aI%x00%s",
             &count,
             &skip,
-            &head,
+            revisions,
             "--",
         ];
         args.extend(path);
@@ -484,6 +584,8 @@ impl<'a> Repo<'a> {
                 author: field()?,
                 date: field()?,
                 subject: field()?,
+                path: None,
+                deleted: false,
             });
         }
         Ok(commits)
@@ -576,7 +678,7 @@ impl<'a> Repo<'a> {
         Ok(files)
     }
 
-    fn note_revision(&self, id: &str, path: &str) -> Result<String> {
+    fn note_blob(&self, id: &str, path: &str) -> Result<Option<String>> {
         check_oid(id)?;
         check_path(path)?;
         if !path.to_ascii_lowercase().ends_with(".md") {
@@ -584,6 +686,9 @@ impl<'a> Repo<'a> {
         }
         let entry =
             utf8(self.read(&["ls-tree", "-z", &format!("{id}^{{commit}}"), "--", path])?)?;
+        if entry.is_empty() {
+            return Ok(None);
+        }
         let missing = "This commit does not contain a regular Markdown note at that path.";
         let (object, name) = entry
             .trim_end_matches('\0')
@@ -595,20 +700,66 @@ impl<'a> Repo<'a> {
             .filter(|_| name == path)
             .ok_or(missing)?;
         check_oid(blob)?;
-        let bytes = self.read(&["cat-file", "blob", blob])?;
+        Ok(Some(blob.into()))
+    }
+
+    fn note_revision(&self, id: &str, path: &str) -> Result<String> {
+        let blob = self.note_blob(id, path)?.ok_or("This commit does not contain a Markdown note at that path.")?;
+        let bytes = self.read(&["cat-file", "blob", &blob])?;
         String::from_utf8(bytes)
             .ok()
             .filter(|text| !text.contains('\0'))
             .ok_or_else(|| "This revision does not contain UTF-8 Markdown text.".into())
     }
 
+    fn compare_note_paths(&self, from: &str, from_path: &str, to: &str, to_path: &str) -> Result<Diff> {
+        let from_blob = self.note_blob(from, from_path)?;
+        let to_blob = self.note_blob(to, to_path)?;
+        let (bytes, truncated) = match (from_blob, to_blob) {
+            (Some(from), Some(to)) => run(self.command().args([
+                "diff", "--no-ext-diff", "--no-textconv", "--no-color", &from, &to, "--",
+            ]), DIFF_LIMIT, false)?,
+            (Some(blob), None) => self.diff_missing_revision(&blob, true)?,
+            (None, Some(blob)) => self.diff_missing_revision(&blob, false)?,
+            (None, None) => (Vec::new(), false),
+        };
+        Ok(Diff { text: String::from_utf8_lossy(&bytes).into_owned(), truncated, revision: None })
+    }
+
+    fn diff_missing_revision(&self, blob: &str, removed: bool) -> Result<(Vec<u8>, bool)> {
+        let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
+        let file = folder.path().join("Revision.md");
+        fs::write(&file, self.read(&["cat-file", "blob", blob])?).map_err(|error| error.to_string())?;
+        let file = file.as_os_str();
+        let empty = std::ffi::OsStr::new("/dev/null");
+        let paths = if removed { [file, empty] } else { [empty, file] };
+        run(self.command().args([
+            "diff", "--no-index", "--no-ext-diff", "--no-textconv", "--no-color", "--",
+        ]).args(paths), DIFF_LIMIT, true)
+    }
+
     fn diff(&self, source: DiffSource, path: &str) -> Result<Diff> {
         check_path(path)?;
         let revision;
+        let from_revision;
+        let to_revision;
         let mut args = match &source {
             DiffSource::Staged => vec!["diff", "--cached"],
             DiffSource::Working => vec!["diff"],
             DiffSource::Untracked => vec!["diff", "--no-index"],
+            DiffSource::Compare { from, to, from_path, to_path } => {
+                if let (Some(from_path), Some(to_path)) = (from_path, to_path) {
+                    return self.compare_note_paths(from, from_path, to, to_path);
+                }
+                if from_path.is_some() || to_path.is_some() {
+                    return Err("Choose a path for both revisions.".into());
+                }
+                check_oid(from)?;
+                check_oid(to)?;
+                from_revision = format!("{from}^{{commit}}");
+                to_revision = format!("{to}^{{commit}}");
+                vec!["diff", &from_revision, &to_revision]
+            }
             DiffSource::Commit { id } => {
                 check_oid(id)?;
                 revision = format!("{id}^{{commit}}");
@@ -860,6 +1011,13 @@ mod tests {
             &root,
             &["merge", "--no-ff", "--no-edit", "--no-gpg-sign", "side"],
         );
+        let snapshot = "a".repeat(64);
+        let recovered = format!("refs/lode-recovery/{snapshot}/heads/old-notes");
+        git(&root, &["update-ref", &recovered, &history[0].id]);
+        let refs = repo.recovered_refs().unwrap();
+        assert_eq!(refs.len(), 1);
+        assert_eq!(refs[0].label, "old-notes");
+        assert_eq!(refs[0].id, history[0].id);
         let merge = repo.history(0, None, None).unwrap().remove(0);
         let note_history = repo.history(0, None, Some(path)).unwrap();
         assert_eq!(note_history.len(), 2);
@@ -962,6 +1120,77 @@ mod tests {
     }
 
     #[test]
+    fn git_integration_compares_renamed_notes() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(folder.path()).unwrap();
+        git(&root, &["init"]);
+        git(&root, &["config", "user.name", "Lode Test"]);
+        git(&root, &["config", "user.email", "lode@example.test"]);
+        let repo = Repo::open(&root).unwrap().unwrap();
+        fs::write(root.join("Old.md"), "one\ntwo\nthree\n").unwrap();
+        repo.stage("Old.md", true).unwrap();
+        repo.commit("Add note", &repo.status().unwrap().index_key).unwrap();
+        let old = repo.status().unwrap().head.unwrap();
+        git(&root, &["mv", "Old.md", "New.md"]);
+        repo.commit("Rename note", &repo.status().unwrap().index_key).unwrap();
+        fs::write(root.join("New.md"), "one\ntwo\nchanged\n").unwrap();
+        repo.stage("New.md", true).unwrap();
+        repo.commit("Edit note", &repo.status().unwrap().index_key).unwrap();
+        let new = repo.status().unwrap().head.unwrap();
+        let history = repo.history(0, None, Some("New.md")).unwrap();
+        assert_eq!(history.iter().map(|commit| commit.path.as_deref().unwrap()).collect::<Vec<_>>(),
+            ["New.md", "New.md", "Old.md"]);
+        assert_eq!(repo.history(2, None, Some("New.md")).unwrap()[0].id, old);
+        let diff = repo.compare_note_paths(&old, "Old.md", &new, "New.md").unwrap();
+        assert!(diff.text.contains("-three"));
+        assert!(diff.text.contains("+changed"));
+        assert!(repo.compare_note_paths(&old, "../Old.md", &new, "New.md").is_err());
+        git(&root, &["rm", "New.md"]);
+        repo.commit("Delete note", &repo.status().unwrap().index_key).unwrap();
+        let deleted = repo.history(0, None, Some("New.md")).unwrap().remove(0);
+        assert!(deleted.deleted);
+        let diff = repo.compare_note_paths(&old, "Old.md", &deleted.id, "New.md").unwrap();
+        assert!(diff.text.contains("-three"));
+    }
+
+    #[test]
+    fn git_integration_first_publish() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(folder.path()).unwrap();
+        git(&root, &["init", "--bare", "-b", "main", "remote.git"]);
+        git(&root, &["init", "-b", "main", "notes"]);
+        let checkout = root.join("notes");
+        git(&checkout, &["config", "user.name", "Lode Test"]);
+        git(&checkout, &["config", "user.email", "lode@example.test"]);
+        let mut repo = Repo::open(&checkout).unwrap().unwrap();
+        repo.allow_file_remote = true;
+        fs::write(checkout.join("Note.md"), "First backup\n").unwrap();
+        repo.stage("Note.md", true).unwrap();
+        repo.commit("First backup", &repo.status().unwrap().index_key).unwrap();
+        let head = repo.status().unwrap().head.unwrap();
+        let remote = root.join("remote.git");
+        let url = remote.to_str().unwrap();
+        let preview = serde_json::to_value(repo.first_publish_preview(url).unwrap()).unwrap();
+        assert_eq!(preview["head"], head);
+        assert_eq!(preview["files"][0], "Note.md");
+        let first = repo.first_publish(url, "main", &head).unwrap();
+        assert_eq!(first.message, "Published to lode-backup/main.");
+        assert!(first.pushed);
+        assert_eq!(repo.status().unwrap().upstream.as_deref(), Some("lode-backup/main"));
+
+        git(&checkout, &["branch", "--unset-upstream"]);
+        assert!(!repo.first_publish(url, "main", &head).unwrap().pushed);
+        git(&checkout, &["branch", "--unset-upstream"]);
+        fs::write(checkout.join("Note.md"), "Different commit\n").unwrap();
+        repo.stage("Note.md", true).unwrap();
+        repo.commit("Different commit", &repo.status().unwrap().index_key).unwrap();
+        let different = repo.status().unwrap().head.unwrap();
+        assert!(repo.first_publish(url, "main", &different).unwrap_err().contains("already has branches"));
+        let remote_head = utf8(git(&remote, &["rev-parse", "main"])).unwrap();
+        assert_eq!(remote_head.trim(), head);
+    }
+
+    #[test]
     fn git_integration_sync_fast_forwards_and_rejects_unsafe_updates() {
         let folder = tempfile::tempdir().unwrap();
         let root = dunce::canonicalize(folder.path()).unwrap();
@@ -1027,23 +1256,49 @@ mod tests {
         write_commit(&first_repo, "Updated upstream\n");
         assert!(matches!(
             first_repo.transfer(&first_target, Direction::PullOnly).unwrap(),
-            SyncOutcome::Complete("Local branch is ahead. No changes pulled.")
+            SyncOutcome::Complete { message: "Local branch is ahead. No changes pulled.", .. }
         ));
         assert_eq!(first_repo.status().unwrap().ahead, 1);
+        fs::write(first.join("Private draft.md"), "Leave this uncommitted").unwrap();
+        let preview = serde_json::to_value(first_repo.publish_preview().unwrap()).unwrap();
+        assert!(preview["changes"].as_str().unwrap().contains("Note.md"));
+        assert_eq!(preview["pending"][0]["path"], "Private draft.md");
+        let local = preview["localHead"].as_str().unwrap();
+        let remote_path = remote;
+        let remote = preview["remoteHead"].as_str().unwrap();
+        assert!(matches!(first_repo.publish(&first_target, remote, remote), Err(error) if error.contains("branch changed")));
+        git(&remote_path, &["update-ref", "-d", "refs/heads/main"]);
+        assert!(first_repo.push_commit(&first_target, local, remote).is_err());
+        let refs = utf8(git(&remote_path, &["for-each-ref", "refs/heads/main"])).unwrap();
+        assert!(refs.is_empty());
+        git(&remote_path, &["update-ref", "refs/heads/main", remote]);
+        let comparison = first_repo.diff(DiffSource::Compare { from: remote.into(), to: local.into(), from_path: None, to_path: None }, "Note.md").unwrap();
+        assert!(comparison.text.contains("+Updated upstream"));
+        assert!(comparison.text.contains("-Initial"));
         assert!(matches!(
-            first_repo.transfer(&first_target, Direction::PushOnly).unwrap(),
-            SyncOutcome::Complete("Pushed local commits.")
+            first_repo.publish(&first_target, local, remote).unwrap(),
+            SyncOutcome::Complete { message: "Pushed local commits.", pushed: true, .. }
         ));
         assert_eq!(first_repo.status().unwrap().ahead, 0);
+        assert!(first.join("Private draft.md").is_file());
+        fs::remove_file(first.join("Private draft.md")).unwrap();
         assert!(matches!(
             second_repo.transfer(&second_target, Direction::PushOnly).unwrap(),
-            SyncOutcome::Complete("Upstream is ahead. No commits pushed.")
+            SyncOutcome::Complete { message: "Upstream is ahead. No commits pushed.", .. }
         ));
         assert_eq!(second_repo.status().unwrap().behind, 1);
+        let review = serde_json::to_value(second_repo.review_branches().unwrap()).unwrap();
+        assert_eq!(review["upstream"].as_array().unwrap().len(), 1);
+        assert!(review["local"].as_array().unwrap().is_empty());
+        git(&second, &["config", "branch.main.merge", "refs/heads/deleted"]);
+        assert!(second_repo.status().unwrap().upstream_missing);
+        assert_eq!(second_repo.remote_branches().unwrap(), ["refs/remotes/origin/main"]);
+        second_repo.connect_upstream("main", "refs/remotes/origin/main").unwrap();
+        assert_eq!(second_repo.sync_target().unwrap(), second_target);
         fs::write(second.join("Scratch.md"), "Leave this local").unwrap();
         assert!(matches!(
             second_repo.transfer(&second_target, Direction::PullOnly).unwrap(),
-            SyncOutcome::Skipped(_)
+            SyncOutcome::Skipped { changed_files: 1, .. }
         ));
         assert!(second_repo
             .sync(&second_target)
@@ -1052,7 +1307,7 @@ mod tests {
         fs::remove_file(second.join("Scratch.md")).unwrap();
         assert!(matches!(
             second_repo.transfer(&second_target, Direction::PullOnly).unwrap(),
-            SyncOutcome::Complete("Pulled upstream changes.")
+            SyncOutcome::Complete { message: "Pulled upstream changes.", .. }
         ));
         assert_eq!(
             fs::read_to_string(second.join("Note.md")).unwrap().trim(),
@@ -1065,7 +1320,7 @@ mod tests {
         for direction in [Direction::PullOnly, Direction::PushOnly, Direction::TwoWay] {
             assert!(matches!(
                 second_repo.transfer(&second_target, direction).unwrap(),
-                SyncOutcome::Paused(message) if message.contains("diverged")
+                SyncOutcome::Paused { ahead: Some(1), behind: Some(1), .. }
             ));
         }
         assert!(second_repo
@@ -1079,10 +1334,19 @@ mod tests {
             fs::read_to_string(second.join("Note.md")).unwrap().trim(),
             "Second edit"
         );
+        let preview = serde_json::to_value(second_repo.publish_preview().unwrap()).unwrap();
+        assert_eq!(preview["collisions"][0], "Note.md");
+        let local = preview["localHead"].as_str().unwrap();
+        let upstream = preview["remoteHead"].as_str().unwrap();
+        assert!(second_repo.merge_reviewed(&second_target, upstream, upstream).unwrap_err().contains("branch changed"));
+        assert_eq!(second_repo.merge_reviewed(&second_target, local, upstream).unwrap(), "Review the merge conflicts.");
+        assert!(second_repo.status().unwrap().merging);
+        assert!(second_repo.status().unwrap().changes.iter().any(|file| file.conflict));
+        git(&second, &["merge", "--abort"]);
         git(&second, &["remote", "set-url", "origin", "https://example.test/other.git"]);
         assert!(matches!(
             second_repo.transfer(&second_target, Direction::PushOnly).unwrap(),
-            SyncOutcome::Paused(message) if message.contains("branch or remote changed")
+            SyncOutcome::Paused { message, .. } if message.contains("branch or remote changed")
         ));
     }
 }

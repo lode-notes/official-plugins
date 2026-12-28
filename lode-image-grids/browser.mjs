@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 const appDir = process.env.LODE_APP_DIR;
 
-test('Lode Images renders and edits grids and optimizes attachments from one package', { skip: !appDir, timeout: 90_000 }, async (t) => {
+test('Lode Images edits grids and saves cropped, rotated, resized, and redacted attachments', { skip: !appDir, timeout: 90_000 }, async (t) => {
   const fromApp = (path) => import(pathToFileURL(resolve(appDir, `node_modules/${path}`)));
   const { chromium } = await fromApp('playwright-core/index.mjs');
   const { createServer } = await fromApp('vite/dist/node/index.js');
@@ -34,6 +34,8 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
         export { markdownWithPluginSyntax } from '/src/lib/markdown-syntax.ts';
         export { renderMarkdown, renderMarkdownMarkup } from '/src/lib/markdown.ts';
         export { withMarkdownSyntax, withMarkdownSerializers } from '/src/lib/plugin-markdown.ts';
+        export { mount, unmount } from 'svelte';
+        export { default as NoteAttachment } from '/src/components/NoteAttachment.svelte';
       `;
     } }],
   });
@@ -56,16 +58,24 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
     await page.evaluate(async ({ webview, manifest, source }) => {
       const { pluginCodeMirror, livePreview, livePluginMarkdown, registerLiveMarkdownCleanup, markdownWithPluginSyntax,
         renderMarkdown, renderMarkdownMarkup, withMarkdownSyntax, withMarkdownSerializers, history, undo, isolateHistory,
+        mount, unmount, NoteAttachment,
       } = await import('/@id/image-grid-fixture');
       const plugin = new Function(`${webview}\nreturn LodeWebviewPlugin;`)();
       const rules = manifest.markdownBlocks.map(({ id, ...rule }) => ({ name: `${manifest.id}/${id}`, ...rule }));
       const serializers = [];
       const menus = new Map();
+      const settings = {};
       const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
+      const pixels = canvas.getContext('2d');
+      pixels.fillStyle = '#0f0';
+      pixels.fillRect(0, 0, 4, 4);
+      pixels.fillStyle = '#f0f';
+      pixels.fillRect(0, 0, 2, 2);
       const png = await new Promise((resolve) => canvas.toBlob(resolve));
       const stamp = { path: 'images/sample.png', size: png.size, stamp: 'fixture' };
       const bytes = new Uint8Array(await png.arrayBuffer());
       const saved = [];
+      let replacement;
       const optimizerRoot = document.createElement('section');
       optimizerRoot.id = 'optimizer-fixture';
       const dialogLifetime = new AbortController();
@@ -77,9 +87,10 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
       const { EditorView } = pluginCodeMirror.view;
       const { EditorState } = pluginCodeMirror.state;
       document.body.innerHTML = '<section data-lode-part="note-pane"><div data-lode-part="editor-pane"></div></section>';
-      document.body.append(optimizerRoot);
+      const previewRoot = Object.assign(document.createElement('section'), { id: 'preview-fixture' });
+      document.body.append(previewRoot, optimizerRoot);
       const dispose = plugin.activate({
-        document, codeMirror: pluginCodeMirror,
+         document, settings, codeMirror: pluginCodeMirror,
         editor: { capture: (pane) => pane === 0 ? {
           path: 'sample.md', markdown: view.state.doc.toString(), ranges: view.state.selection.ranges,
           apply(changes) {
@@ -113,7 +124,21 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
             saved.push({ folder, name: file.name, type: file.type, size: file.size });
             return `${folder}/${file.name}`;
           },
-          replace() { throw new Error('Converted files cannot replace the original'); },
+          replace(source, blob) {
+            if (source !== stamp || blob.type !== 'image/png') throw new Error('Invalid replacement');
+            replacement = blob;
+          },
+        },
+      });
+      const attachment = mount(NoteAttachment, {
+        target: previewRoot,
+        props: {
+          path: stamp.path,
+          vault: { image: async () => URL.createObjectURL(png) },
+          imageActions: menus.get('attachment')({ kind: 'attachment', path: stamp.path }),
+          onaction: ({ run }) => run(),
+          oncopy: () => {},
+          oncontextmenu: () => {},
         },
       });
       view = new EditorView({ parent: document.querySelector('[data-lode-part="editor-pane"]'),
@@ -141,12 +166,21 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
       };
       window.optimizerTest = {
         open: (surface) => menus.get(surface)({ kind: 'attachment', path: stamp.path })[0].run(),
+        setDefaults: (format, quality, extra) => Object.assign(settings, { 'optimizer-format': format, 'optimizer-quality': quality, ...extra }),
         grantRead: (granted) => { readGranted = granted; },
         grantWrite: (granted) => { writeAttachmentsGranted = granted; },
         saved: () => saved,
+        async replacementPixels() {
+          const bitmap = await createImageBitmap(replacement);
+          const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+          const context = canvas.getContext('2d');
+          context.drawImage(bitmap, 0, 0);
+          return { width: bitmap.width, height: bitmap.height, pixels: [...context.getImageData(0, 0, bitmap.width, bitmap.height).data] };
+        },
         dispose() {
           dialogLifetime.abort();
           unmountOptimizer();
+          void unmount(attachment);
           dispose();
           return menus.size;
         },
@@ -206,10 +240,13 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
     await page.evaluate(() => {
       window.optimizerTest.grantRead(true);
       window.optimizerTest.grantWrite(false);
+      window.optimizerTest.setDefaults('JPEG', '70%');
       return window.optimizerTest.open('attachment');
     });
+    await status.filter({ hasText: 'Preview the output before saving.' }).waitFor();
+    assert.equal(await optimizer.getByLabel('Format').inputValue(), 'image/jpeg');
+    assert.equal(await optimizer.getByLabel('Quality').inputValue(), '70');
     await optimizer.getByLabel('Width (px)').fill('2');
-    await optimizer.getByLabel('Format').selectOption('image/jpeg');
     await optimizer.getByRole('button', { name: 'Preview output' }).click();
     await status.filter({ hasText: /2 × 2/ }).waitFor();
     assert.equal(await optimizer.getByRole('button', { name: 'Replace original' }).isDisabled(), true);
@@ -219,10 +256,45 @@ test('Lode Images renders and edits grids and optimizes attachments from one pac
     assert.deepEqual(await page.evaluate(() => window.optimizerTest.saved()), []);
     await page.evaluate(() => window.optimizerTest.grantWrite(true));
     await save.click();
-    await status.filter({ hasText: 'Saved images/sample-optimized.jpg.' }).waitFor();
+    await status.filter({ hasText: 'Saved images/sample-edited.jpg.' }).waitFor();
     const [{ size, ...file }] = await page.evaluate(() => window.optimizerTest.saved());
-    assert.deepEqual(file, { folder: 'images', name: 'sample-optimized.jpg', type: 'image/jpeg' });
+    assert.deepEqual(file, { folder: 'images', name: 'sample-edited.jpg', type: 'image/jpeg' });
     assert.ok(size > 0);
+
+    await page.evaluate(() => window.optimizerTest.setDefaults('PNG', '85%', { 'redaction-color': 'White', 'lock-aspect-ratio': false }));
+    await page.locator('#preview-fixture').getByRole('button', { name: 'Edit image…' }).click();
+    await status.filter({ hasText: 'Preview the output before saving.' }).waitFor();
+    assert.equal(await optimizer.getByLabel('Keep aspect ratio').isChecked(), false);
+    await optimizer.getByRole('button', { name: 'Rotate right' }).click();
+    await optimizer.getByText('Enter selection coordinates (px)').click();
+    for (const [label, value] of [['Left', '1'], ['Top', '0'], ['Selection width', '3'], ['Selection height', '2']]) {
+      await optimizer.getByRole('spinbutton', { name: label, exact: true }).fill(value);
+    }
+    const preview = optimizer.getByRole('button', { name: 'Preview output' });
+    assert.equal(await preview.isDisabled(), true);
+    await optimizer.getByRole('button', { name: 'Crop selection' }).click();
+    assert.equal(await optimizer.getByLabel('Width (px)').inputValue(), '3');
+    assert.equal(await optimizer.getByLabel('Height (px)').inputValue(), '2');
+
+    await page.addStyleTag({ content: '#optimizer-fixture [data-image-stage] { width: 150px !important; }' });
+    const stage = optimizer.locator('[data-image-stage]');
+    await stage.scrollIntoViewIfNeeded();
+    const bounds = await stage.boundingBox();
+    await page.mouse.move(bounds.x + bounds.width / 3, bounds.y + 1);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width + 5, bounds.y + bounds.height + 5, { steps: 3 });
+    await page.mouse.up();
+    await optimizer.getByRole('button', { name: 'Redact selection' }).click();
+    await preview.click();
+    await status.filter({ hasText: /3 × 2/ }).waitFor();
+    const replace = optimizer.getByRole('button', { name: 'Replace original' });
+    assert.equal(await replace.isDisabled(), true);
+    await optimizer.getByRole('checkbox', { name: 'Allow replacing the original' }).check();
+    await replace.click();
+    await status.filter({ hasText: 'Replaced images/sample.png.' }).waitFor();
+    const result = await page.evaluate(() => window.optimizerTest.replacementPixels());
+    const row = [0, 255, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255];
+    assert.deepEqual(result, { width: 3, height: 2, pixels: [...row, ...row] });
     assert.equal(await page.evaluate(() => window.optimizerTest.dispose()), 0);
   } catch (error) {
     t.diagnostic(String(error));

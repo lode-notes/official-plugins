@@ -218,6 +218,10 @@ test('browses external files and reviews and retries imports in the same plugin'
     await settings.getByLabel('Destination folder').fill('Clippings');
     await settings.getByRole('button', { name: 'Save rule' }).click();
     await settings.getByLabel('Prepare matching files automatically').check();
+    await settings.getByLabel('Default queue filter').selectOption('unfinished');
+    await settings.getByLabel('Queue order').selectOption('newest');
+    await settings.getByRole('button', { name: 'Save queue preferences' }).click();
+    await settings.getByText('Queue preferences saved.', { exact: true }).waitFor();
     await settings.getByRole('button', { name: 'Resume watching', exact: true }).click();
     await official.getByRole('button', { name: 'Close dialog' }).click();
     await run('Browse folder beside editor');
@@ -246,8 +250,9 @@ test('browses external files and reviews and retries imports in the same plugin'
     const queue = inbox.getByRole('navigation', { name: 'Import queue' });
     const filter = queue.getByLabel('Queue filter');
     const details = inbox.getByRole('region', { name: 'Selected import' });
-    assert.equal(await filter.inputValue(), 'all');
+    assert.equal(await filter.inputValue(), 'unfinished');
     await queue.getByRole('button', { name: 'retry.txt Failed' }).waitFor();
+    assert.match(await queue.getByRole('button').first().textContent(), /retry\.txt/u);
     await filter.selectOption({ label: 'Needs review' });
     await queue.getByRole('button', { name: 'web-page.html Needs review', pressed: true }).waitFor();
     assert.equal(await queue.getByRole('button', { name: /^retry\.txt/u }).count(), 0);
@@ -267,6 +272,8 @@ test('browses external files and reviews and retries imports in the same plugin'
     assert.match(saved, /import_title: Reviewed title/u);
     assert.match(saved, /lode_import_fingerprint: [\da-f]{64}/u);
     assert.match(saved, /\.\.\/\.\.\/Drop\/web-page\.html/u);
+    await filter.selectOption('unfinished');
+    assert.equal(await queue.getByRole('button', { name: /^web-page\.html/u }).count(), 0);
     await filter.selectOption({ label: 'Failed' });
     await queue.getByRole('button', { name: 'retry.txt Failed', pressed: true }).waitFor();
     assert.equal(await queue.getByRole('button', { name: /^web-page\.html/u }).count(), 0);
@@ -298,6 +305,7 @@ test('browses external files and reviews and retries imports in the same plugin'
     await page.evaluate((source) => window.fixture.write('Drop/web-copy.html', source), html);
     await inbox.getByRole('button', { name: 'Scan now' }).click();
     await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await filter.selectOption('all');
     await queue.getByRole('button', { name: 'web-copy.html Duplicate' }).click();
     await inbox.getByRole('button', { name: 'Open imported note' }).click();
     await page.getByRole('button', { name: 'Saved article', exact: true }).first().waitFor();
@@ -305,6 +313,8 @@ test('browses external files and reviews and retries imports in the same plugin'
 
     await run('Open Import Inbox');
     const watchExternal = inbox.getByRole('button', { name: 'Watch external folder…' });
+    assert.equal(await filter.inputValue(), 'unfinished');
+    await filter.selectOption('all');
     await watchExternal.click();
     await watchExternal.waitFor();
     assert.equal(await inbox.getByLabel('Watched folder').inputValue(), 'Drop');

@@ -65,6 +65,10 @@ function mount(container, context) {
   let renderedLimit = 0;
   let pointer;
   let initialCenter;
+  let initialZoom = 0;
+  let savedCenter;
+  let savedZoom;
+  let expandPlaces;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const wrap = (lon) => ((lon + 180) % 360 + 360) % 360 - 180;
   const scale = () => Math.min(viewport.clientWidth / 360, viewport.clientHeight / 180) * camera.zoom;
@@ -74,6 +78,8 @@ function mount(container, context) {
   }
 
   function fit() {
+    initialCenter = undefined;
+    initialZoom = 0;
     fitPending = true;
     schedule();
   }
@@ -170,7 +176,9 @@ function mount(container, context) {
     if (fitPending) {
       camera = fitPins(pins, width, height);
       if (initialCenter) camera = { ...initialCenter, zoom: camera.zoom };
+      if (initialZoom) camera.zoom = initialZoom;
       initialCenter = undefined;
+      initialZoom = 0;
       fitPending = false;
     }
     const factor = devicePixelRatio || 1;
@@ -249,10 +257,20 @@ function mount(container, context) {
       const result = mapPins(snapshot);
       pins = result.pins;
       columns = snapshot.columns;
-      if (!ready && pins.length) {
-        initialCenter = coordinates(snapshot.options.center);
-        ready = true;
+      const center = snapshot.options.center;
+      const zoom = Number(snapshot.options.zoom) || 0;
+      if (center !== savedCenter || zoom !== savedZoom || (!ready && pins.length)) {
+        initialCenter = coordinates(center);
+        initialZoom = zoom > 0 ? clamp(zoom, 1, 32) : 0;
         fitPending = true;
+      }
+      ready ||= pins.length > 0;
+      savedCenter = center;
+      savedZoom = zoom;
+      const expanded = snapshot.options['expand-places'] === true;
+      if (expanded !== expandPlaces) {
+        places.open = expanded;
+        expandPlaces = expanded;
       }
       status.textContent = result.missingColumn ? 'Add the marker coordinates property to the view’s columns.'
         : [`${pins.length} ${pins.length === 1 ? 'place' : 'places'}`, result.invalid && `${result.invalid} without coordinates`,
@@ -282,6 +300,8 @@ export function activate(api) {
       { id: 'title', label: 'Marker title property', type: 'text', default: 'file.name' },
       { id: 'color', label: 'Marker color property', type: 'text', default: '' },
       { id: 'center', label: 'Initial center (latitude, longitude)', type: 'text', default: '' },
+      { id: 'zoom', label: 'Initial zoom (0 = fit, 1–32 = fixed)', type: 'number', default: 0 },
+      { id: 'expand-places', label: 'Open the Places list by default', type: 'checkbox', default: false },
       { id: 'height', label: 'Map height (px)', type: 'number', default: 420 },
     ],
     mount,

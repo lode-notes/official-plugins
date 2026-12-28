@@ -19,11 +19,13 @@ const { outputFiles } = await build({
   globalName: 'LodeWebviewPlugin',
   platform: 'browser',
   target: 'es2022',
+  minify: true,
   legalComments: 'inline',
   write: false,
 });
 const markedLicense = await readFile(new URL('./node_modules/marked/LICENSE.md', import.meta.url), 'utf8');
-const webview = `/*\n${markedLicense}\n*/\n${outputFiles[0].text}`;
+const yamlLicense = await readFile(new URL('./node_modules/yaml/LICENSE', import.meta.url), 'utf8');
+const webview = `/*\n${markedLicense}\n\n${yamlLicense}\n*/\n${outputFiles[0].text}`;
 const code = 'globalThis.LodePlugin = { default: {} };';
 const bundle = `${JSON.stringify({ format: 1, manifest, code, webview })}\n`;
 checkPluginPackageSize(bundle);

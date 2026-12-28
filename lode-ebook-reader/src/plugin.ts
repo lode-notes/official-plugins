@@ -1,4 +1,4 @@
-import type { PluginAttachmentDestination, PluginProjectFiles, TrustedPluginContextV15 } from '@lode/plugin-sdk';
+import type { PluginAttachmentDestination, PluginProjectFiles, PluginSettings, TrustedPluginContextV15 } from '@lode/plugin-sdk';
 import { bookLimit, cfiAt, contents, readBook, resolveCfi, type OpenBook } from './book';
 import { chapter, displayRange, matchRange } from './chapter';
 import { registerCalibre, type CalibreLibrary } from './calibre';
@@ -52,7 +52,7 @@ export function activate(api: TrustedPluginContextV15 & { calibreLibrary?: Calib
     void open(files, path, signal).then((book) => {
       if (signal.aborted) { void book.close(); return; }
       close = () => { void book.close(); };
-      close = mount(root, book, path, api.project, signal, destination, openCalibre);
+      close = mount(root, book, path, api.project, signal, api.settings, destination, openCalibre);
     }).catch((error) => {
       if (!signal.aborted) root.textContent = error instanceof Error ? error.message : String(error);
     });
@@ -67,7 +67,7 @@ export function activate(api: TrustedPluginContextV15 & { calibreLibrary?: Calib
 }
 
 function mount(root: HTMLElement, book: OpenBook, path: string, project: string | null, signal: AbortSignal,
-  destination?: PluginAttachmentDestination, openCalibre?: () => Promise<boolean>) {
+  settings: PluginSettings, destination?: PluginAttachmentDestination, openCalibre?: () => Promise<boolean>) {
   const reader = document.createElement('section');
   reader.className = 'lode-ebook';
   const tools = document.createElement('div');
@@ -77,13 +77,17 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   const nav = document.createElement('nav');
   nav.className = 'lode-ebook-toc';
   nav.setAttribute('aria-label', 'Table of contents');
-  nav.hidden = true;
+  nav.hidden = settings['show-contents'] !== true;
   const scroll = document.createElement('div');
   scroll.className = 'lode-ebook-scroll';
   scroll.tabIndex = 0;
   scroll.setAttribute('aria-label', 'Book chapter');
   const page = document.createElement('article');
   page.className = 'lode-ebook-page';
+  const textSize = settings['text-size'];
+  if (typeof textSize === 'string' && ['85%', '100%', '115%', '130%', '150%'].includes(textSize)) {
+    page.style.fontSize = textSize;
+  }
   if (book.book.dir === 'rtl') page.dir = 'rtl';
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
@@ -99,6 +103,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   root.replaceChildren(reader);
 
   const rows = contents(book);
+  const rememberPosition = settings['remember-position'] !== false;
   const positionKey = `lode.ebook.position.${JSON.stringify([project, path])}`;
   let current: Awaited<ReturnType<typeof chapter>> | undefined;
   let index = 0;
@@ -125,7 +130,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   }
 
   function remember() {
-    if (!current) return;
+    if (!rememberPosition || !current) return;
     try {
       localStorage.setItem(positionKey, JSON.stringify({ index, locator: visiblePassage()?.locator }));
     } catch { /* The reader also works with storage disabled. */ }
@@ -145,7 +150,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
     toc.setAttribute('aria-expanded', String(!nav.hidden));
     if (!nav.hidden) { drawToc(); filter.focus(); }
   });
-  toc.setAttribute('aria-expanded', 'false');
+  toc.setAttribute('aria-expanded', String(!nav.hidden));
   const prev = button('Previous chapter', () => { void show(index - 1); });
   const next = button('Next chapter', () => { void show(index + 1); });
   prev.disabled = next.disabled = true;
@@ -173,7 +178,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
     event.preventDefault();
     void goToSection(link.dataset.bookPath!, link.dataset.bookFragment ?? '');
   });
-  scroll.addEventListener('scroll', () => {
+  if (rememberPosition) scroll.addEventListener('scroll', () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(remember, 200);
   }, { passive: true });
@@ -260,7 +265,9 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   }
 
   let saved: { index?: number; locator?: string } | undefined;
-  try { saved = JSON.parse(localStorage.getItem(positionKey) ?? 'null') ?? undefined; } catch { /* Start at the first chapter. */ }
+  if (rememberPosition) {
+    try { saved = JSON.parse(localStorage.getItem(positionKey) ?? 'null') ?? undefined; } catch { /* Start at the first chapter. */ }
+  }
   const locator = destination?.locator ?? saved?.locator;
   const resolved = locator && resolveCfi(book, locator);
   const start = resolved ? resolved.index : Number.isSafeInteger(saved?.index) && book.sections[saved!.index!] ? saved!.index! : 0;

@@ -40,11 +40,14 @@ export function activate(api: TrustedPluginContextV15) {
       try { paths = attachmentPaths().filter((path) => chartFileFormat(path)).sort(); }
       catch { /* Table setup can proceed without attachment access. */ }
       const project = api.project.split(/[\\/]/).filter(Boolean).at(-1) ?? 'this project';
+      const typeSetting = api.settings?.['default-chart-type'];
+      const defaultType = typeSetting === 'Line' ? 'line' : typeSetting === 'Scatter' ? 'scatter' : 'bar';
+      const preferFile = api.settings?.['prefer-file-source'] === true;
       await api.dialogs.open({
         title: 'Create offline chart',
         mount(root, { close }) {
           const component = mount(ChartSetup, { target: root, props: {
-            note: target.markdown, selection, project, reader, paths,
+            note: target.markdown, selection, project, reader, paths, defaultType, preferFile,
             oninsert(changes) {
               if (!target.apply(changes.map((change) => ({ ...change, to: change.from })))) return false;
               close();

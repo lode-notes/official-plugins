@@ -27,9 +27,14 @@ export function scheduleReview(rating: Rating, prior: Review | undefined, now: n
   return { dueAt: now + interval, interval, reviews: (prior?.reviews ?? 0) + 1 };
 }
 
-export function dueFlashcards(cards: readonly Flashcard[], reviews: ReadonlyMap<string, Review>, now: number) {
+export function dueFlashcards(cards: readonly Flashcard[], reviews: ReadonlyMap<string, Review>, now: number,
+  order: FlashcardSettings['order'] = 'due') {
   const due = (id: string) => reviews.get(id)?.dueAt ?? now;
-  return cards.filter(({ id }) => due(id) <= now).sort((a, b) => due(a.id) - due(b.id) || a.path.localeCompare(b.path) || a.from - b.from);
+  return cards.filter(({ id }) => due(id) <= now).sort((a, b) => {
+    if (order === 'new' && reviews.has(a.id) !== reviews.has(b.id)) return reviews.has(a.id) ? 1 : -1;
+    if (order !== 'note' && due(a.id) !== due(b.id)) return due(a.id) - due(b.id);
+    return a.path.localeCompare(b.path) || a.from - b.from;
+  });
 }
 
 export function intervalLabel(interval: number) {

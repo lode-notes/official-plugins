@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import LZString from 'lz-string';
-import { replaceDrawing } from './src/drawing-file.ts';
+import { replaceDrawing, replaceDrawingNote } from './src/drawing-file.ts';
 import { drawingTarget, embedLink, resolveDrawing } from './src/paths.ts';
 import { drawingImageLinks, readDrawing, writeDrawing } from './src/scene.ts';
 
@@ -84,7 +84,55 @@ test('detects same-size external edits even when the attachment stamp is unchang
   assert.deepEqual(saved.bytes, encoder.encode(edited));
 });
 
-test('reads vault image references only from the Obsidian Embedded Files section', () => {
+test('saves both Markdown formats in place without changing the wrapper or embedding linked images', async () => {
+  for (const format of ['json', 'compressed-json']) {
+    const path = 'Drawings/Plan.excalidraw.md';
+    const before = '\uFEFF---\r\nexcalidraw-plugin: parsed\r\n---\r\n\r\n# Excalidraw Data\r\n\r\n' +
+      '## Text Elements\r\nKeep this label ^text-id\r\n\r\n' +
+      '## Embedded Files\r\nmap: [[Images/Map.png]]\r\n\r\n%%\r\n' +
+      `## Drawing\r\n\`\`\`${format}  \r\n`;
+    const after = '``` \r\n%%\r\n\r\nA note below the scene.\r\n';
+    const initial = format === 'json' ? scene : LZString.compressToBase64(scene);
+    const markdown = before + initial + '\r\n' + after;
+    const original = readDrawing(path, markdown).original;
+    const elements = [{ ...rectangle, x: 40 }, { id: 'image', type: 'image', fileId: 'map' }];
+    const edited = writeDrawing(JSON.stringify({
+      elements,
+      appState: { viewBackgroundColor: '#abc' },
+      files: { map: { dataURL: 'data:image/png;base64,AAAA' } },
+    }), original, 'dark', new Set(['map']));
+
+    const saved = await replaceDrawingNote({
+      async update(actualPath, expected, next) {
+        assert.equal(actualPath, path);
+        assert.equal(expected, markdown);
+        assert.ok(next.startsWith(before));
+        assert.ok(next.endsWith(after));
+        assert.ok(!/(?<!\r)\n/.test(next));
+      },
+    }, { path, markdown }, edited);
+    const drawing = readDrawing(path, saved.markdown);
+    assert.deepEqual(drawing.elements, elements);
+    assert.deepEqual(drawing.original.files, {});
+    assert.deepEqual(drawingImageLinks(saved.markdown), [{ id: 'map', path: 'Images/Map.png' }]);
+    assert.equal(drawing.appState.viewBackgroundColor, '#abc');
+  }
+});
+
+test('propagates note conflicts and denied grants without saving elsewhere', async () => {
+  const source = { path: 'Plan.excalidraw.md', markdown: '## Drawing\n```json\n' + scene + '\n```\n' };
+  for (const error of ['The note changed. Read it again before updating.', 'Permission denied: vault:modify']) {
+    await assert.rejects(() => replaceDrawingNote({
+      async update(path, expected) {
+        assert.equal(path, source.path);
+        assert.equal(expected, source.markdown);
+        throw new Error(error);
+      },
+    }, source, scene), { message: error });
+  }
+});
+
+test('reads vault image references only from the Embedded Files section', () => {
   assert.deepEqual(drawingImageLinks('# Text Elements\nother: [[Note]]\n\n## Embedded Files\n' +
     'image-1: [[Images/Map.png|300]]\nremote: https://example.com/image.png\n\n%%\n## Drawing\n'),
   [{ id: 'image-1', path: 'Images/Map.png' }]);
@@ -97,7 +145,7 @@ test('reports broken drawing files', () => {
   assert.throws(() => readDrawing('Broken.excalidraw', '{"elements":[null]}'), /invalid element/);
 });
 
-test('follows local paths and Obsidian wikilinks without picking an ambiguous drawing', () => {
+test('follows local paths and wikilinks without picking an ambiguous drawing', () => {
   const paths = ['Planning/Map.excalidraw', 'Archive/Map.excalidraw', 'Maps/Road Map.excalidraw.md'];
   assert.equal(resolveDrawing(paths, 'Planning/Note.md', 'Map.excalidraw', true), paths[0]);
   assert.equal(resolveDrawing(paths, 'Note.md', 'Map.excalidraw', true), undefined);

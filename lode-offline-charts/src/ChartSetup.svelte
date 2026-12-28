@@ -5,20 +5,22 @@
   import { chartDraft, chartFileDataset, chartTypes } from './data';
   import type { ChartEdit, ChartSelection, ChartType, Dataset } from './data';
 
-  let { note, selection, project, reader, paths, oninsert, oncancel }: {
+  let { note, selection, project, reader, paths, defaultType, preferFile, oninsert, oncancel }: {
     note: string;
     selection: ChartSelection;
     project: string;
     reader: ChartFileReader;
     paths: readonly string[];
+    defaultType: ChartType;
+    preferFile: boolean;
     oninsert: (changes: ChartEdit[]) => boolean;
     oncancel: () => void;
   } = $props();
   const draft = untrack(() => chartDraft(note, selection));
-  let source = $state<'table' | 'file'>(draft.table ? 'table' : 'file');
+  let source = $state<'table' | 'file'>(untrack(() => draft.table && !preferFile ? 'table' : 'file'));
   let filePath = $state('');
   let dataset = $state.raw<Dataset>();
-  let type = $state<ChartType>('bar');
+  let type = $state<ChartType>(untrack(() => defaultType));
   let x = $state(0);
   let y = $state(1);
   let reading = $state(false);

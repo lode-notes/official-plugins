@@ -9,7 +9,7 @@ Plot notes from a saved or embedded Base on an offline world map. Filters, sorti
 3. Open a Base and choose **Add view → Map**. Add the coordinates property or formula to the view’s columns, then select it as **Marker coordinates property**. The default is `note.coordinates`.
 4. Add any properties you want to see when selecting a marker. **Marker title property** defaults to `file.name`. **Marker color property** can read CSS color names, hex colors, or RGB colors. Both settings use columns from the view.
 
-The map fits the places on first load. Set **Initial center** to start at specific coordinates. Use the zoom controls, drag to pan, or focus the map and use the arrow keys and **+** or **−**. Use **Places** to find individual notes, including notes that share coordinates. A view can plot up to 5,000 results. The bundled basemap shows coastlines at world scale.
+The map fits the places on first load. Set **Initial center** to start at specific coordinates and **Initial zoom** (1–32) to start at a fixed scale. Leave zoom at `0` to fit the results. **Fit places** always fits the current results. Turn on **Open the Places list by default** to make the note list immediately visible. Use the zoom controls, drag to pan, or focus the map and use the arrow keys and **+** or **-**. Use **Places** to find individual notes, including notes that share coordinates. A view can plot up to 5,000 results. The bundled basemap shows coastlines at world scale.
 
 ```yaml
 filters: '!coordinates.isEmpty()'

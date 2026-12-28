@@ -1,12 +1,22 @@
 export const reviewPresets = { frequent: 'Frequent', balanced: 'Balanced', relaxed: 'Relaxed' } as const;
-export interface FlashcardSettings { newLimit: number; reviewLimit: number; dailyMinutes: number; preset: keyof typeof reviewPresets }
-export const defaultFlashcards: FlashcardSettings = { newLimit: 0, reviewLimit: 0, dailyMinutes: 0, preset: 'balanced' };
+export const reviewOrders = { due: 'Oldest due first', new: 'New cards first', note: 'Note order' } as const;
+export interface FlashcardSettings {
+  newLimit: number;
+  reviewLimit: number;
+  dailyMinutes: number;
+  preset: keyof typeof reviewPresets;
+  order: keyof typeof reviewOrders;
+  showIntervals: boolean;
+}
+export const defaultFlashcards: FlashcardSettings = {
+  newLimit: 0, reviewLimit: 0, dailyMinutes: 0, preset: 'balanced', order: 'due', showIntervals: true,
+};
 export const minute = 60_000;
 
 // Continue using the project preferences saved by the built-in reviewer.
 const key = (project: string) => 'lode.built-in-settings.v1.' + JSON.stringify([project, 'flashcards']);
 
-function validate({ newLimit, reviewLimit, dailyMinutes = 0, preset }: FlashcardSettings) {
+function validate({ newLimit, reviewLimit, dailyMinutes = 0, preset, order, showIntervals }: FlashcardSettings): FlashcardSettings {
   const valid = (limit: number) => Number.isInteger(limit) && limit >= 0 && limit <= 10_000;
   if (!valid(newLimit) || !valid(reviewLimit) || !Object.hasOwn(reviewPresets, preset)) {
     throw new Error('Choose a preset and daily limits between 0 and 10,000.');
@@ -14,7 +24,11 @@ function validate({ newLimit, reviewLimit, dailyMinutes = 0, preset }: Flashcard
   if (!Number.isInteger(dailyMinutes) || dailyMinutes < 0 || dailyMinutes > 1440) {
     throw new Error('Choose a daily time budget between 0 and 1,440 minutes.');
   }
-  return { newLimit, reviewLimit, dailyMinutes, preset };
+  return {
+    newLimit, reviewLimit, dailyMinutes, preset,
+    order: Object.hasOwn(reviewOrders, order) ? order : defaultFlashcards.order,
+    showIntervals: showIntervals !== false,
+  };
 }
 
 export function loadSettings(project: string): FlashcardSettings {

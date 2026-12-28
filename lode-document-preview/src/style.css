@@ -1,0 +1,74 @@
+.lode-document-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.lode-document-preview > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  flex-wrap: wrap;
+  padding: .7rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lode-document-preview > header h2 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lode-document-preview > header span {
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+.lode-document-preview-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(.6rem, 3%, 1.8rem);
+}
+
+.lode-document-preview-scroll > [role="status"] {
+  margin: .5rem;
+  color: var(--muted);
+}
+
+.lode-document-preview-paper {
+  box-sizing: border-box;
+  max-width: 48rem;
+  min-height: 12rem;
+  margin-inline: auto;
+  padding: clamp(.9rem, 6%, 3.4rem);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  box-shadow: 0 .3rem 1rem #0002;
+  /* A light page keeps the document's original text and highlight colors legible. */
+  background: #fff;
+  color: #222;
+  color-scheme: light;
+  font: 1rem/1.55 Georgia, serif;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  zoom: var(--lode-document-preview-zoom, 100%);
+}
+
+.lode-document-preview-wide .lode-document-preview-paper {
+  max-width: none;
+}
+
+.lode-document-preview-paper > div {
+  margin-block-end: .45em;
+}
+
+.lode-document-preview-paper img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}

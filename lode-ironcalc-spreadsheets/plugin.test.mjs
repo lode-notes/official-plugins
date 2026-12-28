@@ -118,6 +118,7 @@ test('copy row uses formatted values from the selected worksheet, including off-
   const signal = new AbortController().signal;
   const stop = activate({
     platform: 'desktop', signal, addStyle: () => () => {},
+    settings: { 'grid-page-size': '14 rows × 6 columns', 'enter-movement': 'Move right' },
     projectFiles: { stat: async () => ({ path, size: bytes.length, stamp: '1' }), read: async () => bytes },
     workspace: { registerFileViewer(extension, viewer) {
       if (extension === 'xlsx') mount = viewer;
@@ -135,6 +136,8 @@ test('copy row uses formatted values from the selected worksheet, including off-
   sheets.value = '1';
   sheets.dispatchEvent(new window.Event('change'));
   root.querySelector('[data-cell="A2"]').click();
+  assert.equal(root.querySelector('tbody').rows.length, 14);
+  assert.equal(root.querySelector('tbody tr').querySelectorAll('td').length, 6);
   assert.equal(root.querySelector('[data-cell="A2"]').textContent, '20%');
   assert.equal(root.querySelector('[data-cell="C2"]').textContent, '20');
   assert.equal(root.querySelector('[data-cell="M2"]'), null);
@@ -147,4 +150,10 @@ test('copy row uses formatted values from the selected worksheet, including off-
   copy.click();
   await new Promise(setImmediate);
   assert.match(root.querySelector('[role="alert"]').textContent, /Could not copy row 2.*Permission denied/);
+  const cellEditor = root.querySelector('textarea');
+  cellEditor.value = '25%';
+  cellEditor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(root.querySelector('[data-cell="A2"]').textContent, '25%');
+  assert.equal(root.querySelector('[data-cell="C2"]').textContent, '25');
+  assert.equal(root.querySelector('[data-cell="B2"]'), window.document.activeElement);
 });

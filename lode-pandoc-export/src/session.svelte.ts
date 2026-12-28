@@ -11,6 +11,7 @@ export const acceptsReference = (writer: string) => ['docx', 'odt', 'pptx'].incl
 
 export class PandocSession {
   private unsavedOptions = new Map<string, PandocOptions>();
+  private preferredWriter = 'docx';
   info = $state.raw<PandocInfo | null>(null);
   checking = $state(false);
   busy = $state(false);
@@ -23,6 +24,17 @@ export class PandocSession {
     this.options = this.savedOptions(writer);
   }
 
+  setPreferredWriter(writer: string) {
+    if (writer === this.preferredWriter) return;
+    this.preferredWriter = writer;
+    this.selectWriter(this.preferredFormat(this.info?.formats));
+  }
+
+  private preferredFormat(formats?: PandocFormat[]) {
+    if (!formats?.length || formats.some(({ writer }) => writer === this.preferredWriter)) return this.preferredWriter;
+    return formats[0].writer;
+  }
+
   setOption(option: keyof PandocOptions, value: boolean) {
     const writer = this.writer;
     const options = { ...this.savedOptions(writer), [option]: value };
@@ -33,7 +45,7 @@ export class PandocSession {
     } catch { this.unsavedOptions.set(writer, options); }
   }
 
-  private savedOptions(writer: string): PandocOptions {
+  savedOptions(writer: string): PandocOptions {
     const remembered = this.unsavedOptions.get(writer);
     if (remembered) return remembered;
     try {
@@ -62,7 +74,7 @@ export class PandocSession {
       if (locate && !found) return;
       this.info = found;
       if (found && !found.formats.some(({ writer }) => writer === this.writer)) {
-        this.selectWriter(found.formats[0]?.writer ?? '');
+        this.selectWriter(this.preferredFormat(found.formats));
       }
       this.formatsChanged(found?.formats ?? []);
     } catch (error) {

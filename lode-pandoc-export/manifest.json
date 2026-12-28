@@ -12,5 +12,12 @@
     "app:trusted",
     "vault:read",
     "attachments:read"
+  ],
+  "settings": [
+    { "id": "default-format", "label": "Default note export format", "type": "select", "default": "Word",
+      "options": ["Word", "OpenDocument", "EPUB 3", "PowerPoint", "Pandoc HTML", "GitHub Markdown"],
+      "description": "If this format is unavailable, the panel uses the first format found in your Pandoc installation." },
+    { "id": "reuse-format-options", "label": "Use saved options in quick export commands", "type": "toggle", "default": false,
+      "description": "Apply the format's saved checkboxes when running Export note as from the command palette." }
   ]
 }

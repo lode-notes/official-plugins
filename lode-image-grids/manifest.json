@@ -2,10 +2,43 @@
   "id": "lode-tools.image-grids",
   "name": "Lode Images",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Arrange and reorder Markdown image grids, and resize, convert, and compress attachments offline.",
+  "description": "Arrange Markdown image grids and crop, rotate, resize, redact, convert, or compress project images offline.",
   "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write", "attachments:read", "attachments:write"],
   "platforms": ["desktop"],
+  "settings": [
+    {
+      "id": "optimizer-format",
+      "label": "Default optimizer format",
+      "description": "Choose the initial output format in Edit image. You can change it for each image.",
+      "type": "select",
+      "default": "Same as source",
+      "options": ["Same as source", "PNG", "JPEG", "WebP"]
+    },
+    {
+      "id": "optimizer-quality",
+      "label": "Default JPEG and WebP quality",
+      "description": "Choose the initial quality. You can fine-tune it with the slider.",
+      "type": "select",
+      "default": "85%",
+      "options": ["60%", "70%", "75%", "80%", "85%", "90%", "95%", "100%"]
+    },
+    {
+      "id": "lock-aspect-ratio",
+      "label": "Keep aspect ratio when resizing",
+      "description": "Link width and height by default when opening the image editor.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "redaction-color",
+      "label": "Redaction fill",
+      "description": "Choose the opaque color used to permanently cover selected pixels in the saved image.",
+      "type": "select",
+      "default": "Black",
+      "options": ["Black", "White"]
+    }
+  ],
   "markdownBlocks": [{ "id": "grid", "body": "markdown" }]
 }

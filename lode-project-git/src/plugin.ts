@@ -12,7 +12,12 @@ export function activate(api: ProjectGitApi) {
     await host.openDialog({
       title: 'Project Git',
       mount(root, { signal }) {
-        const component = mount(VaultGit, { target: root, props: { host, schedule, notes: api.notes, signal, notePath, initialMode } });
+        const settings = api.settings;
+        const component = mount(VaultGit, { target: root, props: {
+          host, schedule, notes: api.notes, signal, notePath,
+          initialMode: initialMode ?? (settings['start-view'] === 'History' ? 'history' : 'changes'),
+          wrapDiffs: settings['wrap-diffs'] === true,
+        } });
         return () => { void unmount(component); };
       },
     });

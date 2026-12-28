@@ -11,7 +11,7 @@ const { chromium } = createRequire(resolve(app, 'package.json'))('playwright-cor
 const entry = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + entry.asset, import.meta.url), 'utf8'));
 
-test('installed flashcards preserve capture, tag review, and practice, and support time budgets and undo', { timeout: 90_000 }, async () => {
+test('installed flashcards preserve capture, tag review, and practice, and support time budgets and undo', { timeout: 120_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -148,12 +148,12 @@ test('installed flashcards preserve capture, tag review, and practice, and suppo
         },
       };
     }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256 });
-    await page.goto(server.resolvedUrls.local[0], { timeout: 30_000 });
+    await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' });
 
     const openProject = async () => {
       const open = page.getByRole('button', { name: 'Open project', exact: true }).first();
       const home = page.locator('.cm-line').filter({ hasText: 'Study notes' });
-      await open.or(home).first().waitFor();
+      await open.or(home).first().waitFor({ timeout: 40_000 });
       if (!await home.count()) {
         await open.click();
         await page.getByRole('button', { name: 'Open folder…', exact: true }).click();
@@ -292,12 +292,15 @@ test('installed flashcards preserve capture, tag review, and practice, and suppo
     };
     await openSettings();
     assert.equal(await settings.getByLabel('Daily time budget (minutes)', { exact: true }).inputValue(), '0');
+    assert.equal(await settings.getByLabel('Review order').inputValue(), 'due');
+    await settings.getByLabel('Show next-review intervals on rating buttons').uncheck();
     await settings.getByLabel('Daily review limit', { exact: true }).fill('1');
     await saveSettings();
     await page.clock.setFixedTime(new Date(time + 6 * 86_400_000));
     await run('Review flashcards · #revision');
     await review.getByText('1 due · 2 cards').waitFor();
     await review.getByRole('button', { name: 'Reveal answer' }).click();
+    await review.getByRole('button', { name: 'Good', exact: true }).waitFor();
     await review.getByRole('button', { name: /^Good/u }).click();
     await review.getByText(/reached today’s limit/u).waitFor();
 

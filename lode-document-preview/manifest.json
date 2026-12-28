@@ -1,0 +1,14 @@
+{
+  "id": "lode-tools.document-preview",
+  "name": "Document Preview",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Read rich text (.rtf) project attachments offline in a formatted, read-only tab.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "attachments:read"],
+  "settings": [
+    { "id": "preview-zoom", "label": "Default preview zoom", "type": "select", "default": "100%", "options": ["80%", "90%", "100%", "125%", "150%", "200%"] },
+    { "id": "page-width", "label": "Preview page width", "type": "select", "default": "Page", "options": ["Page", "Fill pane"] }
+  ]
+}

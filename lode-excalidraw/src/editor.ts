@@ -3,16 +3,21 @@ import { Excalidraw, MainMenu, serializeAsJSON } from '@excalidraw/excalidraw';
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { type DrawingFile, replaceDrawing } from './drawing-file.ts';
+import type { DrawingFile, DrawingNote } from './drawing-file.ts';
 import { basename, embedLink } from './paths.ts';
 import { type Drawing, type DrawingDocument, writeDrawing } from './scene.ts';
 
-type Loaded = DrawingFile & { drawing: DrawingDocument };
-type Session = Loaded & { current: Drawing; key?: string; saved?: string; save?: Promise<void>; needsCopy?: boolean };
+type Source = DrawingFile | DrawingNote;
+type Loaded = { source: Source; drawing: DrawingDocument; linkedImages: ReadonlySet<string> };
+type Session = Loaded & {
+  current: Drawing; key?: string; saved?: string; save?: Promise<void>; saveError?: string; needsCopy?: boolean;
+};
+const autosaveDelays = new Map([['1 second', 1000], ['3 seconds', 3000], ['5 seconds', 5000]]);
 export type PngOptions = { transparent: boolean; editable: boolean };
 type Host = {
   api: TrustedPluginDesktop;
   read(path: string, signal: AbortSignal): Promise<Loaded>;
+  save(source: Source, json: string): Promise<Source>;
   copy(path: string, json: string): Promise<string>;
   png(path: string, drawing: Drawing, options: PngOptions): Promise<string>;
   saved(path: string): void;
@@ -36,9 +41,9 @@ export function copyEmbed(document: Document, path: string) {
   return document.defaultView!.navigator.clipboard.writeText(embedLink(path));
 }
 
-function serialize(drawing: Drawing, original?: DrawingDocument['original']) {
+function serialize(drawing: Drawing, original: DrawingDocument['original'], linkedImages?: ReadonlySet<string>) {
   const { elements, appState, files } = drawing;
-  return writeDrawing(serializeAsJSON(elements, appState, files, 'local'), original, appState.theme);
+  return writeDrawing(serializeAsJSON(elements, appState, files, 'local'), original, appState.theme, linkedImages);
 }
 
 async function pngOptions(api: TrustedPluginDesktop): Promise<PngOptions | undefined> {
@@ -51,6 +56,7 @@ async function pngOptions(api: TrustedPluginDesktop): Promise<PngOptions | undef
       const label = document.createElement('label');
       const editable = document.createElement('input');
       editable.type = 'checkbox';
+      editable.checked = api.settings['editable-png'] === true;
       label.append(editable, 'Include editable drawing data');
       const buttons = document.createElement('div');
       buttons.className = 'lode-excalidraw-actions';
@@ -80,10 +86,24 @@ export function drawingEditors(host: Host) {
   const mounted = new Set<string>();
   const drafts = new Map<string, Session>();
 
-  function retain(session: Session) {
-    const path = session.file.path;
+  function retain(path: string, session: Session) {
     if (session.key !== session.saved || session.save) drafts.set(path, session);
     else if (drafts.get(path) === session) drafts.delete(path);
+  }
+
+  async function persist(path: string, session: Session) {
+    if (session.save || session.key === session.saved || session.needsCopy || api.signal.aborted) return;
+    const snapshot = session.key;
+    session.saveError = undefined;
+    session.save = (async () => {
+      const json = serialize(session.current, session.drawing.original, session.linkedImages);
+      session.source = await host.save(session.source, json);
+      session.saved = snapshot;
+      host.saved(path);
+    })();
+    try { await session.save; }
+    catch (error) { session.saveError = message(error); }
+    finally { session.save = undefined; retain(path, session); }
   }
 
   return function mount(root: HTMLElement, path: string, signal: AbortSignal) {
@@ -107,22 +127,11 @@ export function drawingEditors(host: Host) {
     let current: Session | undefined;
     let busy = false;
     let notice = '';
+    let autosave: ReturnType<typeof setTimeout> | undefined;
 
     const save = action(toolbar, 'Save drawing', () => void run('Saving…', async (session) => {
-      if (session.key === session.saved) return 'Drawing saved';
-      const snapshot = session.key;
-      const json = serialize(session.current, session.drawing.original);
-      session.save = (async () => {
-        const saved = await replaceDrawing(api.projectFiles, session, json, api.signal);
-        session.file = saved.file;
-        session.bytes = saved.bytes;
-        session.saved = snapshot;
-        host.saved(path);
-      })();
-      retain(session);
-      try { await session.save; }
-      finally { session.save = undefined; retain(session); }
-      return 'Drawing saved';
+      await persist(path, session);
+      return '';
     }));
     const copy = action(toolbar, 'Save a copy', () => void run('Saving copy…', async (session) => {
       const saved = await host.copy(path, serialize(session.current, session.drawing.original));
@@ -144,6 +153,14 @@ export function drawingEditors(host: Host) {
     toolbar.append(status);
     save.title = 'Save drawing (Ctrl+S or Command+S)';
 
+    function scheduleAutosave() {
+      clearTimeout(autosave);
+      if (!active || signal.aborted || busy || !current || current.save || current.saveError
+        || current.needsCopy || current.key === current.saved) return;
+      const delay = autosaveDelays.get(String(api.settings['autosave-delay'])) ?? 1000;
+      autosave = setTimeout(() => save.click(), delay);
+    }
+
     function refresh() {
       if (!active || signal.aborted) return;
       const ready = current?.key !== undefined;
@@ -158,7 +175,7 @@ export function drawingEditors(host: Host) {
       const detail = dirty ? 'Unsaved changes'
         : ready && !notice && !current?.needsCopy ? 'All changes saved' : '';
       const compatibility = current?.needsCopy ? 'This file contains elements or a format this editor cannot preserve. Use Save a copy.' : '';
-      status.textContent = [notice, detail, compatibility].filter(Boolean).join(' · ');
+      status.textContent = [notice, current?.saveError, detail, compatibility].filter(Boolean).join(' · ');
     }
 
     function update(elements: Drawing['elements'], appState: AppState, files: Drawing['files']) {
@@ -183,8 +200,9 @@ export function drawingEditors(host: Host) {
       }
       if (current.key !== previous) {
         if (!busy) notice = '';
-        retain(current);
+        retain(path, current);
         refresh();
+        scheduleAutosave();
       }
     }
 
@@ -197,7 +215,7 @@ export function drawingEditors(host: Host) {
       refresh();
       try { notice = await operation(current); }
       catch (error) { notice = message(error); }
-      finally { busy = false; refresh(); }
+      finally { busy = false; refresh(); scheduleAutosave(); }
     }
 
     async function load(replacement?: Loaded) {
@@ -221,7 +239,7 @@ export function drawingEditors(host: Host) {
         }
         if (!active || signal.aborted) return;
         const session = current;
-        void session.save?.catch(() => {}).finally(() => refresh());
+        void session.save?.catch(() => {}).finally(() => { refresh(); scheduleAutosave(); });
         const { elements, appState, files } = session.current;
         react = createRoot(canvas);
         react.render(createElement(Excalidraw, {
@@ -244,6 +262,7 @@ export function drawingEditors(host: Host) {
       } finally {
         busy = false;
         refresh();
+        scheduleAutosave();
       }
     }
 
@@ -273,6 +292,7 @@ export function drawingEditors(host: Host) {
       } finally {
         busy = false;
         refresh();
+        scheduleAutosave();
       }
     }
 
@@ -285,6 +305,12 @@ export function drawingEditors(host: Host) {
     void load();
     return () => {
       active = false;
+      clearTimeout(autosave);
+      const session = current;
+      if (session && !session.saveError) {
+        if (session.save) void session.save.then(() => persist(path, session), () => {});
+        else void persist(path, session);
+      }
       react?.unmount();
       if (ownsEditor) mounted.delete(path);
       panel.remove();

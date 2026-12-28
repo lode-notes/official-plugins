@@ -8,8 +8,8 @@ export const maxDrawingBytes = 12 * 1024 * 1024;
 export const isDrawing = (path: string) => /\.excalidraw(?:\.md)?$/i.test(path);
 export const isDrawingNote = (path: string) => /\.excalidraw\.md$/i.test(path);
 
-// Based on Nephrite's Excalidraw adapter (AGPL-3.0), which uses LZ-String for Obsidian scenes.
-const drawingBlock = /^#{1,2} Drawing[\t ]*\r?\n(?:\r?\n|%%[\t ]*\r?\n)*```(compressed-json|json)[\t ]*\r?\n([\s\S]*?)^```[\t ]*\r?$/m;
+// Based on Nephrite's Excalidraw adapter (AGPL-3.0).
+const drawingBlock = /^(\uFEFF?#{1,2} Drawing[\t ]*\r?\n(?:\r?\n|%%[\t ]*\r?\n)*```(compressed-json|json)[\t ]*\r?\n)([\s\S]*?)^```[\t ]*\r?$/m;
 const embeddedFiles = /^#{1,2} Embedded Files[\t ]*\r?\n([\s\S]*?)(?=^#{1,2} |^%%|$(?![\s\S]))/m;
 const embeddedImage = /^data:image\/(?:png|jpeg|gif|webp|avif|bmp|svg\+xml);base64,/i;
 
@@ -23,16 +23,31 @@ function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+function noteBlock(source: string) {
+  const block = drawingBlock.exec(source);
+  if (!block) throw new Error('This drawing note is missing its Drawing block.');
+  const [, opening, format, body] = block;
+  return { start: block.index + opening.length, format, body, newline: opening.endsWith('\r\n') ? '\r\n' : '\n' };
+}
+
+export function writeDrawingNote(source: string, json: string) {
+  const { start, format, body, newline } = noteBlock(source);
+  if (json.length > maxDrawingBytes) throw new Error('This drawing exceeds the 12 MiB scene limit.');
+  const payload = format === 'compressed-json'
+    ? LZString.compressToBase64(json)
+    : json.trimEnd().replaceAll('\n', newline);
+  return source.slice(0, start) + payload + newline + source.slice(start + body.length);
+}
+
 export function readDrawing(path: string, source: string): DrawingDocument {
   if (isDrawingNote(path)) {
-    const block = source.match(drawingBlock);
-    if (!block) throw new Error('This drawing note is missing its Drawing block.');
-    if (block[1] === 'compressed-json') {
-      const compressed = block[2].replace(/\s/g, '');
+    const { format, body } = noteBlock(source);
+    if (format === 'compressed-json') {
+      const compressed = body.replace(/\s/g, '');
       if (!/^[A-Za-z0-9+/]+={0,3}$/.test(compressed)) throw new Error('This drawing has invalid compressed data.');
       source = LZString.decompressFromBase64(compressed) ?? '';
       if (!source) throw new Error('Could not decompress this drawing.');
-    } else source = block[2];
+    } else source = body;
   }
   if (source.length > maxDrawingBytes) throw new Error('This drawing is too large to preview.');
 
@@ -56,14 +71,15 @@ export function readDrawing(path: string, source: string): DrawingDocument {
   return { elements: scene.elements, appState, files, original: scene };
 }
 
-export function writeDrawing(serialized: string, original: Record<string, unknown> = {}, theme?: AppState['theme']) {
+export function writeDrawing(serialized: string, original: Record<string, unknown> = {}, theme?: AppState['theme'],
+  linkedImages?: ReadonlySet<string>) {
   const updated = JSON.parse(serialized);
   const originalFiles = object(original.files) ? original.files : {};
   const files: Record<string, unknown> = Object.create(null);
   for (const element of updated.elements) {
     if (element.type !== 'image' || typeof element.fileId !== 'string') continue;
     const id = element.fileId;
-    if (Object.hasOwn(updated.files, id)) files[id] = updated.files[id];
+    if (!linkedImages?.has(id) && Object.hasOwn(updated.files, id)) files[id] = updated.files[id];
     else if (Object.hasOwn(originalFiles, id)) files[id] = originalFiles[id];
   }
   return JSON.stringify({

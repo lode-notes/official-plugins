@@ -2,9 +2,13 @@
   "id": "lode-tools.excalidraw",
   "name": "Excalidraw",
   "author": "Lode",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Create, edit, and embed offline Excalidraw drawings, export editable PNGs, and make copies of Obsidian drawing notes.",
+  "description": "Create, edit, and embed offline Excalidraw drawings, autosave Markdown drawing notes in place, and export editable PNGs.",
   "platforms": ["desktop"],
-  "permissions": ["app:trusted", "vault:read", "attachments:read", "attachments:write"]
+  "permissions": ["app:trusted", "vault:read", "vault:modify", "attachments:read", "attachments:write"],
+  "settings": [
+    { "id": "autosave-delay", "label": "Autosave delay", "description": "Wait this long after the last drawing edit before saving.", "type": "select", "default": "1 second", "options": ["1 second", "3 seconds", "5 seconds"] },
+    { "id": "editable-png", "label": "Include editable drawing data in PNGs by default", "description": "Preselects the option in the export dialog. The exported image can contain the original drawing elements.", "type": "toggle", "default": false }
+  ]
 }

@@ -30,10 +30,12 @@ export function activate(api) {
   }
 
   return api.editor.registerSuggestions('zotero-citations', async (context) => {
+    if (!context.explicit && api.settings['automatic-suggestions'] === false) return null;
     const range = completionRange(context);
     if (!range || context.signal.aborted || api.signal.aborted) return null;
     const index = await getIndex();
-    if (!index || context.signal.aborted || api.signal.aborted) return null;
+    if (!index || context.signal.aborted || api.signal.aborted
+      || (!context.explicit && api.settings['automatic-suggestions'] === false)) return null;
     const { from, to, query, braced } = range;
     const items = suggestions(index, query, braced);
     return items.length ? { from, to, items } : null;

@@ -1,0 +1,15 @@
+{
+  "id": "lode-tools.project-review",
+  "name": "Project Review",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Review broken links, overdue tasks, and suggested note links in an offline queue.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "vault:read"],
+  "settings": [
+    { "id": "check-broken-links", "label": "Check for broken links", "type": "toggle", "default": true },
+    { "id": "check-overdue-tasks", "label": "Check for overdue tasks", "type": "toggle", "default": true },
+    { "id": "suggest-note-links", "label": "Suggest links to mentioned notes", "type": "toggle", "default": true }
+  ]
+}

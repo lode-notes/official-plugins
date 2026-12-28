@@ -10,7 +10,7 @@
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import { boardTaskKeys, loadBoardOrder, saveBoardOrder, sortLane } from './board-order';
   import { calendarDate, shiftDay, templateDate, type JournalKind } from './markdown';
-  import { loadSettings, maxPlannerFilterName, saveSettings } from './settings';
+  import { agendaRanges, loadSettings, maxPlannerFilterName, planningDates, saveSettings } from './settings';
   import type { InboxDateFilter, PlannerFilters, PlannerView, SavedPlannerFilter } from './settings';
   import type { PlanningState } from './state.svelte';
   import { taskPriorities, taskStatuses } from './metadata';
@@ -47,7 +47,8 @@
   const settings = untrack(() => loadSettings(project));
   let view = $state<PlannerView>(untrack(() => initialCalendarDate ? 'calendar' : initialFilter ? 'inbox' : settings.view));
   let filters = $state<PlannerFilters>({
-    query: '', priority: '', showDone: false, dateMode: 'all', inboxFilter: untrack(() => initialFilter ?? ''), dependencyFilter: '',
+    query: '', priority: '', showDone: settings.showDone, dateMode: settings.dateMode,
+    inboxFilter: untrack(() => initialFilter ?? ''), dependencyFilter: '',
   });
   let savedFilters = $state.raw(settings.savedFilters);
   let selectedFilter = $state('');
@@ -58,7 +59,7 @@
   let month = $state(calendarDate(calendarStart.getFullYear(), calendarStart.getMonth(), 1));
   let day = $state(templateDate(calendarStart));
   let agendaStart = $state(today);
-  let agendaLength = $state(7);
+  let agendaLength = $state(settings.agendaLength);
   let form = $state.raw<{ task?: PlannedTask; day?: string } | undefined>(untrack(() => createTask ? {} : undefined));
   let dragging = $state.raw<PlannedTask>();
   let draggedDateField = $state<TaskDateField>();
@@ -365,8 +366,7 @@
     {/if}
     {#if view === 'calendar' || view === 'agenda'}
       <select aria-label="Planning dates" bind:value={filters.dateMode} onchange={filtersChanged}>
-        <option value="all">All dates</option><option value="due">Due dates</option>
-        <option value="scheduled">Scheduled dates</option><option value="start">Start dates</option>
+        {#each Object.entries(planningDates) as [id, label] (id)}<option value={id}>{label}</option>{/each}
       </select>
     {/if}
   </div>
@@ -462,7 +462,7 @@
       <button type="button" class="icon-button" aria-label="Next agenda range" onclick={() => shiftAgenda(agendaLength)}><ChevronRight size={16} /></button>
       <button type="button" class="secondary" onclick={() => { agendaStart = today; limit = pageSize; }}>Today</button>
       <select aria-label="Agenda range" bind:value={agendaLength} onchange={() => limit = pageSize}>
-        <option value={7}>7 days</option><option value={30}>30 days</option>
+        {#each agendaRanges as days (days)}<option value={days}>{days} days</option>{/each}
       </select>
     </div>
     {#if agendaCount}

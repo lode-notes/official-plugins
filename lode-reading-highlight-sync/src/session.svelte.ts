@@ -15,11 +15,16 @@ const key = (root: string) => 'lode.reading-highlight-sync.v2.' + JSON.stringify
 const legacyKey = (root: string) => 'lode.reading-highlight-sync.v1.' + JSON.stringify(root);
 const preferencesKey = (root: string) => 'lode.reading-highlight-sync.preferences.v1.' + JSON.stringify(root);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
+export const scanIntervals = [6, 15, 30, 60] as const;
+type ScanInterval = typeof scanIntervals[number];
+const defaultScanInterval = scanIntervals[0];
 
 export class ReadingHighlightSession {
   folder = $state('');
   destination = $state(highlightsFolder);
   paused = $state(false);
+  scanInterval = $state<ScanInterval>(defaultScanInterval);
+  filenamePrefix = $state('');
   suggestedFolder = 'Highlight Exports';
   scanning = $state(false);
   error = $state('');
@@ -48,12 +53,14 @@ export class ReadingHighlightSession {
     try {
       const saved = JSON.parse(localStorage.getItem(preferencesKey(project)) ?? 'null');
       this.paused = saved?.paused === true;
+      if (scanIntervals.includes(saved?.scanInterval)) this.scanInterval = saved.scanInterval;
+      if (typeof saved?.filenamePrefix === 'string') this.filenamePrefix = saved.filenamePrefix.trim().slice(0, 145);
       if (typeof saved?.destination === 'string') this.destination = portableFolder(saved.destination, false);
     } catch { /* Use the default destination if the setting is unavailable. */ }
   }
 
   start() {
-    this.stopPolling ??= pollWatchedFolder(() => this.scan());
+    if (this.active && !this.paused) this.stopPolling ??= pollWatchedFolder(() => this.scan(), this.scanInterval * 1000);
   }
 
   stop() {
@@ -76,17 +83,31 @@ export class ReadingHighlightSession {
 
   unwatch() { this.configure(''); }
 
-  setPreferences(destination: string, paused: boolean) {
+  setPreferences(destination: string, paused: boolean, scanInterval = this.scanInterval, filenamePrefix = this.filenamePrefix) {
     if (!this.active) throw new Error('The watched project is no longer active.');
     const next = portableFolder(destination, false);
-    localStorage.setItem(preferencesKey(this.project), JSON.stringify({ destination: next, paused }));
+    if (!scanIntervals.includes(scanInterval)) throw new Error('Choose a scan interval from the list.');
+    const prefix = filenamePrefix.trim();
+    if (prefix.length > 145 || /[/\\]/u.test(prefix)) throw new Error('Enter a filename prefix of at most 145 characters, without slashes.');
+    localStorage.setItem(preferencesKey(this.project), JSON.stringify({ destination: next, paused, scanInterval, filenamePrefix: prefix }));
     if (next !== this.destination) this.observed.clear();
+    if (prefix !== this.filenamePrefix) {
+      this.observed.clear();
+      this.exports = this.settling = 0;
+      this.issues = [];
+      this.lastSync = undefined;
+      this.error = '';
+    }
     this.destination = next;
     this.paused = paused;
+    this.scanInterval = scanInterval;
+    this.filenamePrefix = prefix;
     this.job?.abort();
     this.job = undefined;
     this.scanning = false;
-    if (!paused) void this.scan();
+    this.stopPolling?.();
+    this.stopPolling = undefined;
+    this.start();
   }
 
   private configure(folder: string) {
@@ -111,7 +132,9 @@ export class ReadingHighlightSession {
     const { signal } = job;
     this.scanning = true;
     try {
-      const files = (await this.files.list(this.folder, signal)).filter(({ path }) => isJson(path));
+      const prefix = this.filenamePrefix.normalize('NFC').toLowerCase();
+      const files = (await this.files.list(this.folder, signal)).filter(({ path }) =>
+        isJson(path) && fileName(path).normalize('NFC').toLowerCase().startsWith(prefix));
       signal.throwIfAborted();
       if (!this.active) return;
       this.error = '';

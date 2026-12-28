@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { loadSettings, plannerViews, saveSettings } from './settings';
+  import { agendaRanges, loadSettings, plannerViews, planningDates, saveSettings } from './settings';
 
   let { project }: { project: string } = $props();
   let settings = $state(untrack(() => loadSettings(project)));
@@ -12,8 +12,7 @@
     event.preventDefault();
     feedback = error = '';
     try {
-      const { inbox, view, weekStart } = settings;
-      saveSettings(project, { ...loadSettings(project), inbox, view, weekStart });
+      saveSettings(project, { ...settings, savedFilters: loadSettings(project).savedFilters });
       feedback = 'Settings saved.';
     }
     catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
@@ -34,6 +33,17 @@
       {/each}
     </select>
   </label>
+  <label class="toggle"><input type="checkbox" bind:checked={settings.showDone} /> Show completed tasks by default</label>
+  <label>Default calendar and agenda date filter
+    <select bind:value={settings.dateMode}>
+      {#each Object.entries(planningDates) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+    </select>
+  </label>
+  <label>Default agenda range
+    <select bind:value={settings.agendaLength}>
+      {#each agendaRanges as days (days)}<option value={days}>{days} days</option>{/each}
+    </select>
+  </label>
   <button type="submit" class="primary">Save settings</button>
   {#if feedback}<p role="status">{feedback}</p>{/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
@@ -41,6 +51,7 @@
 
 <style>
   .task-settings, label { display: grid; gap: 7px; }
+  .toggle { display: flex; align-items: center; }
   button { justify-self: start; }
   p { margin: 0; }
 </style>

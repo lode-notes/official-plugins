@@ -32,6 +32,15 @@ interface ProjectFile {
 
 export interface ProjectPublishApi {
   project: string;
+  readonly settings?: {
+    'include-images'?: boolean;
+    'include-backlinks'?: boolean;
+    'include-review-banners'?: boolean;
+    'automatic-glossary-links'?: boolean;
+    'expand-submenus'?: boolean;
+    'default-language'?: string;
+    'show-language-switcher'?: boolean;
+  };
   platform: 'desktop' | 'mobile';
   signal: AbortSignal;
   projectPublish: PublishHost;

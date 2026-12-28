@@ -152,6 +152,7 @@ test('registers a desktop file viewer and uses only scoped attachment reads', as
   let viewer;
   const api = {
     platform: 'desktop', project: '/test', addStyle() {},
+    settings: {},
     projectFiles: {
       async stat(path) { assert.equal(path, 'Guide.epub'); return { path, size: bytes.length, stamp: 'fixture' }; },
       async read(file, limit, signal) { assert.equal(file.path, 'Guide.epub'); assert.ok(limit >= bytes.length); assert.ok(signal); return bytes; },
@@ -179,6 +180,20 @@ test('registers a desktop file viewer and uses only scoped attachment reads', as
     const closeAgain = viewer.mount(root, { path: 'Guide.epub', signal });
     await waitFor('Chapter 2 of 2');
     closeAgain();
+    api.settings = { 'remember-position': false, 'show-contents': true, 'text-size': '130%' };
+    const closeWithoutPosition = viewer.mount(root, { path: 'Guide.epub', signal });
+    await waitFor('Chapter 1 of 2');
+    assert.equal(root.querySelector('nav').hidden, false);
+    assert.equal(root.querySelector('article').style.fontSize, '130%');
+    closeWithoutPosition();
+    const passage = results.find(({ text }) => text === 'A searchable passage.');
+    const closePassage = viewer.mount(root, { path: 'Guide.epub', signal, destination: { locator: passage.locator } });
+    await waitFor('Chapter 2 of 2');
+    closePassage();
+    api.settings = {};
+    const closeWithPosition = viewer.mount(root, { path: 'Guide.epub', signal });
+    await waitFor('Chapter 2 of 2');
+    closeWithPosition();
     api.projectFiles.read = async () => { throw new Error('Attachment access denied'); };
     await assert.rejects(viewer.options.searchText('Guide.epub', signal), /access denied/);
   } finally { dom.window.close(); }

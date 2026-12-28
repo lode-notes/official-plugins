@@ -41,7 +41,7 @@ test('the packaged writing tools run together and release the spelling dictionar
   assert.equal(manifest.id, 'lode-tools.spell-check');
   assert.equal(manifest.name, 'Lode Writing Tools');
   assert.deepEqual(manifest.platforms, ['desktop']);
-  assert.deepEqual(manifest.permissions, ['app:trusted', 'editor:extensions']);
+  assert.deepEqual(manifest.permissions, ['app:trusted', 'editor:extensions', 'editor:read', 'editor:write']);
 
   // Match the native loader, which hands the trusted entry point its shared editor modules.
   const { activate } = new Function(`${webview}\nreturn LodeWebviewPlugin;`)();

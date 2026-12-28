@@ -23,10 +23,10 @@ export interface GraphFilters {
   unresolved?: boolean; display?: GraphDisplay;
 }
 export interface SavedGraphView extends GraphFilters { name: string }
-export interface VisualSettings { grouping: string; filters: GraphFilters; views: SavedGraphView[] }
+export interface VisualSettings { grouping: string; filters: GraphFilters; views: SavedGraphView[]; editCanvasOnOpen: boolean }
 export const defaultGraphFilters: GraphFilters = { query: '', tags: false, attachments: false, orphans: 'all', hops: 1 };
 
-const defaults: VisualSettings = { grouping: 'status', filters: defaultGraphFilters, views: [] };
+const defaults: VisualSettings = { grouping: 'status', filters: defaultGraphFilters, views: [], editCanvasOnOpen: false };
 const storageKey = (project: string) => 'lode.built-in-settings.v1.' + JSON.stringify([project, 'visual']);
 
 function validDisplay(value: unknown): value is GraphDisplay {
@@ -51,7 +51,9 @@ export function loadSettings(project: string): VisualSettings {
   try {
     const value = JSON.parse(localStorage.getItem(storageKey(project)) ?? 'null');
     if (value && typeof value.grouping === 'string' && validFilters(value.filters) &&
-      Array.isArray(value.views) && value.views.every((view: unknown) => validFilters(view) && typeof (view as SavedGraphView).name === 'string')) return value;
+      Array.isArray(value.views) && value.views.every((view: unknown) => validFilters(view) && typeof (view as SavedGraphView).name === 'string')) {
+      return { ...value, editCanvasOnOpen: value.editCanvasOnOpen === true };
+    }
   } catch { /* Use the default view if the settings cannot be read. */ }
   return structuredClone(defaults);
 }

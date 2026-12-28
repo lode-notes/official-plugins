@@ -13,6 +13,7 @@ type Mount = (element: HTMLElement, context: { path: string; signal: AbortSignal
 type Host = {
   platform: 'desktop' | 'mobile';
   signal: AbortSignal;
+  readonly settings?: Readonly<Partial<Record<string, string | boolean>>>;
   addStyle(css: string): () => void;
   projectFiles?: ProjectFiles;
   workspace: { registerFileViewer(extension: string, mount: Mount): () => void };
@@ -30,8 +31,6 @@ type Session = {
 };
 
 const extensions = ['xlsx', 'csv', 'tsv'];
-const displayRows = 28;
-const displayColumns = 12;
 const maxBytes = 16 * 1024 * 1024;
 const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
 const notify = (session: Session) => { for (const listener of session.listeners) listener(); };
@@ -116,7 +115,7 @@ export function activate(api: Host) {
     const current = session;
     const cleanup = mountEditor(element, current, {
       replace: !!files?.replace, load: () => void load(current), save: (copy) => void save(current, copy),
-    });
+    }, api.settings);
     if (!current.book && !current.loading && !signal.aborted) void load(current);
     return () => { cleanup(); release(current); };
   };
@@ -133,7 +132,12 @@ export function activate(api: Host) {
   };
 }
 
-function mountEditor(root: HTMLElement, state: Session, actions: { replace: boolean; load(): void; save(copy: boolean): void }) {
+function mountEditor(root: HTMLElement, state: Session,
+  actions: { replace: boolean; load(): void; save(copy: boolean): void }, settings: Host['settings']) {
+  const pageSize = settings?.['grid-page-size'];
+  const [displayRows, displayColumns] = pageSize === '14 rows × 6 columns' ? [14, 6]
+    : pageSize === '42 rows × 16 columns' ? [42, 16] : [28, 12];
+  const enterMovement = settings?.['enter-movement'];
   const document = root.ownerDocument;
   const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, className = '', label = '') => {
     const element = document.createElement(tag);
@@ -340,7 +344,12 @@ function mountEditor(root: HTMLElement, state: Session, actions: { replace: bool
   input.addEventListener('keydown', (event) => {
     if (event.isComposing) return;
     if (event.key === 'Escape') { event.preventDefault(); input.value = currentValue; visibleCell?.focus(); }
-    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); editForm.requestSubmit(); }
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      if (!input.readOnly && enterMovement === 'Move down') move(1, 0, true);
+      else if (!input.readOnly && enterMovement === 'Move right') move(0, 1, true);
+      else editForm.requestSubmit();
+    }
   });
   table.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-cell]');

@@ -5,7 +5,7 @@
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
-  import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, type AiConnection } from './ai-connection';
+  import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, loadStartWithoutContext, type AiConnection } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
   type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
   const presetPrompts: Prompt[] = [
@@ -36,6 +36,7 @@
 
   let scope = $state<SelectedAiScope>(untrack(() => {
     if (initialScope !== 'auto') return initialScope;
+    if (loadStartWithoutContext()) return 'none';
     if (selection.trim()) return 'selection';
     return path ? 'note' : 'none';
   }));

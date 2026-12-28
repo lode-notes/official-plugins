@@ -2,10 +2,30 @@
   "id": "lode-tools.glossary",
   "name": "Linked Glossaries",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 15,
   "description": "Show inline definitions from linked Markdown glossary notes without leaving Reading view or Live Preview.",
   "platforms": ["desktop"],
-  "permissions": ["app:trusted", "editor:extensions"],
+  "permissions": ["app:trusted", "editor:extensions", "vault:read"],
+  "settings": [
+    {
+      "id": "reading-definitions",
+      "label": "Show definition buttons in Reading view",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "live-preview-definitions",
+      "label": "Show definition buttons in Live Preview",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "automatic-glossary-links",
+      "label": "Automatically link glossary terms in Reading view",
+      "type": "toggle",
+      "default": false
+    }
+  ],
   "markdownSyntax": [{ "id": "term", "style": "underline", "body": "markdown" }]
 }

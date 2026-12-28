@@ -17,4 +17,6 @@ Begin with the title and a whole-number serving count from 1 to 999. Put each in
 
 Use the serving buttons in preview to scale from the recipe's original quantities or reset the card. The chosen count is temporary and the Markdown stays unchanged.
 
+In the plugin's settings, choose how many servings each button press adds or removes (1, 2, or 4). Scaled quantities can use six significant digits or round to two or three decimal places. Small nonzero amounts keep extra precision if rounding would display zero.
+
 Run `npm test` and `npm run build` in this directory to check and package the plugin. The package and catalog entry are written to `dist/`.

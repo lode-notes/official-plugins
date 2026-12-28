@@ -2,11 +2,11 @@
   "id": "lode-tools.spell-check",
   "name": "Lode Writing Tools",
   "author": "Lode",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "apiVersion": 15,
-  "description": "Check spelling, complete words and snippets, and suggest Japanese, Mandarin, and optional Arabic readings offline.",
+  "description": "Check spelling, complete words and snippets, and get offline pronunciation suggestions, IPA, and optional playback.",
   "platforms": ["desktop"],
-  "permissions": ["app:trusted", "editor:extensions"],
+  "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write"],
   "settings": [
     {
       "id": "language",
@@ -29,6 +29,14 @@
       "description": "Turn off to open suggestions with Ctrl+Space. Snippets use the same setting.",
       "type": "toggle",
       "default": true
+    },
+    {
+      "id": "word-prefix",
+      "label": "Characters before automatic word suggestions",
+      "description": "Choose how much of a word to type before suggestions appear. Manual suggestions and snippets are unaffected.",
+      "type": "select",
+      "default": "3",
+      "options": ["2", "3", "4", "5"]
     },
     {
       "id": "note-words",
@@ -71,6 +79,34 @@
       "type": "select",
       "default": "Latin letters",
       "options": ["Latin letters", "Arabic with vowel marks"]
+    },
+    {
+      "id": "espeak-enabled",
+      "label": "Enable phonetic readings with eSpeak NG",
+      "description": "Adds Show phonetic reading for selected text. Requires a local installation of eSpeak NG.",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "espeak-voice",
+      "label": "Default eSpeak NG voice code",
+      "description": "Use an installed voice code such as en-us, fr, ar, or cmn. You can change it in the review.",
+      "type": "text",
+      "default": "en-us"
+    },
+    {
+      "id": "espeak-playback",
+      "label": "Show eSpeak NG playback controls",
+      "description": "Play the original selection using the review’s voice. Playback never starts automatically.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "espeak-rate",
+      "label": "eSpeak NG speaking rate (words per minute)",
+      "type": "select",
+      "default": "175",
+      "options": ["120", "150", "175", "200", "240", "300"]
     }
   ]
 }

@@ -12,7 +12,9 @@ Auto-scroll rendered Markdown for hands-free reading and teleprompter use. The p
 | `+` / `-` | Increase or decrease the reading pace by 20 words per minute. |
 | `Esc` | Stop and close the controls. |
 
-The on-screen controls work with touch. Manual scrolling pauses playback. At the end of a note, select **Restart** to return to the top. Changing notes, focusing another note pane, or switching to an editing-only view ends the session.
+The on-screen controls work with touch. Scrolling with the mouse wheel or by touch pauses playback by default. At the end of a note, select **Restart** to return to the top. Changing notes, focusing another note pane, or switching to an editing-only view ends the session.
+
+In the plugin settings, you can start new sessions paused or keep playback running when you use the mouse wheel or scroll by touch.
 
 ## Development
 

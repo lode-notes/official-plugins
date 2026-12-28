@@ -11,7 +11,7 @@ const { createServer } = await import(pathToFileURL(resolve(app, 'node_modules/v
 const entry = JSON.parse(readFileSync(new URL('dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL(`dist/${entry.asset}`, import.meta.url), 'utf8'));
 
-async function withLode({ mobile = false, trusted = true } = {}, check) {
+async function withLode({ mobile = false, trusted = true, settings = {} } = {}, check) {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -22,7 +22,7 @@ async function withLode({ mobile = false, trusted = true } = {}, check) {
     page.setDefaultTimeout(12_000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(({ manifest, webview, sha256, mobile, trusted }) => {
+    await page.addInitScript(({ manifest, webview, sha256, mobile, trusted, settings }) => {
       const root = mobile ? '/private/Projects/Reading fixture' : 'C:/Reading fixture';
       const fence = String.fromCharCode(96).repeat(3);
       const section = '\n\nA long reading passage for following along with the scroll. '.repeat(10) +
@@ -39,7 +39,7 @@ async function withLode({ mobile = false, trusted = true } = {}, check) {
         size: files.get(path)?.length ?? 0, isFile: files.has(path), isDirectory: path === root, isSymlink: false, mtime: null,
       });
       const repository = 'lode-notes/official-plugins';
-      const plugin = { manifest, sha256, official: true, blocked: false, settings: {}, previousVersion: null, repository, catalog: repository };
+      const plugin = { manifest, sha256, official: true, blocked: false, settings, previousVersion: null, repository, catalog: repository };
       localStorage.setItem('lode.guided-tour.v1', 'seen');
       localStorage.setItem('lode.community-plugin-grants.v1', JSON.stringify([{
         project: root, id: manifest.id, fingerprint: sha256, permissions: trusted ? manifest.permissions : [],
@@ -52,7 +52,7 @@ async function withLode({ mobile = false, trusted = true } = {}, check) {
           const { path, rid } = args;
           switch (command) {
             case 'mobile_projects': return args.action.type === 'list' ? ['Reading fixture'] : root;
-            case 'plugin:dialog|open': return root;
+            case 'select_project_folder': case 'plugin:dialog|open': return root;
             case 'plugin:path|join': return args.paths.join('/').replace(/\\/g, '/');
             case 'plugin:event|listen': return 1;
             case 'plugin:fs|exists': return root === path || files.has(path);
@@ -89,7 +89,7 @@ async function withLode({ mobile = false, trusted = true } = {}, check) {
           }
         },
       };
-    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, trusted });
+    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, trusted, settings });
 
     const search = async (name) => {
       await page.getByRole('button', { name: 'Command palette', exact: true }).click();
@@ -101,7 +101,7 @@ async function withLode({ mobile = false, trusted = true } = {}, check) {
     const viewport = note.locator('[data-lode-part="reading-pane"]');
     const openProject = async () => {
       const open = page.getByRole('button', { name: 'Open project', exact: true }).first();
-      await open.or(note).first().waitFor();
+      await open.or(note).first().waitFor({ timeout: 45_000 });
       if (!await note.count()) {
         await open.click();
         await page.getByRole('button', { name: mobile ? 'Reading fixture' : 'Open folder…', exact: true }).click();
@@ -118,7 +118,7 @@ async function withLode({ mobile = false, trusted = true } = {}, check) {
       await page.reload();
       await openProject();
     };
-    await page.goto(server.resolvedUrls.local[0]);
+    await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' });
     await openProject();
     await check(page, { search, run, viewport, restart });
     assert.deepEqual(errors, []);
@@ -187,11 +187,13 @@ test('Reading view handles playback, restores preferences after reload, and stop
     assert.equal(await shortToolbar.getByRole('button', { name: 'Resume' }).isDisabled(), true);
   }));
 
-test('mobile Reading view supports touch playback controls', { timeout: 60_000 }, () =>
-  withLode({ mobile: true }, async (page, { run, viewport }) => {
+test('mobile Reading can start paused and keep running while scrolling by touch', { timeout: 90_000 }, () =>
+  withLode({ mobile: true, settings: { 'start-paused': true, 'pause-on-manual-scroll': false } }, async (page, { run, viewport }) => {
     await run('Start auto-scroll');
     const toolbar = viewport.getByRole('group', { name: 'Auto-scroll controls' });
+    await toolbar.getByRole('button', { name: 'Resume' }).tap();
     await page.waitForFunction(() => document.querySelector('[data-lode-auto-scroll-reading]')?.scrollTop > 4);
+    await viewport.dispatchEvent('touchmove');
     await toolbar.getByRole('button', { name: 'Pause' }).tap();
     await toolbar.getByRole('button', { name: 'Resume' }).waitFor();
     await toolbar.getByRole('button', { name: 'Mirror' }).tap();

@@ -1,13 +1,24 @@
 import { mount, unmount } from 'svelte';
-import type { PandocApi, PandocFormat } from './host';
+import type { PandocApi, PandocFormat, PandocSettings } from './host';
 import PandocExport from './PandocExport.svelte';
 import { PandocSession, errorMessage } from './session.svelte';
+
+const writersByLabel = new Map([
+  ['Word', 'docx'], ['OpenDocument', 'odt'], ['EPUB 3', 'epub3'],
+  ['PowerPoint', 'pptx'], ['Pandoc HTML', 'html5'], ['GitHub Markdown', 'gfm'],
+]);
+function preferredWriter(settings?: PandocSettings) {
+  const label = settings?.['default-format'];
+  return (typeof label === 'string' ? writersByLabel.get(label) : undefined) ?? 'docx';
+}
 
 export function activate(api: PandocApi) {
   const { documentExport, commands, signal } = api;
   if (!documentExport) throw new Error('Update Lode and allow project read access to use Pandoc Export.');
   const registered = new Map<string, { format: PandocFormat; unregister: () => void }>();
   const session = new PandocSession(documentExport, syncFormats);
+  session.setPreferredWriter(preferredWriter(api.settings));
+  api.onSettingsChange?.((settings) => session.setPreferredWriter(preferredWriter(settings)));
   const visible = ({ path, kind }: { path: string | null; kind: string | null }) => kind === 'note' && !!path ? true : null;
 
   function panel(root: HTMLElement, path?: string) {
@@ -31,7 +42,8 @@ export function activate(api: PandocApi) {
         async run({ path }) {
           if (!path) return;
           try {
-            const result = await session.export(path, format);
+            const options = api.settings?.['reuse-format-options'] === true ? session.savedOptions(format.writer) : undefined;
+            const result = await session.export(path, format, options);
             if (result) documentExport.notify(format.label + ' exported' + (result.warning ? '\n' + result.warning : ''));
           } catch (failure) { documentExport.notify(errorMessage(failure)); }
         },

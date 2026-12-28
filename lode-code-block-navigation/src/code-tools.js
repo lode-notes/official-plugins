@@ -210,9 +210,7 @@ export function registerCodeTools(api, navigation) {
 
   codeMirror.register([
     outlineOpen,
-    showPanel.of(breadcrumbs),
     showPanel.from(outlineOpen, (open) => open ? outlinePanel : null),
-    foldService.of(symbolFold),
     EditorView.baseTheme({
       '.lode-code-breadcrumbs, .lode-code-outline': {
         backgroundColor: 'var(--panel)', color: 'var(--text)', borderBlockEnd: '1px solid var(--line)',
@@ -250,8 +248,25 @@ export function registerCodeTools(api, navigation) {
       stopDiagnostics = () => { unregister(); unrender(); unstyle(); };
     }
   }
-  updateDiagnostics(api.settings);
-  api.onSettingsChange?.(updateDiagnostics);
+  let stopBreadcrumbs;
+  let stopSymbolFolds;
+  function updateSettings(settings) {
+    updateDiagnostics(settings);
+    if (settings.breadcrumbs === false) {
+      stopBreadcrumbs?.();
+      stopBreadcrumbs = undefined;
+    } else {
+      stopBreadcrumbs ??= codeMirror.register(showPanel.of(breadcrumbs));
+    }
+    if (settings['symbol-fold-gutter'] === false) {
+      stopSymbolFolds?.();
+      stopSymbolFolds = undefined;
+    } else {
+      stopSymbolFolds ??= codeMirror.register(foldService.of(symbolFold));
+    }
+  }
+  updateSettings(api.settings);
+  api.onSettingsChange?.(updateSettings);
 
   api.commands.register('code-outline', {
     title: 'Toggle Code Outline',

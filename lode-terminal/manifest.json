@@ -2,10 +2,15 @@
   "id": "lode-tools.terminal",
   "name": "Project Terminal",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apiVersion": 15,
   "description": "Open an interactive shell in the current project folder. Works offline after installation.",
   "permissions": ["terminal:open"],
   "platforms": ["desktop"],
-  "commands": [{ "id": "open", "title": "Open Project Terminal" }]
+  "commands": [{ "id": "open", "title": "Open Project Terminal" }],
+  "settings": [
+    { "id": "font-size", "label": "Terminal font size (px)", "type": "select", "default": "15", "options": ["12", "13", "14", "15", "16", "18", "20", "24"] },
+    { "id": "scrollback", "label": "Scrollback lines", "description": "How many lines of output to keep above the visible terminal.", "type": "select", "default": "2000", "options": ["500", "2000", "5000", "10000"] },
+    { "id": "cursor-blink", "label": "Blink the terminal cursor", "type": "toggle", "default": true }
+  ]
 }

@@ -10,9 +10,13 @@ On supported desktop builds, run **Open local graph beside** from a note to link
 
 Turn on **Unresolved links** to see missing wikilink targets as dotted nodes and inspect the notes that link to them. This filter is available on Lode builds with unresolved graph support. Open **Display and forces** to adjust node size, edge thickness, and arrowheads. Enable **Force-directed layout** to adjust centering, repulsion, link strength, and link distance. Set project defaults or save these options in a named graph view under **Visual Workspace preferences**.
 
+On supported Lode builds, choose **Open session map** in the graph toolbar or command palette to see recent notes you visited. Indented branches show note links you followed within the project. Select any note in a branch and choose **Reopen branch** to open the sequence up to that note in the current pane using the usual tab limit. The map starts when Visual Workspace is enabled for the open project and keeps up to 150 steps in memory until you close or switch projects, close the window, or disable the plugin.
+
 Use **New Canvas** in the command palette to make a board, then **Edit canvas** in its tab. Add text cards, file cards, web links, and groups from the toolbar. Drag cards by their headers, resize selected cards, and connect cards using the handles on their sides. Select a card or connection to edit its properties. Changes save automatically. The plugin needs project attachment write permission for creation and editing. If the file changes on disk before a save, you can save your draft as a new canvas.
 
-File cards display Markdown notes and images. Audio and video cards have a load button and play directly on the board using your device’s supported formats. In the Canvas editor, select a note card and use **Heading or block** to show the whole note, a heading and its section, or a block with an existing `^block-id`. Choose **Edit note** and **Save note** on the card to update the original note. This requires permission to edit existing project notes. If the note changed while you were editing, the save is rejected and the text stays in the card editor.
+Turn on **Open Canvas tabs in edit mode** in **Visual Workspace preferences** to skip the preview when opening a writable board. Embedded canvases still open as previews.
+
+File cards display Markdown notes and images. Audio and video cards have a load button and play directly on the board using your device's supported formats. In the Canvas editor, select a note card and use **Heading or block** to show the whole note, a heading and its section, or a block with an existing `^block-id`. Choose **Edit note** and **Save note** on the card to update the original note. This requires permission to edit existing project notes. If the note changed while you were editing, the save is rejected and the text stays in the card editor.
 
 To turn a text card into a Markdown note, select it in the Canvas editor, enter a **Note name**, and click **Convert to note**. The note is created beside the Canvas. The card becomes a file card and keeps its position, size, color, and connections. This requires permission to create project notes. Canvas **Undo** restores the original text card and leaves the new note in the project.
 
@@ -31,5 +35,6 @@ Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin`
 Set `LODE_TEST_VISUAL_WORKSPACE_PACKAGE` to the built package when running Lode’s `npm run check:visual-workspace-browser`. That check covers installed graph extensions, saved settings, the property board, and Canvas tabs and Markdown embeds.
 Set `LODE_TEST_VISUAL_WORKSPACE_GRAPH_ONLY=1` as well to run just the graph and bookmark checks.
 Add `LODE_TEST_VISUAL_WORKSPACE_LINKED_GRAPH=1` to check desktop graph pairing with Visual Workspace 0.5.1 or later.
+Set `LODE_TEST_VISUAL_WORKSPACE_SESSION_ONLY=1` to check link tracking and branch replay with Visual Workspace 0.6.0 or later.
 
-Use the same package variable with Lode’s `npm run check:mobile-browser` to test the plugin on the mobile browser fixture.
+Use the same package variable with Lode’s `npm run check:mobile-browser` to test the plugin on the mobile browser fixture. Set `LODE_TEST_VISUAL_WORKSPACE_SESSION_ONLY=1` there to exercise the session map.

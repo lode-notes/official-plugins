@@ -25,10 +25,11 @@ test('offers the action only for supported attachment paths', async () => {
     assert.equal(items({ kind: 'attachment', path: 'photos/picture.SVG' }).length, 0);
     assert.equal(items({ kind: 'folder', path: 'folder.jpg' }).length, 0);
     const [action] = items({ kind: 'attachment', path: 'photos/picture.JPEG' });
+    assert.equal(action.label, 'Edit image…');
     await action.run();
   }
   assert.equal(dialogs.length, 2);
-  assert.ok(dialogs.every(({ title }) => title === 'Resize or compress image'));
+  assert.ok(dialogs.every(({ title }) => title === 'Edit image'));
   dispose();
   assert.equal(menus.size, 0);
 });

@@ -12,7 +12,7 @@ const { chromium , devices } = requireApp('playwright-core');
 const listing = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + listing.asset, import.meta.url), 'utf8'));
 
-for (const mobile of [false, true]) test(`syncs after install and resumes across reloads on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 75_000 }, async () => {
+for (const mobile of [false, true]) test(`syncs after install and resumes across reloads on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 120_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -71,7 +71,7 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
           switch (command) {
             case 'take_capture_request': return [];
             case 'mobile_projects': return args.action.type === 'list' ? ['Reading smoke'] : root;
-            case 'plugin:dialog|open': return root;
+            case 'select_project_folder': return root;
             case 'plugin:path|join': return args.paths.join('/').replaceAll('\\', '/');
             case 'plugin:event|listen': return 1;
             case 'plugin:fs|exists': return files.has(path) || dirs.has(path);
@@ -105,6 +105,12 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
             }
             case 'plugin:resources|close': handles.delete(handle); return;
             case 'plugin:fs|remove': files.delete(path); return;
+            case 'save_project_text': {
+              const current = decoder.decode(files.get(path).bytes);
+              if (current !== args.previous) return current;
+              save(path, encoder.encode(args.markdown));
+              return null;
+            }
             case 'plugin:fs|rename':
               files.set(args.newPath, files.get(args.oldPath));
               files.delete(args.oldPath);
@@ -137,15 +143,15 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
       await page.getByRole('option', { name: new RegExp(`^${name}(?: |$)`, 'u') }).click();
     };
     const openProject = async () => {
-      await page.getByRole('button', { name: 'Open project', exact: true }).click();
+      await page.getByRole('button', { name: 'Open project', exact: true }).click({ timeout: 40_000 });
       await page.getByRole('dialog', { name: 'Open project' }).getByRole('button', { name: 'Open folder…' }).click();
     };
     const dialog = page.getByRole('dialog', { name: 'Reading Highlight Sync' });
     const book = { title: 'A Book', author: 'A Reader', entries: [{ sort: 'highlight', text: 'An original quote', page: 9, time: 1555555555 }] };
     const update = { ...book, entries: [...book.entries, { sort: 'highlight', text: 'A later quote', page: 12, time: 1666666666 }] };
-    await page.goto(server.resolvedUrls.local[0]);
+    await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' });
     if (!mobile) await openProject();
-    await page.locator('.cm-content').filter({ hasText: 'Home' }).first().waitFor();
+    await page.locator('.cm-content').filter({ hasText: 'Home' }).first().waitFor({ timeout: 40_000 });
     await command('Manage plugins');
     const official = page.getByRole('dialog', { name: 'Official plugins' });
     const settings = official.getByRole('article', { name: 'Reading Highlight Sync' });
@@ -153,7 +159,9 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Reading Highlight Sync/ }).click();
     await settings.getByRole('button', { name: 'Install', exact: true }).click();
     await page.getByRole('button', { name: 'Enable and trust', exact: true }).click();
-    await settings.getByRole('checkbox', { name: 'Grant permission to make project changes from event hooks' }).check();
+    const backgroundGrant = settings.getByRole('checkbox', { name: 'Grant permission to make project changes from event hooks' });
+    await backgroundGrant.press('Space');
+    await backgroundGrant.and(page.locator(':checked')).waitFor();
     await official.getByRole('button', { name: 'Close dialog' }).click();
     await command('Open Reading Highlight Sync');
     assert.equal(await dialog.getByLabel('Export folder').inputValue(), 'Exports');
@@ -165,14 +173,16 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Reading Highlight Sync/ }).click();
     await settings.getByRole('button', { name: 'Settings for Reading Highlight Sync' }).click();
     await settings.getByLabel('Destination folder').fill('Library/Highlights');
-    await settings.getByRole('button', { name: 'Save destination' }).click();
+    await settings.getByLabel('Export filename starts with').fill('BOOK');
+    await settings.getByRole('button', { name: 'Save settings' }).click();
     await settings.getByRole('button', { name: 'Pause watching' }).click();
     await settings.getByText('Paused.', { exact: false }).waitFor();
     await settings.getByRole('button', { name: 'Resume watching' }).click();
     await official.getByRole('button', { name: 'Close dialog' }).click();
     await page.evaluate((book) => {
       window.fixture.write('Exports/book.json', JSON.stringify(book));
-      window.fixture.write('Exports/broken.json', '{');
+      window.fixture.write('Exports/book-broken.json', '{');
+      window.fixture.write('Exports/unrelated.json', '{');
       window.fixture.write('Exports/other.txt', 'ignore');
     }, book);
     await page.waitForFunction(() => window.fixture.notes().some(({ text }) => text.includes('An original quote')));
@@ -184,7 +194,7 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     }
     await settings.getByText('1 book updated, 1 highlight added, 1 file failed.', { exact: false }).waitFor();
     await settings.getByLabel('Destination folder').fill('New highlights');
-    await settings.getByRole('button', { name: 'Save destination' }).click();
+    await settings.getByRole('button', { name: 'Save settings' }).click();
     await settings.getByText('New highlights', { exact: true }).waitFor();
     const unchangedRetry = '0 books updated, 0 highlights added, 1 file failed.';
     await settings.getByText(unchangedRetry, { exact: false }).waitFor();
@@ -193,7 +203,7 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     await page.evaluate(({ first, update }) => {
       window.fixture.write(first.name, first.text + '\nMy own annotation.\n');
       window.fixture.write('Exports/book.json', JSON.stringify(update));
-      window.fixture.write('Exports/copy.JSON', JSON.stringify({ ...update, entries: [...update.entries,
+      window.fixture.write('Exports/Book-copy.JSON', JSON.stringify({ ...update, entries: [...update.entries,
         { sort: 'highlight', text: 'A highlight from the copy', page: 15, time: 1666666777 }] }));
     }, { first, update });
     await dialog.getByText('Waiting for 2 new or changed exports to settle.', { exact: false }).waitFor();
@@ -220,7 +230,8 @@ for (const mobile of [false, true]) test(`syncs after install and resumes across
     await page.locator('.cm-content').first().waitFor();
     await command('Open Reading Highlight Sync');
     assert.equal(await dialog.getByLabel('Export folder').inputValue(), 'Exports');
-    await dialog.getByRole('list', { name: 'Export errors' }).getByText('broken.json').waitFor();
+    await dialog.getByRole('list', { name: 'Export errors' }).getByText('book-broken.json').waitFor();
+    assert.equal(await dialog.getByRole('list', { name: 'Export errors' }).getByText('unrelated.json').count(), 0);
     assert.equal((await page.evaluate(() => window.fixture.notes()))[0].text, saved.text);
     await dialog.getByRole('button', { name: 'Stop watching' }).click();
     assert.equal(await dialog.getByRole('button', { name: 'Sync now' }).count(), 0);

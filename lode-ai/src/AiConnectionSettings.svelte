@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { aiProvider, aiProviders, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, ollamaEndpoint, saveAiConnection, saveInlineReview,
+    loadStartWithoutContext, saveStartWithoutContext,
     type AiConnection, type AiProvider } from './ai-connection';
 
   import type { AiConnectionHost } from './host';
@@ -15,6 +16,8 @@
   let connection = $state(loadAiConnection());
   let inlineReview = $state(loadInlineReview());
   let reviewError = $state('');
+  let startWithoutContext = $state(loadStartWithoutContext());
+  let contextError = $state('');
   let key = $state('');
   let hasKey = $state(false);
   let keyBusy = $state(false);
@@ -72,6 +75,18 @@
     } catch {
       event.currentTarget.value = inlineReview ? 'inline' : 'side-by-side';
       reviewError = 'Could not save the review setting in this app profile.';
+    }
+  }
+
+  function chooseContext(event: Event & { currentTarget: HTMLInputElement }) {
+    const enabled = event.currentTarget.checked;
+    try {
+      saveStartWithoutContext(enabled);
+      startWithoutContext = enabled;
+      contextError = '';
+    } catch {
+      event.currentTarget.checked = startWithoutContext;
+      contextError = 'Could not save the chat context setting in this app profile.';
     }
   }
 
@@ -276,6 +291,12 @@
 {#if setup}
   <fieldset class="connection">
     <legend>AI writing</legend>
+    <label class="toggle">
+      <input type="checkbox" checked={startWithoutContext} onchange={chooseContext} />
+      Start Ask AI without note context
+    </label>
+    <p class="muted">You can still add context in chat. Commands that explicitly ask about a selection, note, or project keep their requested context.</p>
+    {#if contextError}<p class="modal-error" role="alert">{contextError}</p>{/if}
     <label>Replacement review
       <select value={inlineReview ? 'inline' : 'side-by-side'} onchange={chooseReview}>
         <option value="side-by-side">Side by side</option>
@@ -295,6 +316,8 @@
   legend { font-weight: 600; }
   label { display: grid; gap: .2rem; min-width: 0; }
   input, select { min-width: 0; width: 100%; }
+  .toggle { display: flex; align-items: center; }
+  .toggle input { width: auto; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
   p { margin: 0; }
 </style>

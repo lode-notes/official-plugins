@@ -36,7 +36,7 @@ function measureBlocks(viewport, article) {
   return blocks.sort((a, b) => a.end - b.end);
 }
 
-function startReading({ viewport, article }, preferences, savePreferences, close) {
+function startReading({ viewport, article }, preferences, settings, savePreferences, close) {
   const document = viewport.ownerDocument;
   const window = document.defaultView;
   const listeners = new AbortController();
@@ -166,7 +166,9 @@ function startReading({ viewport, article }, preferences, savePreferences, close
     else setSpeed(preferences.speed + (event.key === '-' ? -speedStep : speedStep));
   }, { signal });
   for (const type of ['wheel', 'touchmove']) {
-    viewport.addEventListener(type, () => { if (running) pause(); }, { passive: true, signal });
+    viewport.addEventListener(type, () => {
+      if (running && settings['pause-on-manual-scroll'] !== false) pause();
+    }, { passive: true, signal });
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) pause(); }, { signal });
 
@@ -178,7 +180,10 @@ function startReading({ viewport, article }, preferences, savePreferences, close
   setMirror();
   updateLayout();
   viewport.focus({ preventScroll: true });
-  resume();
+  if (!play.disabled) {
+    if (settings['start-paused'] === true) pause();
+    else resume();
+  }
 
   return () => {
     pause();
@@ -222,7 +227,7 @@ export function activate(api) {
       const target = readingTarget(api.document, path);
       if (!target) throw new Error('Open the full note in Read or Split view to start auto-scroll.');
       close();
-      session = { pane, path, dispose: startReading(target, preferences, savePreferences, close) };
+      session = { pane, path, dispose: startReading(target, preferences, api.settings ?? {}, savePreferences, close) };
     },
   });
 }

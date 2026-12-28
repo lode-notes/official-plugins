@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 const appDir = process.env.LODE_APP_DIR;
 
-test('the packaged pronunciation prompt reviews Japanese, Mandarin, and Arabic in Lode’s editor', { skip: !appDir, timeout: 90_000 }, async () => {
+test('packaged pronunciation prompts and phonetic review work in Lode’s editor', { skip: !appDir, timeout: 90_000 }, async () => {
   const fromApp = (path) => import(pathToFileURL(resolve(appDir, `node_modules/${path}`)));
   const { chromium } = await fromApp('playwright-core/index.mjs');
   const { createServer } = await fromApp('vite/dist/node/index.js');
@@ -50,13 +50,47 @@ test('the packaged pronunciation prompt reviews Japanese, Mandarin, and Arabic i
       const extensions = [];
       const slot = new pluginCodeMirror.state.Compartment();
       const lifetime = new AbortController();
-      let onSettingsChange;
+      const settingsListeners = [];
+      const commands = new Map();
+      const speechCalls = [];
+      const speech = {
+        canAnnotate: true,
+        async run(text, voice, rate, audio) {
+          speechCalls.push({ text, voice, rate, audio });
+          if (!audio) return new TextEncoder().encode(voice === 'fr' ? 'bɔ̃ʒˈuʁ' : 'bɑːnʒʊɹ');
+          const wav = new Uint8Array(32044);
+          const header = new DataView(wav.buffer);
+          const tag = (offset, value) => wav.set(new TextEncoder().encode(value), offset);
+          tag(0, 'RIFF'); tag(8, 'WAVEfmt '); tag(36, 'data');
+          for (const [offset, value] of [[4, 32036], [16, 16], [24, 8000], [28, 16000], [40, 32000]]) {
+            header.setUint32(offset, value, true);
+          }
+          for (const [offset, value] of [[20, 1], [22, 1], [32, 2], [34, 16]]) header.setUint16(offset, value, true);
+          return wav;
+        },
+      };
       let editor;
       plugin.activate({
         document, settings, signal: lifetime.signal,
         markdown: { parse: parseNoteMarkdown },
-        onSettingsChange(listener) { onSettingsChange = listener; },
-        settingsPages: { register() {} }, editor: { registerSuggestions() {} }, onDispose() {},
+        onSettingsChange(listener) { settingsListeners.push(listener); },
+        settingsPages: { register() {} }, onDispose() {},
+        commands: { register(id, command) { commands.set(id, command); }, invalidate() {} },
+        editor: {
+          registerSuggestions() {},
+          capture() {
+            const original = editor.state;
+            return {
+              path: 'Test.md', markdown: original.doc.toString(), ranges: original.selection.ranges,
+              apply(changes) {
+                if (editor.state.doc !== original.doc || !editor.state.selection.eq(original.selection)) return false;
+                editor.dispatch({ changes });
+                return true;
+              },
+            };
+          },
+        },
+        espeak: speech,
         addStyle(css) { document.head.append(Object.assign(document.createElement('style'), { textContent: css })); },
         async mishkal(text) {
           if (text !== 'قرأ الطالب الكتاب') throw new Error('Unexpected Mishkal input.');
@@ -90,17 +124,30 @@ test('the packaged pronunciation prompt reviews Japanese, Mandarin, and Arabic i
       window.fixture = {
         doc: () => editor.state.doc.toString(),
         undo: () => undo(editor),
+        speechCalls,
+        phonetic(options) {
+          Object.assign(settings, options);
+          speech.canAnnotate = options.canAnnotate !== false;
+          const text = options.selection ?? 'bonjour';
+          editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text },
+            selection: { anchor: 0, head: text.length } });
+          const command = commands.get('phonetic-reading');
+          const context = { path: 'Test.md', pane: 0, view: 'live', selection: text };
+          const available = command.available(context);
+          if (available === true) void command.run(context);
+          return available;
+        },
         paste(text) {
           const from = editor.state.doc.length;
           editor.dispatch({ changes: { from, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.paste' });
         },
         hidePrompts() {
           settings['pronunciation-prompts'] = false;
-          onSettingsChange(settings);
+          settingsListeners.forEach((listener) => listener(settings));
         },
         enableArabic() {
           settings['arabic-pronunciation'] = true;
-          onSettingsChange(settings);
+          settingsListeners.forEach((listener) => listener(settings));
         },
       };
       editor.focus();
@@ -145,6 +192,35 @@ test('the packaged pronunciation prompt reviews Japanese, Mandarin, and Arabic i
     await prompt.waitFor();
     await page.evaluate(() => fixture.hidePrompts());
     await prompt.waitFor({ state: 'detached' });
+
+    assert.equal(await page.evaluate(() => fixture.phonetic({})), null);
+    await page.evaluate(() => fixture.phonetic({ 'espeak-enabled': true, 'espeak-rate': '150' }));
+    const phonetic = page.getByRole('dialog', { name: 'Phonetic reading' });
+    const ipa = phonetic.getByLabel('Phonetic reading (IPA)');
+    const voice = phonetic.getByLabel('eSpeak NG voice code');
+    await voice.fill('fr');
+    await voice.press('Tab');
+    await phonetic.getByText('Check or edit the reading before inserting it.').waitFor();
+    assert.equal(await ipa.inputValue(), 'bɔ̃ʒˈuʁ');
+    await phonetic.getByRole('button', { name: 'Play', exact: true }).click();
+    await phonetic.getByText('Playing selection.').waitFor();
+    await phonetic.getByRole('button', { name: 'Stop' }).click();
+    await phonetic.getByText('Playback stopped.').waitFor();
+    assert.deepEqual(await page.evaluate(() => fixture.speechCalls.at(-1)),
+      { text: 'bonjour', voice: 'fr', rate: 150, audio: true });
+    await ipa.fill('bɔ̃.ʒuʁ');
+    await phonetic.getByRole('button', { name: 'Insert annotation' }).click();
+    assert.equal(await page.evaluate(() => fixture.doc()), '{bonjour|bɔ̃.ʒuʁ}');
+
+    await page.evaluate(() => fixture.phonetic({ canAnnotate: false, 'espeak-playback': false }));
+    await phonetic.getByText('Check or edit the reading before inserting it.').waitFor();
+    assert.equal(await phonetic.getByRole('button', { name: 'Insert annotation' }).count(), 0);
+    assert.equal(await phonetic.getByRole('button', { name: 'Play', exact: true }).count(), 0);
+    await phonetic.getByRole('button', { name: 'Close' }).click();
+    await page.evaluate(() => fixture.phonetic({ selection: '`bonjour`' }));
+    await phonetic.getByText('Check or edit the reading before inserting it.').waitFor();
+    assert.equal(await phonetic.getByRole('button', { name: 'Insert annotation' }).count(), 0);
+    await phonetic.getByRole('button', { name: 'Close' }).click();
   } finally {
     await browser?.close();
     await server.close();

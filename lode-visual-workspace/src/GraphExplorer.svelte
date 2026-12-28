@@ -12,11 +12,12 @@
   import { graphColors, readColorGroups, writeColorGroups } from './graph-groups';
   import type { ColorGroup } from './graph-groups';
 
-  let { host, project, initialCenter, defaults = defaultGraphFilters, savedViews = [], initialView, following, onopen, ontag }: {
+  let { host, project, initialCenter, defaults = defaultGraphFilters, savedViews = [], initialView, following, onopen, ontag, onsessionmap }: {
     host: VisualWorkspaceHost; project: string; initialCenter?: string;
     defaults?: GraphFilters; savedViews?: SavedGraphView[]; initialView?: SavedGraphView;
     following?: Readable<{ path?: string } | undefined>;
     onopen: (path: string) => void; ontag: (tag: string) => void;
+    onsessionmap?: () => void;
   } = $props();
 
   const t = $derived(host.t ?? ((message: string) => message));
@@ -173,6 +174,9 @@
 
 <div class="explorer" class:in-pane={following !== undefined}>
   <div class="toolbar">
+    {#if onsessionmap}
+      <button class="secondary" onclick={onsessionmap}>{t('Open session map')}</button>
+    {/if}
     {#if savedViews.length}
       <label>Saved graph view <select value="" onchange={(event) => {
         const view = savedViews.find(({ name }) => name === event.currentTarget.value);

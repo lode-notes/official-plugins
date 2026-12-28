@@ -43,8 +43,8 @@ export function portableFolder(input: string, optional = true) {
   return folder;
 }
 
-export function pollWatchedFolder(scan: () => Promise<void>) {
-  const timer = setInterval(() => { void scan(); }, 6000);
+export function pollWatchedFolder(scan: () => Promise<void>, interval = 6000) {
+  const timer = setInterval(() => { void scan(); }, interval);
   void scan();
   return () => clearInterval(timer);
 }
