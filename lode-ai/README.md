@@ -38,6 +38,12 @@ Select text in Source or Live Preview and open **Ask AI…**. Use **Rewrite for 
 
 On compatible versions of Lode, set **Replacement review** to **Inline in editor** in Lode AI settings. Choose **Review in editor** on the response to see underlined insertions and struck-through deletions beside **Accept** and **Discard**. The note changes only on **Accept**, and you can undo the replacement in one step. Editing the note or moving the selection dismisses the proposal.
 
+### Review edits across notes
+
+In a compatible Lode Desktop build, grant Lode AI **Edit notes and manage project files** in **Project access**. In **Ask AI…**, choose **Selected notes**, pick up to five Markdown notes, and click **Preview context**. Enter what you want changed and click **Propose edits**. The request includes only those notes and the current instructions.
+
+Compare the original and proposed Markdown, then check the individual edits you want to keep and click **Apply selected edits**. If an approved note changed since the preview, review a fresh proposal before applying. Use **Undo last project change** from the command palette to undo the applied edits together.
+
 ### Connect a model
 
 Open **Settings → Official plugins → Installed → Lode AI → Settings**. You can configure a model before opening a project. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.

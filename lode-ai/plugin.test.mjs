@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
+import { approvedNotes, parseEdits } from './src/ai-edits.ts';
 
 test('all advertised commands open the scoped AI dialog without requiring project read access', async () => {
   const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(manifest.permissions, ['ai:ask', 'app:trusted']);
+  assert.deepEqual(manifest.permissions, ['ai:ask', 'app:trusted', 'vault:modify']);
   const sandbox = {};
   runInNewContext(await readFile(new URL('./plugin.js', import.meta.url), 'utf8'), sandbox);
   const commands = sandbox.LodePlugin.default.commands;
@@ -39,4 +40,33 @@ test('reply markers resolve only against the sources sent with that reply', () =
   assert.equal(parts.map(({ text }) => text).join(''), answer);
   assert.deepEqual(parts.flatMap((part) => part.source ? [part.source] : []), [source, source]);
   assert.equal(aiReplyParts(answer, []).some((part) => part.source), false);
+});
+
+test('approved edits keep other Markdown intact and combine cleanly within each note', () => {
+  const sources = [{ label: 'First.md', markdown: '\ufeff# Old\r\nTry this first.\r\nRemove me.\r\n' },
+    { label: 'Second.md', markdown: 'Second note.' }];
+  const edits = parseEdits('```json\n' + JSON.stringify([
+    { note: 1, before: '# Old\r\n', after: '# New\n\n' },
+    { note: 1, before: 'Try this first.', after: 'Skipped.' },
+    { note: 1, before: 'Remove me.\n', after: '' },
+    { note: 2, before: 'Second', after: 'Another' },
+  ]) + '\n```', sources);
+  assert.deepEqual(approvedNotes([edits[0], edits[2], edits[3]]), [
+    { path: 'First.md', expected: '# Old\nTry this first.\nRemove me.\n', markdown: '# New\n\nTry this first.\n' },
+    { path: 'Second.md', expected: 'Second note.', markdown: 'Another note.' },
+  ]);
+});
+
+test('malformed, out-of-scope, ambiguous, and overlapping edits cannot be applied', () => {
+  const sources = [{ label: 'One.md', markdown: 'Same text. Same phrase.' }];
+  const edit = { note: 1, before: 'text.', after: 'line.' };
+  for (const data of [
+    [{ ...edit, note: 2 }], [{ ...edit, path: 'Other.md', note: undefined }],
+    [{ ...edit, before: 'missing' }], [{ ...edit, before: 'Same' }], [{ ...edit, before: '' }],
+    [edit, { ...edit, before: 'Same text.' }], [edit, edit], [null], [edit, { ...edit, after: null }],
+  ]) {
+    assert.throws(() => parseEdits(JSON.stringify(data), sources), /valid set of edits/);
+  }
+  assert.throws(() => parseEdits('[{"note":1,', sources), /valid set of edits/);
+  assert.deepEqual(parseEdits('[]', sources), []);
 });

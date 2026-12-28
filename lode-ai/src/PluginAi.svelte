@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { aiContextBytes, aiExcerpt, aiNoteLimit, aiQuestionBytes, aiRecentTurns, aiReplyParts, utf8Size, type AiCitation, type AiSource, type AiTurn, type SelectedAiScope } from './ai-context';
+  import { approvedNotes, editQuestion, parseEdits, type ProposedEdit } from './ai-edits';
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
@@ -12,7 +13,7 @@
     { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' },
     { id: 'outline', name: 'Create an outline', text: 'Organize the main points in the attached material into a Markdown outline.' },
   ];
-  let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, save, openNote }: AiChatView = $props();
+  let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, applyEdits, save, openNote }: AiChatView = $props();
   const inlineReview = loadInlineReview();
 
   const promptStorage = 'lode.ai-prompts.v1';
@@ -61,6 +62,9 @@
   let sideTurns = $state.raw<ConversationTurn[]>([]);
   let composer = $state<HTMLTextAreaElement>();
   let reviewingReplacement = $state(false);
+  let proposed = $state.raw<ProposedEdit[]>([]);
+  let approved = $state<number[]>([]);
+  let editStatus = $state('');
   let reads: AbortController | undefined;
   let workflowRead = $state.raw<AbortController>();
   let mounted = true;
@@ -88,6 +92,8 @@
     : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
     && connectionReady && !loading && !workflowRead && !request && !saving);
+  const batchMode = $derived(!side && scope === 'selected-notes');
+  const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
 
   function invalidate() {
@@ -95,6 +101,13 @@
     loading = false;
     sources = [];
     error = '';
+    clearEdits();
+  }
+
+  function clearEdits() {
+    proposed = [];
+    approved = [];
+    editStatus = '';
   }
 
   async function preview() {
@@ -152,6 +165,7 @@
     setDraft('');
     title = error = '';
     reviewingReplacement = false;
+    clearEdits();
   }
 
   function cancelWorkflowRead() {
@@ -230,19 +244,25 @@
     }
   }
 
-  async function send() {
-    if (!canSend || !active()) return;
+  async function send(propose = false) {
+    if (!canSend || !active() || (propose && (!batchMode || !applyEdits || !editPromptFits))) return;
     const current = request = new AbortController();
     const message = draft.trim();
     const included = sources;
     const mode = scope;
     error = '';
+    if (propose) clearEdits();
     try {
       const answer = await host.ask({
-        ...aiRequestConnection(connection), question: message, history,
+        ...aiRequestConnection(connection), question: propose ? editQuestion(message) : message, history: propose ? [] : history,
         sources: included.map(({ label, markdown }) => ({ label: label ?? null, markdown })),
       }, current.signal);
-      if (mounted && active() && request === current) {
+      if (mounted && active() && request === current && !current.signal.aborted) {
+        if (propose) {
+          proposed = parseEdits(answer, included);
+          editStatus = proposed.length ? 'Proposed edits are ready to review.' : 'The model proposed no edits.';
+          return;
+        }
         const turn = { question: message, answer, sources: included.map(({ label, open }) => ({ label, open })), scope: mode };
         if (side) sideTurns = [...sideTurns, turn];
         else {
@@ -256,6 +276,20 @@
       }
     } catch (err) { if (mounted && active()) error = describe(err); }
     finally { if (mounted && request === current) request = undefined; }
+  }
+
+  async function applyApproved() {
+    if (!applyEdits || !approved.length || !active() || request || saving) return;
+    error = '';
+    saving = true;
+    try {
+      await applyEdits(approvedNotes(approved.map((index) => proposed[index])));
+      if (mounted && active()) {
+        invalidate();
+        editStatus = 'Selected edits applied. Use Undo last project change to revert them together.';
+      }
+    } catch (err) { if (mounted && active()) error = describe(err); }
+    finally { if (mounted) saving = false; }
   }
 
   function openSource(source: AiCitation) {
@@ -443,10 +477,45 @@
     {/if}
   </p>
   <div class="ai-actions">
-    <button class="primary" disabled={!canSend} onclick={send}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
+    <button class="primary" disabled={!canSend} onclick={() => send()}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
+    {#if batchMode && applyEdits}
+      <button class="secondary" disabled={!canSend || !editPromptFits} onclick={() => send(true)}>Propose edits</button>
+    {/if}
     {#if request}<button class="secondary" onclick={cancel}>Cancel request</button>{/if}
   </div>
+  {#if batchMode}
+    {#if !applyEdits}
+      <p class="muted">Batch editing requires a compatible Lode version and project access to modify notes.</p>
+    {:else if !editPromptFits}
+      <p class="muted">Shorten your instructions to propose edits.</p>
+    {:else}
+      <p class="muted">Propose edits sends your instructions and the previewed notes without chat history.</p>
+    {/if}
+  {/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
+  {#if !side && editStatus}<p role="status">{editStatus}</p>{/if}
+
+  {#if batchMode && proposed.length}
+    <fieldset disabled={saving || !!request}>
+      <legend>Review proposed edits</legend>
+      {#each proposed as edit, index (edit)}
+        <div class="ai-edit">
+          <label class="ai-checkbox">
+            <input type="checkbox" bind:group={approved} value={index} />
+            Approve edit {index + 1} in {edit.path}
+          </label>
+          <div class="ai-replacement">
+            <div><strong>Original Markdown</strong><pre>{edit.before}</pre></div>
+            <div><strong>Proposed Markdown</strong><pre>{edit.after || '(Delete this text)'}</pre></div>
+          </div>
+        </div>
+      {/each}
+      <div class="ai-actions">
+        <button class="primary" disabled={!approved.length} onclick={applyApproved}>Apply selected edits ({approved.length})</button>
+        <button class="secondary" onclick={() => { clearEdits(); error = ''; }}>Discard proposals</button>
+      </div>
+    </fieldset>
+  {/if}
 
   {#if latest && !side}
     <fieldset disabled={saving || !!request}>
@@ -492,6 +561,8 @@
   .ai-prompts { padding-block: .45rem; }
   .ai-conversation { display: grid; gap: .75rem; max-height: 22rem; overflow: auto; }
   .ai-turn + .ai-turn { border-top: 1px solid var(--line); padding-top: .75rem; }
+  .ai-edit { display: grid; gap: .3rem; }
+  .ai-edit + .ai-edit { border-top: 1px solid var(--line); padding-top: .55rem; }
   .ai-replacement { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .55rem; }
   .ai-notes { display: grid; gap: .2rem; max-height: 9rem; overflow: auto; }
   .ai-notes label, .ai-checkbox { display: flex; gap: .35rem; align-items: baseline; overflow-wrap: anywhere; }

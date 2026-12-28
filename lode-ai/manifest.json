@@ -6,7 +6,7 @@
   "apiVersion": 15,
   "description": "Ask about notes or project search results, and reuse Markdown AI workflows. Use a local model or bring your own API key.",
   "platforms": ["desktop"],
-  "permissions": ["ai:ask", "app:trusted"],
+  "permissions": ["ai:ask", "app:trusted", "vault:modify"],
   "commands": [
     { "id": "ask", "title": "Ask AI…", "noteMenu": true },
     { "id": "ask-selection", "title": "Ask AI about this selection" },
