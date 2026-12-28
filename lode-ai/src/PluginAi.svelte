@@ -62,6 +62,7 @@
   let composer = $state<HTMLTextAreaElement>();
   let reviewingReplacement = $state(false);
   let reads: AbortController | undefined;
+  let workflowRead = $state.raw<AbortController>();
   let mounted = true;
   const draft = $derived(side ? sideQuestion : question);
   const shownTurns = $derived(side ? sideTurns : turns);
@@ -71,6 +72,12 @@
   const slashQuery = $derived(/^\/([^\n]*)$/.exec(draft)?.[1].toLowerCase());
   const matchingPrompts = $derived(slashQuery === undefined ? [] :
     prompts.filter((prompt) => prompt.name.toLowerCase().includes(slashQuery)).slice(0, 6));
+  const workflows = $derived(folder ? [] : notes.flatMap((path) => {
+    const name = /^AI Workflows\/([^/]+)\.md$/i.exec(path)?.[1];
+    return name ? [{ path, name }] : [];
+  }).sort((a, b) => a.name.localeCompare(b.name)));
+  const matchingWorkflows = $derived(slashQuery === undefined ? [] :
+    workflows.filter(({ name }) => name.toLowerCase().includes(slashQuery.trim())).slice(0, 6));
   const mention = $derived(side || folder ? null : /(?:^|\n)@([^\n]*)$/.exec(draft));
   const noteQuery = $derived(mention?.[1].trim().toLowerCase());
   const matchingNotes = $derived(noteQuery !== undefined && (scope !== 'selected-notes' || chosen.length < aiNoteLimit) ?
@@ -80,7 +87,7 @@
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
     : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
-    && connectionReady && !loading && !request && !saving);
+    && connectionReady && !loading && !workflowRead && !request && !saving);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
 
   function invalidate() {
@@ -142,11 +149,18 @@
 
   function newChat() {
     turns = [];
-    question = title = error = '';
+    setDraft('');
+    title = error = '';
     reviewingReplacement = false;
   }
 
+  function cancelWorkflowRead() {
+    workflowRead?.abort();
+    workflowRead = undefined;
+  }
+
   function setDraft(text: string) {
+    cancelWorkflowRead();
     if (side) sideQuestion = text;
     else question = text;
   }
@@ -155,6 +169,26 @@
     promptId = prompt.id;
     setDraft(prompt.text);
     composer?.focus();
+  }
+
+  async function useWorkflow(candidate: string) {
+    cancelWorkflowRead();
+    if (!active()) return;
+    const controller = workflowRead = new AbortController();
+    error = '';
+    try {
+      const instructions = (await read(candidate, controller.signal)).trim();
+      if (controller.signal.aborted || !active()) return;
+      if (!instructions) throw new Error('This workflow has no instructions.');
+      if (utf8Size(instructions) > aiQuestionBytes) throw new Error('Keep workflow instructions under 8 KiB.');
+      promptId = '';
+      setDraft(instructions);
+      composer?.focus();
+    } catch (err) {
+      if (!controller.signal.aborted && active()) error = describe(err);
+    } finally {
+      if (workflowRead === controller) workflowRead = undefined;
+    }
   }
 
   function useMention(note: string) {
@@ -167,6 +201,7 @@
   }
 
   async function toggleSide() {
+    cancelWorkflowRead();
     side = !side;
     sideQuestion = error = '';
     sideTurns = [];
@@ -252,7 +287,7 @@
   onMount(() => {
     if (scope === 'note' || scope === 'selection') void preview();
   });
-  onDestroy(() => { mounted = false; reads?.abort(); cancel(); });
+  onDestroy(() => { mounted = false; reads?.abort(); cancelWorkflowRead(); cancel(); });
 </script>
 
 <div class="ai-panel">
@@ -368,12 +403,23 @@
       bind:this={composer} value={draft} oninput={(event) => setDraft(event.currentTarget.value)}
       aria-describedby="plugin-ai-shortcuts"></textarea>
     <p class="muted" id="plugin-ai-shortcuts">
-      {#if side}This temporary conversation uses the current context. Returning discards the side conversation.{:else if folder}
+      {#if side}
+        This temporary conversation uses the current context. Returning discards the side conversation.
+        {#if workflows.length}Type / to find a prompt or project workflow.{/if}
+      {:else if folder}
         Type / to find a prompt.
       {:else}
-        Type / to find a prompt or @ on a new line to choose notes for context.
+        Type / to find a prompt or a project workflow from AI Workflows, or @ on a new line to choose notes for context.
       {/if}
     </p>
+    {#if matchingWorkflows.length}
+      <div class="ai-actions" role="group" aria-label="Matching project workflows">
+        {#each matchingWorkflows as workflow (workflow.path)}
+          <button class="secondary" onclick={() => useWorkflow(workflow.path)}>{workflow.name}</button>
+        {/each}
+      </div>
+    {/if}
+    {#if workflowRead}<p class="muted" role="status">Loading workflow…</p>{/if}
     {#if matchingPrompts.length}
       <div class="ai-actions" role="group" aria-label="Matching prompts">
         {#each matchingPrompts as prompt (prompt.id)}

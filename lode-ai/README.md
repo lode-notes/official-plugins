@@ -18,6 +18,20 @@ Click a citation such as **[1]** to check the source reviewed for that reply. Lo
 
 The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.
 
+### Run a project workflow
+
+Create a folder named `AI Workflows` at the root of your project. Save each procedure as a Markdown note directly in that folder. The filename is its menu name. For example, `AI Workflows/Meeting follow-up.md` could contain:
+
+```markdown
+1. Summarize decisions from the meeting notes.
+2. List action items with their owners and deadlines. Mark missing details as TBD.
+3. Draft a short follow-up email with the decisions and next steps.
+```
+
+Open **Ask AI…** from the meeting note or select the relevant text first. Type `/meeting` in the question box and choose **Meeting follow-up** under the project workflow matches. Review or edit the loaded instructions and the note context, then click **Send**. The provider receives the steps together in one request. Use the response as a draft: copy it, insert it, or save it as a new note.
+
+Workflow notes are regular project files, so you can edit them in Lode and share them along with the project. Instructions must fit in 8 KiB. Saved prompts remain available in the same slash menu.
+
 ### Review a rewrite
 
 Select text in Source or Live Preview and open **Ask AI…**. Use **Rewrite for clarity** or ask for your own rewrite, then choose **Review replacement** to compare the original and proposed Markdown side by side.
@@ -49,4 +63,4 @@ npm run build
 
 For local browser testing, set `LODE_TEST_AI_PACKAGE` to the built `dist/*.lode-plugin` file and run `node scripts/check-plugin-ui-browser.mjs` in the Lode checkout. The fixture loads the package through the official plugin path.
 
-Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.3.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.
+Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.4.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.
