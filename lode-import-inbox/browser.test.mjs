@@ -33,7 +33,7 @@ function samplePdf() {
   return Buffer.from(pdf);
 }
 
-test('imports project and external watched files through the review queue', { timeout: 90_000 }, async () => {
+test('imports and retries project and external watched files through the review queue', { timeout: 90_000 }, async () => {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -323,6 +323,31 @@ test('imports project and external watched files through the review queue', { ti
     assert.match(receipt, /Updated/u);
     assert.doesNotMatch(receipt, /Scanner|\]\(/u);
     assert.equal(await page.evaluate(() => window.fixture.readExternal('receipt.md')), '# Receipt\n\nUpdated');
+
+    await page.evaluate(() => {
+      window.fixture.writeExternal('ticket.md', '---\nimport_record: "crm:ticket-42"\n---\n# First delivery');
+      window.fixture.writeExternal('ticket-copy.md', '---\nimport_record: "crm:ticket-42"\n---\n# Changed delivery');
+    });
+    await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await queue.getByRole('button', { name: 'ticket.md Waiting for file' }).waitFor();
+    await inbox.getByRole('button', { name: 'Scan now' }).click();
+    await queue.getByRole('button', { name: 'ticket.md Ready' }).click();
+    await inbox.getByRole('button', { name: 'Prepare for review' }).click();
+    await inbox.getByLabel('Review Markdown').fill('# My reviewed ticket');
+    await inbox.getByLabel('Save metadata').uncheck();
+    await inbox.getByRole('button', { name: 'Import as note' }).click();
+    await queue.getByRole('button', { name: 'ticket.md Imported' }).waitFor();
+    await queue.getByRole('button', { name: 'ticket-copy.md Ready' }).click();
+    await inbox.getByRole('button', { name: 'Prepare for review' }).click();
+    await queue.getByRole('button', { name: 'ticket-copy.md Duplicate' }).waitFor();
+    assert.match(await details.innerText(), /Already imported as Imported\/ticket\.md/u);
+    const savedTicket = await page.evaluate(() => window.fixture.read('Imported/ticket.md'));
+    assert.match(savedTicket, /lode_import_record: crm:ticket-42[\s\S]*# My reviewed ticket/u);
+    assert.equal(await page.evaluate(() => window.fixture.read('Imported/ticket-copy.md')), null);
+    await inbox.getByRole('button', { name: 'Open imported note' }).click();
+    await page.getByRole('button', { name: 'ticket', exact: true }).first().waitFor();
+    await run('Open Import Inbox');
+
     await page.evaluate(() => window.fixture.allowMount(false));
     await inbox.getByRole('button', { name: 'Scan now' }).click();
     await inbox.getByText(/Could not scan the inbox.*Choose the external folder again/u).waitFor();

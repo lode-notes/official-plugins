@@ -40,20 +40,42 @@ const escapeMarkdownLabel = (label: string) => label.replace(/\s*[\r\n]+\s*/g, '
   .replace(/[\\\[\]_*\x60<>&~=$%|^]/g, '\\$&');
 
 const fingerprintKey = 'lode_import_fingerprint';
+const recordKey = 'lode_import_record';
+const inputKey = 'import_record';
 const fingerprintPattern = /^[\da-f]{64}$/u;
+const recordPattern = /^[A-Za-z0-9][\w.-]{0,63}:\w[\w.:-]{0,191}$/u;
+const isRecord = (value: unknown): value is string => typeof value === 'string' && recordPattern.test(value);
+export const isInboxReceipt = (value: unknown): value is string =>
+  typeof value === 'string' && (fingerprintPattern.test(value) || isRecord(value));
 
-export function inboxFingerprint(source: string) {
-  if (!source.includes(fingerprintKey)) return;
+function receiptHeader(source: string) {
   const header = frontmatter(source);
   if (!header) return;
   const document = parseDocument(header.text, { logLevel: 'silent' });
-  if (document.errors.length || !isMap(document.contents)) return;
+  if (!document.errors.length && isMap(document.contents)) return document;
+}
+
+export function inboxRecord(source: string) {
+  if (!source.includes(inputKey)) return;
+  const document = receiptHeader(source.replace(/\r\n?/gu, '\n'));
+  if (!document?.has(inputKey)) return;
+  const key: unknown = document.get(inputKey);
+  if (!isRecord(key)) throw new Error('Set import_record to a quoted source:id, for example "crm:ticket-42".');
+  return key;
+}
+
+export function inboxReceipt(source: string) {
+  if (!source.includes(recordKey) && !source.includes(fingerprintKey)) return;
+  const document = receiptHeader(source);
+  if (!document) return;
+  const record: unknown = document.get(recordKey);
+  if (isRecord(record)) return record;
   const key: unknown = document.get(fingerprintKey);
   return typeof key === 'string' && fingerprintPattern.test(key) ? key : undefined;
 }
 
-export function importedInboxNote(draft: InboxDraft, output: string, source: string, format: InboxFormat, fingerprint: string) {
-  if (!fingerprintPattern.test(fingerprint)) throw new Error('This draft has no valid source fingerprint.');
+export function importedInboxNote(draft: InboxDraft, output: string, source: string, format: InboxFormat, receipt: string) {
+  if (!isInboxReceipt(receipt)) throw new Error('This draft has no valid import receipt.');
   const markdown = draft.markdown.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n');
   const header = frontmatter(markdown);
   const document = parseDocument(header?.text ?? '{}', { logLevel: 'silent' });
@@ -62,7 +84,10 @@ export function importedInboxNote(draft: InboxDraft, output: string, source: str
     throw new Error('Fix the draft’s YAML frontmatter before importing.');
   }
   if (isMap(document.contents) && !header) document.contents.flow = false;
-  document.set(fingerprintKey, fingerprint);
+  document.delete(fingerprintKey);
+  document.delete(recordKey);
+  if (isRecord(receipt)) document.delete(inputKey);
+  document.set(isRecord(receipt) ? recordKey : fingerprintKey, receipt);
   if (draft.includeMetadata) {
     const fields = { ...draft.metadata, sourcePath: source };
     for (const [name, value] of Object.entries(fields)) {

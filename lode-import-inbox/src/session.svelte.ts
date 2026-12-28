@@ -1,9 +1,9 @@
 import type { PluginDocumentConversion, PluginPdfProgress, PluginProjectFile, PluginProjectFiles, ProjectHost, ProjectIndex } from '../../shared/project-host';
 import { isSettledFileName, parentPath, pollWatchedFolder, portableFolder } from '../../shared/project-workflows';
 import { fingerprintFile } from './fingerprint';
-import { inboxDestination, inboxFileLimit, inboxTextLimit, inboxFormat, loadInboxSettings, matchingRule, outputPath, saveInboxSettings } from './model';
+import { decodeInboxText, inboxDestination, inboxFileLimit, inboxTextLimit, inboxFormat, loadInboxSettings, matchingRule, outputPath, saveInboxSettings } from './model';
 import type { InboxDraft, InboxFormat, InboxRule, InboxSettings } from './model';
-import { importedInboxNote, inboxFingerprint } from './receipt';
+import { importedInboxNote, inboxReceipt, inboxRecord, isInboxReceipt } from './receipt';
 import { externalFileLimit, openExternalSource } from './external-source';
 import type { SavedMounts } from './external-source';
 
@@ -13,14 +13,14 @@ export interface InboxItem {
   format: InboxFormat;
   state: State;
   rule?: InboxRule;
-  fingerprint?: string;
+  receipt?: string;
   draft?: InboxDraft;
   error?: string;
   output?: string;
   duplicate?: string;
 }
 
-interface ImportHistory { stamp: string; fingerprint: string; state: 'imported' | 'duplicate' }
+interface ImportHistory { stamp: string; receipt: string; state: 'imported' | 'duplicate' }
 const historyKey = (root: string) => 'lode.import-inbox.receipts.v1.' + JSON.stringify(root);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -50,13 +50,13 @@ export class InboxSession {
       const saved: unknown = JSON.parse(localStorage.getItem(historyKey(project)) ?? '[]');
       if (Array.isArray(saved)) {
         for (const entry of saved.slice(0, 2000)) {
-          if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1]?.stamp === 'string' &&
-              typeof entry[1]?.fingerprint === 'string' && /^[\da-f]{64}$/u.test(entry[1].fingerprint)) {
-            this.history.set(entry[0], { ...entry[1], state: entry[1].state === 'duplicate' ? 'duplicate' : 'imported' });
-          }
+          if (!Array.isArray(entry) || typeof entry[0] !== 'string' || typeof entry[1]?.stamp !== 'string') continue;
+          const { stamp, state } = entry[1];
+          const receipt: unknown = entry[1].receipt ?? entry[1].fingerprint;
+          if (isInboxReceipt(receipt)) this.history.set(entry[0], { stamp, receipt, state: state === 'duplicate' ? 'duplicate' : 'imported' });
         }
       }
-    } catch { /* Note fingerprints remain available if history storage is unavailable. */ }
+    } catch { /* Note receipts remain available if history storage is unavailable. */ }
   }
 
   start() {
@@ -85,24 +85,24 @@ export class InboxSession {
 
   setIndex(index: ProjectIndex) { this.index = index; }
 
-  private findReceipt(fingerprint: string) {
+  private findReceipt(receipt: string) {
     const { documents } = this.index;
     if (this.receiptCorpus !== documents) {
       this.receiptCorpus = documents;
       this.receipts = new Map();
       for (const { path, source } of documents) {
         const key = !path.toLowerCase().startsWith(this.projectFolder.toLowerCase() + '/') &&
-          inboxFingerprint(source);
+          inboxReceipt(source);
         if (key && !this.receipts.has(key)) this.receipts.set(key, path);
       }
     }
-    return this.receipts.get(fingerprint);
+    return this.receipts.get(receipt);
   }
 
-  private remember(item: InboxItem, fingerprint: string, state: ImportHistory['state']) {
+  private remember(item: InboxItem, receipt: string, state: ImportHistory['state']) {
     const key = this.historyPath(item.file.path);
     this.history.delete(key);
-    this.history.set(key, { stamp: item.file.stamp, fingerprint, state });
+    this.history.set(key, { stamp: item.file.stamp, receipt, state });
     try { localStorage.setItem(historyKey(this.project), JSON.stringify([...this.history].slice(-2000).reverse())); }
     catch { /* The Markdown receipt is the source of truth. */ }
   }
@@ -213,26 +213,26 @@ export class InboxSession {
       const files = await (this.externalSource ?? this.files).list(folder, job.signal);
       if (job.signal.aborted || this.stopped) return;
       const previous = new Map(this.items.map((item) => [item.file.path, item]));
-      const present = new Set(files.map(({ path }) => path));
+      const stamps = new Map(files.map(({ path, stamp }) => [path, stamp]));
       this.items = files.flatMap((file) => {
         const format = isSettledFileName(file.path) && inboxFormat(file.path);
         if (!format) return [];
         const old = previous.get(file.path);
         if (old?.file.stamp === file.stamp && old.state !== 'settling') {
-          if (old.output && old.fingerprint && !this.index.indexing) {
-            const output = this.findReceipt(old.fingerprint);
+          if (old.output && old.receipt && !this.index.indexing) {
+            const output = this.findReceipt(old.receipt);
             if (!output) return [this.pending(file, format, false)];
             if (output !== old.output) return [{ ...old, output }];
           }
-          if (old.state === 'duplicate' && old.duplicate && !present.has(old.duplicate)) {
+          if (old.duplicate && (!stamps.has(old.duplicate) || previous.get(old.duplicate)?.file.stamp !== stamps.get(old.duplicate))) {
             return [this.pending(file, format, false)];
           }
           return [old];
         }
         const history = this.history.get(this.historyPath(file.path));
         if (history?.stamp === file.stamp) {
-          const output = this.findReceipt(history.fingerprint);
-          if (output) return [{ file, format, output, fingerprint: history.fingerprint, state: history.state }];
+          const output = this.findReceipt(history.receipt);
+          if (output) return [{ file, format, output, receipt: history.receipt, state: history.state }];
         }
         return [this.pending(file, format, old?.file.stamp !== file.stamp)];
       });
@@ -270,23 +270,25 @@ export class InboxSession {
       if (file.size > fileLimit) throw new Error(external ? 'Choose an external file no larger than 16 MiB.' : 'Choose a file no larger than 100 MiB.');
       if (item.format !== 'pdf' && item.format !== 'image' && file.size > inboxTextLimit) throw new Error('Choose a text, HTML, Markdown, or table file no larger than 8 MiB.');
       const bytes = await (this.externalSource ?? this.files).read(file, item.format === 'pdf' || item.format === 'image' ? fileLimit : inboxTextLimit, signal);
+      signal.throwIfAborted();
       let offset = 0;
-      const fingerprint = await fingerprintFile(bytes.length, async (buffer) => {
+      const record = item.format === 'markdown' ? inboxRecord(decodeInboxText(bytes)) : undefined;
+      const receipt = record ?? await fingerprintFile(bytes.length, async (buffer) => {
         const chunk = bytes.subarray(offset, offset + buffer.length);
         buffer.set(chunk);
         offset += chunk.length;
         return chunk.length || null;
       }, signal);
-      const output = this.findReceipt(fingerprint);
+      const output = this.findReceipt(receipt);
       if (output) {
-        this.remember(item, fingerprint, 'duplicate');
-        this.put(file, { fingerprint, output, state: 'duplicate' });
+        this.remember(item, receipt, 'duplicate');
+        this.put(file, { receipt, output, state: 'duplicate' });
         return;
       }
       const duplicate = this.items.find((candidate) =>
-        candidate.file.path !== file.path && candidate.fingerprint === fingerprint && candidate.state === 'review');
+        candidate.file.path !== file.path && candidate.receipt === receipt && candidate.state === 'review');
       if (duplicate) {
-        this.put(file, { fingerprint, duplicate: duplicate.file.path, state: 'duplicate' });
+        this.put(file, { receipt, duplicate: duplicate.file.path, state: 'duplicate' });
         return;
       }
       if (external && item.format === 'image' && rule.ocr === 'off') {
@@ -298,7 +300,7 @@ export class InboxSession {
       });
       signal.throwIfAborted();
       if (external) draft.linkOriginal = false;
-      this.put(file, { fingerprint, draft, state: 'review' });
+      this.put(file, { receipt, draft, state: 'review' });
     } catch (error) {
       this.put(item.file, signal.aborted ? { state: 'paused' } : { state: 'failed', error: message(error) });
     } finally {
@@ -358,33 +360,33 @@ export class InboxSession {
 
   async commit(item: InboxItem) {
     this.assertActive();
-    if (this.busy || this.activePath || item.state !== 'review' || !item.draft || !item.fingerprint || !this.items.includes(item)) return;
+    if (this.busy || this.activePath || item.state !== 'review' || !item.draft || !item.receipt || !this.items.includes(item)) return;
     if (this.index.indexing) throw new Error('Wait for project indexing to finish before importing this file.');
     this.busy = true;
     try {
-      const output = this.findReceipt(item.fingerprint);
-      if (output) {
-        this.put(item.file, { output, state: 'duplicate' });
-        this.remember(item, item.fingerprint, 'duplicate');
-        return;
-      }
-      this.assertActive();
+      const receipt = item.receipt;
       const requested = outputPath(item.draft.title, item.draft.destination, this.projectFolder);
       const folder = await this.files.ensureFolder(parentPath(requested));
       if ((await (this.externalSource ?? this.files).stat(item.file.path)).stamp !== item.file.stamp) {
         throw new Error('The source file changed. Scan again and review the new version.');
       }
       this.assertActive();
+      if (this.index.indexing) throw new Error('Wait for project indexing to finish before importing this file.');
+      const output = this.findReceipt(receipt);
+      if (output) {
+        this.put(item.file, { output, draft: undefined, state: 'duplicate' });
+        this.remember(item, receipt, 'duplicate');
+        return;
+      }
       const path = outputPath(item.draft.title, folder, this.projectFolder);
-      const markdown = importedInboxNote(item.draft, path, item.file.path, item.format, item.fingerprint);
+      const markdown = importedInboxNote(item.draft, path, item.file.path, item.format, receipt);
       const created = await this.notes.create(path, markdown);
       this.put(item.file, { output: created.path, draft: undefined, state: 'imported' });
-      const fingerprint = item.fingerprint;
-      this.remember(item, fingerprint, 'imported');
+      this.remember(item, receipt, 'imported');
       this.items = this.items.map((other) => {
-        if (other.file.path === item.file.path || other.fingerprint !== fingerprint) return other;
-        this.remember(other, fingerprint, 'duplicate');
-        return { ...other, output: created.path, draft: undefined, state: 'duplicate' };
+        if (other.file.path === item.file.path || other.receipt !== receipt) return other;
+        this.remember(other, receipt, 'duplicate');
+        return { ...other, output: created.path, draft: undefined, duplicate: undefined, state: 'duplicate' };
       });
     } finally { this.busy = false; }
   }

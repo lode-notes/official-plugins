@@ -3,6 +3,12 @@ import type { ExternalFolder } from './external-source';
 
 export const inboxFileLimit = 100 * 1024 * 1024;
 export const inboxTextLimit = 8 * 1024 * 1024;
+
+export function decodeInboxText(bytes: Uint8Array) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { throw new Error('Save the file as UTF-8 and retry.'); }
+}
+
 export const inboxFormats = [
   { value: 'pdf', label: 'PDF' }, { value: 'html', label: 'HTML' }, { value: 'markdown', label: 'Markdown' },
   { value: 'text', label: 'Plain text' }, { value: 'table', label: 'CSV or TSV' }, { value: 'image', label: 'Image' },

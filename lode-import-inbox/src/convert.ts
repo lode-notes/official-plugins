@@ -1,6 +1,6 @@
 import type { PluginDocumentConversion, PluginPdfProgress, PluginProjectFile } from '../../shared/project-host';
 import { fileName } from '../../shared/project-workflows.ts';
-import { inboxTextLimit, inboxTitle } from './model.ts';
+import { decodeInboxText, inboxTextLimit, inboxTitle } from './model.ts';
 import type { InboxDraft, InboxFormat, InboxMetadata, InboxRule } from './model.ts';
 
 const normalizeLineEndings = (text: string) => text.replace(/\r\n?/gu, '\n');
@@ -37,9 +37,7 @@ export async function prepareInboxDraft(source: PluginProjectFile, format: Inbox
     } else notices.push('Draft links to the original image.');
   } else {
     if (bytes.byteLength > inboxTextLimit) throw new Error('Choose a text, HTML, Markdown, or table file no larger than 8 MiB.');
-    let text: string;
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-    catch { throw new Error('Save the file as UTF-8 and retry.'); }
+    const text = decodeInboxText(bytes);
     if (format === 'html') {
       const template = document.createElement('template');
       template.innerHTML = text;

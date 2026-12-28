@@ -10,6 +10,22 @@ External originals stay where they are. Imported notes can record the source fil
 
 Use **Conversion rules** to match PDFs, HTML, Markdown, text, CSV, TSV, or raster images. The first matching rule sets the destination and controls OCR, source links, and YAML metadata. **Prepare matching files automatically** sends files to review. You can edit the Markdown and metadata before saving. Imports keep the original file and recognize previously imported content after a rename. PDF extraction and image OCR use Lode's shared conversion engines.
 
+## Retry-safe Markdown imports
+
+An external tool can deliver a UTF-8 `.md` file to a watched folder with a stable `import_record` in its YAML frontmatter:
+
+```markdown
+---
+import_record: "crm:ticket-42"
+---
+
+# Customer requested a callback
+```
+
+Use a case-sensitive `source:id` value. Start the source with a letter or digit and use up to 64 letters, digits, dots, dashes, or underscores. The ID can be up to 192 characters from the same set plus colons, and must start with a letter, digit, or underscore. Use ASCII characters and reuse the same pair on every delivery of the same record. To avoid picking up a partial write, write to a temporary name ending in `.part` and rename it to `.md` once complete.
+
+Review and save the first delivery as usual. Further deliveries with the same key in the same project offer **Open imported note**, even if the source filename or Markdown changed. The existing note keeps its edits. Keep the `lode_import_record` property on the saved note so retries can still find it after a move or rename. Files without a record key continue to use content-based duplicate detection.
+
 ## Build and test
 
 Run `npm ci`, `npm test`, and `npm run build` from this folder. The build writes the package and its catalog metadata to `dist/`. Run `npm run test:browser` against a Lode checkout with its dependencies installed. Set `LODE_APP_DIR` if that checkout is elsewhere, and `LODE_TEST_BROWSER` for a Chromium executable other than Edge.
