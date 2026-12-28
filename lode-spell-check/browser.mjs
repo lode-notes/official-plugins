@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 const appDir = process.env.LODE_APP_DIR;
 
-test('the packaged pronunciation prompt reviews Japanese and Mandarin in Lode’s editor', { skip: !appDir, timeout: 90_000 }, async () => {
+test('the packaged pronunciation prompt reviews Japanese, Mandarin, and Arabic in Lode’s editor', { skip: !appDir, timeout: 90_000 }, async () => {
   const fromApp = (path) => import(pathToFileURL(resolve(appDir, `node_modules/${path}`)));
   const { chromium } = await fromApp('playwright-core/index.mjs');
   const { createServer } = await fromApp('vite/dist/node/index.js');
@@ -41,6 +41,7 @@ test('the packaged pronunciation prompt reviews Japanese and Mandarin in Lode’
     browser = await chromium.launch(process.env.LODE_TEST_BROWSER
       ? { executablePath: process.env.LODE_TEST_BROWSER } : { channel: 'msedge' });
     const page = await browser.newPage();
+    page.setDefaultTimeout(12_000);
     await page.goto(`${server.resolvedUrls.local[0]}pronunciation-fixture`);
     await page.evaluate(async (bundle) => {
       const { pluginCodeMirror, markdownEditor, parseNoteMarkdown, livePreview, history, undo } = await import('/@id/pronunciation-fixture');
@@ -50,14 +51,20 @@ test('the packaged pronunciation prompt reviews Japanese and Mandarin in Lode’
       const slot = new pluginCodeMirror.state.Compartment();
       const lifetime = new AbortController();
       let onSettingsChange;
+      let editor;
       plugin.activate({
         document, settings, signal: lifetime.signal,
         markdown: { parse: parseNoteMarkdown },
         onSettingsChange(listener) { onSettingsChange = listener; },
         settingsPages: { register() {} }, editor: { registerSuggestions() {} }, onDispose() {},
         addStyle(css) { document.head.append(Object.assign(document.createElement('style'), { textContent: css })); },
+        async mishkal(text) {
+          if (text !== 'قرأ الطالب الكتاب') throw new Error('Unexpected Mishkal input.');
+          return 'قَرَأَ الطَّالِبُ الْكِتَابَ';
+        },
         codeMirror: { ...pluginCodeMirror, register(extension) {
           extensions.push(extension);
+          if (editor) editor.dispatch({ effects: slot.reconfigure(extension) });
           return () => editor.dispatch({ effects: slot.reconfigure([]) });
         } },
         dialogs: { open({ title, mount }) {
@@ -76,7 +83,7 @@ test('the packaged pronunciation prompt reviews Japanese and Mandarin in Lode’
         } },
       });
       const noop = () => {};
-      const editor = new pluginCodeMirror.view.EditorView({
+      editor = new pluginCodeMirror.view.EditorView({
         parent: document.body,
         extensions: [markdownEditor, history(), livePreview(noop, noop, noop, noop, noop), slot.of(extensions)],
       });
@@ -89,6 +96,10 @@ test('the packaged pronunciation prompt reviews Japanese and Mandarin in Lode’
         },
         hidePrompts() {
           settings['pronunciation-prompts'] = false;
+          onSettingsChange(settings);
+        },
+        enableArabic() {
+          settings['arabic-pronunciation'] = true;
           onSettingsChange(settings);
         },
       };
@@ -119,6 +130,16 @@ test('the packaged pronunciation prompt reviews Japanese and Mandarin in Lode’
     await reading.fill('かんじ (kanji)');
     await review.getByRole('button', { name: 'Accept readings' }).click();
     assert.equal(await page.evaluate(() => fixture.doc()), '食べる\n重慶\n{漢字|かんじ (kanji)}');
+
+    await page.evaluate(() => {
+      fixture.enableArabic();
+      fixture.paste('\nقرأ الطالب الكتاب');
+    });
+    await prompt.click();
+    assert.equal(await review.getByLabel('Reading language').inputValue(), 'Arabic');
+    assert.equal(await review.getByLabel('قرأ', { exact: true }).inputValue(), 'qaraʾa');
+    await review.getByRole('button', { name: 'Accept readings' }).click();
+    assert.match(await page.evaluate(() => fixture.doc()), /\{قرأ\|qaraʾa\} \{الطالب\|aṭṭālibu\} \{الكتاب\|alkitāba\}$/u);
 
     await page.evaluate(() => fixture.paste('\n你好'));
     await prompt.waitFor();

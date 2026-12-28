@@ -48,6 +48,26 @@ Text containing Japanese kana uses Japanese. When the same characters could be r
 
 The button targets nearby text on the current line and skips existing annotations, code, links, and tables. Japanese suggestions use a word dictionary and may be blank for names or unfamiliar spellings. Pinyin suggestions can be wrong for characters with more than one reading. Check the readings before accepting them. No text is sent over the internet.
 
+### Arabic with Mishkal
+
+Arabic suggestions use [Mishkal](https://github.com/linuxscout/mishkal), a GPL-licensed tool that adds vowels to Standard Arabic text. It runs locally in a separate Python environment. Install **Lode Writing Tools** from the official catalog and use a desktop Lode build with Mishkal support.
+
+With Python 3 installed, run these once from PowerShell on Windows:
+
+```powershell
+py -3 -m venv "$HOME/.lode-mishkal"
+& "$HOME/.lode-mishkal/Scripts/python.exe" -m pip install "mishkal==0.4.1"
+```
+
+On macOS or Linux:
+
+```sh
+python3 -m venv "$HOME/.lode-mishkal"
+"$HOME/.lode-mishkal/bin/python" -m pip install "mishkal==0.4.1"
+```
+
+Enable **Offer Arabic readings with Mishkal** in the plugin settings. Type or paste a short Arabic phrase, then choose **Suggest pronunciation**. The review can show approximate **Latin letters** or **Arabic with vowel marks**, depending on **Arabic reading format**. Readings may be wrong for names, dialects, or words with multiple meanings. Dismiss or edit them as needed. The note retains the original Arabic spelling.
+
 ## Development
 
 Use Node.js 22.13 or newer. Run `npm ci`, `npm test`, and `npm run build`. The build writes the installable package and catalog entry to `dist/`. For local testing, import the generated `.lode-plugin` from **Settings → Community plugins → Install from file**. See the [official release process](../README.md#release-a-plugin).

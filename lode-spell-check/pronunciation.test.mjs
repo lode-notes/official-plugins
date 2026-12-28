@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { buildJapaneseReadings } from './src/japanese-dictionary.mjs';
 import { pronunciationTarget, readingEdits, suggestReadings } from './src/pronunciation.js';
+import { arabicReadings, arabicTarget } from './src/arabic.js';
 
 test('pronunciation prompts target nearby Han text, including Japanese with kana', () => {
   assert.deepEqual(pronunciationTarget('Try 日本語です。', 10), { from: 4, to: 9, text: '日本語です', hasKana: true });
@@ -28,4 +29,15 @@ test('Mandarin suggests tone-marked pinyin in simplified and traditional text', 
 test('accepting edits creates escaped annotations and skips blank readings', () => {
   const parts = [{ from: 0, text: '食' }, { from: 3, text: '物' }];
   assert.deepEqual(readingEdits(parts, [' た|ta ', ' '], 10), [{ from: 10, to: 11, insert: '{食|た\\|ta}' }]);
+});
+
+test('Arabic uses nearby words as context and only annotates matching original spellings', () => {
+  const text = 'قرأ الطالب الكتاب';
+  const vocalized = 'قَرَأَ الطَّالِبُ الْكِتَابَ';
+  assert.deepEqual(arabicTarget(`Read: ${text}؟`, text.length + 7), {
+    from: 6, to: text.length + 6, text, arabic: true,
+  });
+  assert.deepEqual(arabicReadings(text, vocalized, true).map(({ reading }) => reading), ['qaraʾa', 'aṭṭālibu', 'alkitāba']);
+  assert.deepEqual(arabicReadings(text, vocalized, false).map(({ reading }) => reading), vocalized.split(' '));
+  assert.deepEqual(arabicReadings('كتاب كبير', 'كِتَابٌ صَغِيرٌ', true).map(({ reading }) => reading), ['kitābun', '']);
 });

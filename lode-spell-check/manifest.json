@@ -2,9 +2,9 @@
   "id": "lode-tools.spell-check",
   "name": "Lode Writing Tools",
   "author": "Lode",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "apiVersion": 15,
-  "description": "Check spelling, complete words and snippets, and suggest Japanese and Mandarin readings offline.",
+  "description": "Check spelling, complete words and snippets, and suggest Japanese, Mandarin, and optional Arabic readings offline.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "editor:extensions"],
   "settings": [
@@ -42,9 +42,6 @@
       "description": "Project-relative Markdown path, such as Reference/Writing Dictionary.md. Leave blank to skip the dictionary.",
       "type": "text",
       "default": ""
-    }
-  ]
-}
     },
     {
       "id": "pronunciation-prompts",
@@ -60,3 +57,20 @@
       "type": "select",
       "default": "Mandarin",
       "options": ["Mandarin", "Japanese"]
+    },
+    {
+      "id": "arabic-pronunciation",
+      "label": "Offer Arabic readings with Mishkal",
+      "description": "Requires the local Mishkal setup in the Writing Tools guide.",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "arabic-reading-format",
+      "label": "Arabic reading format",
+      "type": "select",
+      "default": "Latin letters",
+      "options": ["Latin letters", "Arabic with vowel marks"]
+    }
+  ]
+}

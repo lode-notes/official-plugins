@@ -1,4 +1,5 @@
 import { pronunciationTarget, readingEdits, suggestReadings } from './pronunciation.js';
+import { arabicReadings, arabicTarget } from './arabic.js';
 
 const opaque = /^(?:Ruby|InlineCode|FencedCode|CodeBlock|(?:Inline|Display)Math|(?:Obsidian(?:Inline|Block))?Comment|(?:HTMLBlock|HTMLTag)|(?:Wiki)?(?:Link|Image)|Autolink|URL|LinkReference|Plugin(?:Inline|Block)|Table|NoteTag|TextAttributeSuffix)$/u;
 
@@ -12,12 +13,13 @@ async function openReview(api, target, japanese) {
       const languageLabel = document.createElement('label');
       languageLabel.textContent = 'Reading language ';
       languageLabel.append(language);
-      for (const name of target.hasKana ? ['Japanese'] : ['Mandarin', 'Japanese']) {
+      for (const name of target.arabic ? ['Arabic'] : target.hasKana ? ['Japanese'] : ['Mandarin', 'Japanese']) {
         const option = document.createElement('option');
         option.value = option.textContent = name;
         language.append(option);
       }
-      language.value = target.hasKana || api.settings['pronunciation-language'] === 'Japanese' ? 'Japanese' : 'Mandarin';
+      language.value = target.arabic ? 'Arabic'
+        : target.hasKana || api.settings['pronunciation-language'] === 'Japanese' ? 'Japanese' : 'Mandarin';
       const status = document.createElement('p');
       status.setAttribute('role', 'status');
       const fields = document.createElement('div');
@@ -48,21 +50,30 @@ async function openReview(api, target, japanese) {
         fields.replaceChildren();
         updateAccept();
         status.textContent = 'Looking up readings…';
-        let dictionary = {};
         try {
-          if (selected === 'Japanese') dictionary = await japanese();
+          let suggestions;
+          if (selected === 'Arabic') {
+            const vocalized = await api.mishkal(target.text);
+            suggestions = arabicReadings(target.text, vocalized, api.settings['arabic-reading-format'] !== 'Arabic with vowel marks');
+          } else {
+            const dictionary = selected === 'Japanese' ? await japanese() : {};
+            suggestions = suggestReadings(target.text, selected, dictionary);
+          }
           if (signal.aborted || current !== request) return;
-          parts = suggestReadings(target.text, selected, dictionary);
+          parts = suggestions;
           status.textContent = 'Check the suggestions, or type your own readings. Blank fields are skipped.';
         } catch {
           if (signal.aborted || current !== request) return;
-          parts = [{ from: 0, text: target.text, reading: '' }];
-          status.textContent = 'Could not look up readings. You can enter one yourself.';
+          parts = target.arabic ? arabicReadings(target.text, '', false) : [{ from: 0, text: target.text, reading: '' }];
+          status.textContent = target.arabic
+            ? 'Mishkal could not look up readings. Check the local setup in the Writing Tools guide, or enter a reading yourself.'
+            : 'Could not look up readings. You can enter one yourself.';
         }
         inputs = parts.map(({ text, reading }) => {
           const label = document.createElement('label');
           const input = document.createElement('input');
           input.value = reading;
+          input.dir = 'auto';
           input.spellcheck = false;
           input.oninput = updateAccept;
           label.append(text, input);
@@ -87,6 +98,7 @@ export function activatePronunciation(api) {
   const { state: { StateEffect, StateField }, view: { EditorView, ViewPlugin, showTooltip },
     language: { ensureSyntaxTree } } = api.codeMirror;
   const enabled = () => api.settings['pronunciation-prompts'] !== false && !api.signal.aborted;
+  const arabicEnabled = () => api.settings['arabic-pronunciation'] === true && typeof api.mishkal === 'function';
   const offer = StateEffect.define();
   let dictionary;
   const japanese = () => dictionary ??= (async () => {
@@ -109,7 +121,8 @@ export function activatePronunciation(api) {
         const { head, empty } = state.selection.main;
         if (!enabled() || !view.hasFocus || state.readOnly || view.composing || !empty) return;
         const line = state.doc.lineAt(head);
-        const target = pronunciationTarget(line.text, head - line.from);
+        const cursor = head - line.from;
+        const target = pronunciationTarget(line.text, cursor) ?? (arabicEnabled() ? arabicTarget(line.text, cursor) : undefined);
         if (!target) return;
         target.from += line.from;
         target.to += line.from;
@@ -152,12 +165,12 @@ export function activatePronunciation(api) {
           button.setAttribute('aria-haspopup', 'dialog');
           button.onmousedown = (event) => event.preventDefault();
           button.onclick = async () => {
-            if (button.disabled || !enabled()) return;
+            if (button.disabled || !enabled() || (target.arabic && !arabicEnabled())) return;
             button.disabled = true;
             const original = view.state;
             try {
               const changes = await openReview(api, target, japanese);
-              if (!enabled() || !view.plugin(controller) || view.state.doc !== original.doc ||
+              if (!enabled() || (target.arabic && !arabicEnabled()) || !view.plugin(controller) || view.state.doc !== original.doc ||
                 view.state.field(field, false) !== target || view.state.readOnly) return;
               view.dispatch({ changes: changes ?? [], effects: offer.of(null), userEvent: 'input.pronunciation' });
               view.focus();
@@ -176,9 +189,12 @@ export function activatePronunciation(api) {
     .lode-pronunciation-fields input { min-width: 0; }
   `);
   let stop;
+  let previousArabic;
   const sync = () => {
+    const arabic = arabicEnabled();
+    if (stop && (!enabled() || arabic !== previousArabic)) { stop(); stop = undefined; }
+    previousArabic = arabic;
     if (enabled()) stop ??= api.codeMirror.register([controller, tooltip]);
-    else if (stop) { stop(); stop = undefined; }
   };
   sync();
   api.onSettingsChange?.(sync);
