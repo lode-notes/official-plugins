@@ -1,6 +1,6 @@
 # Lode Writing Tools
 
-Check spelling, complete words and phrases, and expand Markdown snippets offline in Source and Live Preview on desktop Lode builds with Plugin API 15.
+Check spelling, complete words and phrases, expand Markdown snippets, and suggest Japanese or Mandarin readings offline in Source and Live Preview on desktop Lode builds with Plugin API 15.
 
 In **Settings → Official plugins**, install **Lode Writing Tools** and enable it for the project. Grant trusted access so the plugin can add spelling marks, register suggestions, and read your chosen dictionary note.
 
@@ -40,8 +40,20 @@ The current-note source includes unsaved text. Saved dictionary edits appear aft
 
 The dictionary accepts up to 2,000 entries and 128 KiB of UTF-8 text. Lode supplies editor snapshots for notes up to 256 KiB.
 
+## Pronunciation suggestions
+
+Type or paste Japanese or Chinese text and pause. Select **Suggest pronunciation** beside the text. **Review pronunciation** shows kana for Japanese or pinyin with tone marks for Mandarin. Edit any suggested reading, leave it blank to skip that word, or choose **Dismiss** to leave the note alone. **Accept readings** inserts Markdown that displays the readings above the original text in Live Preview and Reading view.
+
+Text containing Japanese kana uses Japanese. When the same characters could be read as either language, choose **Reading language** in the review or change **Default reading for shared characters** in plugin settings. Turn off **Offer pronunciation suggestions while typing or pasting** to hide the button; existing annotations still render. This feature requires a Lode build that recognizes `{base|reading}`.
+
+The button targets nearby text on the current line and skips existing annotations, code, links, and tables. Japanese suggestions use a word dictionary and may be blank for names or unfamiliar spellings. Pinyin suggestions can be wrong for characters with more than one reading. Check the readings before accepting them. No text is sent over the internet.
+
 ## Development
 
 Use Node.js 22.13 or newer. Run `npm ci`, `npm test`, and `npm run build`. The build writes the installable package and catalog entry to `dist/`. For local testing, import the generated `.lode-plugin` from **Settings → Community plugins → Install from file**. See the [official release process](../README.md#release-a-plugin).
 
+To run the packaged pronunciation browser check, set `LODE_APP_DIR` to a local Lode checkout with its dependencies installed, then run `node --test browser.mjs` after building the package.
+
 The package includes [Hunspell 1.7.2](https://github.com/hunspell/hunspell/tree/v1.7.2) via [hunspell-wasm 0.3.0](https://github.com/rotemdan/hunspell-wasm), distributed under MPL 1.1. Dictionary sources are [English](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en), [British English](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en-gb), [Spanish](https://github.com/wooorm/dictionaries/tree/main/dictionaries/es), and [French](https://github.com/wooorm/dictionaries/tree/main/dictionaries/fr). Exact package versions are pinned in `package-lock.json`. The packaged release includes the upstream license notices.
+
+Mandarin uses [pinyin-pro](https://github.com/zh-lx/pinyin-pro) and [OpenCC JS](https://github.com/nk2028/opencc-js). The Japanese spelling and reading data is a filtered, reformatted copy of [`@langle/ja`](https://www.npmjs.com/package/@langle/ja), derived from [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) by the Electronic Dictionary Research and Development Group, Jim Breen, and the JMdict contributors. The adapted data is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the package includes the upstream attribution and license.

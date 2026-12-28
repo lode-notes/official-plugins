@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { buildJapaneseReadings } from './src/japanese-dictionary.mjs';
 
 const root = new URL('.', import.meta.url);
 const read = (path, encoding) => readFile(new URL(path, root), encoding);
@@ -32,9 +33,16 @@ const data = await Promise.all(dictionaries.map(async ([label, locale, directory
 }));
 const engine = 'node_modules/hunspell-wasm/';
 const wasm = compress(await read(`${engine}wasm/hunspell.wasm`));
+const japanese = compress(JSON.stringify(await buildJapaneseReadings(read)));
 const notices = await Promise.all([
   ...dictionaries.map(([, , directory]) => `${directory}/license`),
   'hunspell-wasm/COPYING.MPL',
+  'pinyin-pro/LICENSE',
+  'opencc-js/LICENSE',
+  'opencc-js/THIRD_PARTY_LICENSES.md',
+  'opencc-js/LICENSES/Apache-2.0.txt',
+  '@langle/ja/README.md',
+  '@langle/ja/LICENSE',
 ].map(async (path) => `${path}\n${await read(`node_modules/${path}`, 'utf8')}`));
 
 const { outputFiles } = await build({
@@ -49,6 +57,7 @@ const { outputFiles } = await build({
   define: {
     DICTIONARIES: JSON.stringify(Object.fromEntries(data)),
     HUNSPELL_WASM: JSON.stringify(wasm),
+    JAPANESE_READINGS: JSON.stringify(japanese),
     'import.meta.url': '""',
     process: 'undefined',
   },

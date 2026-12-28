@@ -14,9 +14,12 @@
     "dictionary-en-gb": "3.0.0",
     "dictionary-es": "4.0.0",
     "dictionary-fr": "3.0.0",
-    "hunspell-wasm": "0.3.0"
+    "hunspell-wasm": "0.3.0",
+    "opencc-js": "1.4.2",
+    "pinyin-pro": "3.29.5"
   },
   "devDependencies": {
+    "@langle/ja": "2026.1225.0",
     "esbuild": "0.28.2"
   }
 }

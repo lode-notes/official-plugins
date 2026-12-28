@@ -2,9 +2,9 @@
   "id": "lode-tools.spell-check",
   "name": "Lode Writing Tools",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Check spelling, complete words and project terms, and expand Markdown snippets offline in Source and Live Preview.",
+  "description": "Check spelling, complete words and snippets, and suggest Japanese and Mandarin readings offline.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "editor:extensions"],
   "settings": [
@@ -45,3 +45,18 @@
     }
   ]
 }
+    },
+    {
+      "id": "pronunciation-prompts",
+      "label": "Offer pronunciation suggestions while typing or pasting",
+      "description": "Offer a button near Japanese or Chinese text. Your note changes only when you accept a reading.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "pronunciation-language",
+      "label": "Default reading for shared characters",
+      "description": "Choose the first suggestion for text without Japanese kana. You can switch languages before applying it.",
+      "type": "select",
+      "default": "Mandarin",
+      "options": ["Mandarin", "Japanese"]
