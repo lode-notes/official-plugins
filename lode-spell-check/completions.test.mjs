@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { completionItems, completionRange, dictionaryPath, parseDictionary } from './src/completions.js';
-import { activate } from './src/webview.js';
+import { activateCompletions } from './src/writing-completions.js';
 
 function context(marked, explicit = false, signal = new AbortController().signal) {
   const cursor = marked.indexOf('¦');
@@ -87,7 +87,7 @@ test('registers with the host, shares in-flight reads, and drops aborted or stal
       return cleanup;
     } },
   };
-  assert.equal(activate(api), cleanup);
+  assert.equal(activateCompletions(api), cleanup);
   const aborted = provide(context('cust¦', false, request.signal));
   const active = provide(context('cust¦'));
   request.abort();
@@ -98,6 +98,11 @@ test('registers with the host, shares in-flight reads, and drops aborted or stal
   const stale = provide(context('cust¦'));
   api.settings['dictionary-path'] = '';
   assert.equal(await stale, null);
+  const pending = provide(context('Customer\ncust¦'));
+  api.settings.completions = false;
+  assert.equal(await pending, null);
+  assert.equal(await provide(context('Customer\ncust¦', true)), null);
+  api.settings.completions = true;
   assert.deepEqual((await provide(context('Customer\ncust¦'))).items, [{ label: 'Customer', detail: 'Current note' }]);
   controller.abort();
   assert.equal(await provide(context('Customer\ncust¦')), null);
@@ -105,7 +110,7 @@ test('registers with the host, shares in-flight reads, and drops aborted or stal
 
 test('an unreadable dictionary leaves current-note completion available', async () => {
   let provide;
-  activate({
+  activateCompletions({
     signal: new AbortController().signal,
     settings: { 'dictionary-path': 'Missing.md' },
     files: { read: async () => { throw new Error('Missing file'); } },

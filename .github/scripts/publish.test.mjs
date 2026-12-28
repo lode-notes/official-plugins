@@ -54,3 +54,12 @@ test('publishing the merged planner retires the standalone Kanban listing withou
   assert.deepEqual(updated.blocked, []);
   assert.equal(withListing(updated, merged), null);
 });
+
+test('publishing Lode Writing Tools replaces Spell Check and retires Writing Completions', () => {
+  const spellCheck = { ...first, id: 'lode-tools.spell-check', version: '0.1.0' };
+  const completions = { ...second, id: 'lode-tools.completions' };
+  const merged = { ...spellCheck, name: 'Lode Writing Tools', version: '0.2.0', sha256: 'd'.repeat(64) };
+  const catalog = { format: 1, plugins: [spellCheck, completions], blocked: [] };
+  assert.equal(withListing(catalog, { ...merged, version: '0.1.1' }).plugins[1], completions);
+  assert.deepEqual(withListing(catalog, merged), { ...catalog, plugins: [merged] });
+});

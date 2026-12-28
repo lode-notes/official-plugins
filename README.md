@@ -7,11 +7,10 @@ Install plugins from the [official catalog](catalog.json) in **Settings → Offi
 - [Lode AI](lode-ai/) opens a local or cloud AI provider for questions about notes or search results on desktop builds with Plugin API 15.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
-- [Spell Check](lode-spell-check/) lets you choose an offline dictionary for prose in Source and Live Preview on desktop builds with Plugin API 15.
+- [Lode Writing Tools](lode-spell-check/) checks spelling, completes words and project terms, and expands Markdown snippets offline in Source and Live Preview on desktop builds with Plugin API 15.
 - [Code Block Navigation](lode-code-block-navigation/) adds offline Vim motions, syntax text objects, code outlines, and folding for JavaScript, JSX, TypeScript, TSX, Python, and Rust fences on compatible desktop builds. It also adds Markdown heading and section navigation.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
 - [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, live task queries, and editable Kanban boards in Markdown notes on desktop and mobile.
-- [Writing Completions](lode-completions/) completes words from the current note, suggests project terminology, and expands Markdown snippets offline on desktop.
 - [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
 - [Import Inbox](lode-import-inbox/) watches a project folder and prepares file conversions for review on desktop and mobile.
 - [Loose Files](lode-loose-files/) browses user-selected external folders beside the editor and imports copies into the project on desktop builds with Plugin API 15.

@@ -75,9 +75,9 @@ export function withListing(catalog, entry) {
   else plugins.push(entry);
   // Withdraw the separate listing only once the merged package is available.
   const retireKanban = entry.id === 'lode-tools.tasks-planning' && compareVersions(entry.version, '0.5.0') >= 0;
-  return { ...catalog, plugins: retireKanban
-    ? plugins.filter(({ id, repository }) => id !== 'lode-tools.kanban' || repository !== entry.repository)
-    : plugins };
+  const retireCompletions = entry.id === 'lode-tools.spell-check' && compareVersions(entry.version, '0.2.0') >= 0;
+  const retiredId = retireKanban ? 'lode-tools.kanban' : retireCompletions ? 'lode-tools.completions' : undefined;
+  return { ...catalog, plugins: plugins.filter(({ id, repository }) => id !== retiredId || repository !== entry.repository) };
 }
 
 async function publish(folder) {

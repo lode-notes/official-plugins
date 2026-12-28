@@ -1,10 +1,10 @@
 {
   "id": "lode-tools.spell-check",
-  "name": "Spell Check",
+  "name": "Lode Writing Tools",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Choose an offline spelling dictionary for Markdown prose in Source and Live Preview.",
+  "description": "Check spelling, complete words and project terms, and expand Markdown snippets offline in Source and Live Preview.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "editor:extensions"],
   "settings": [
@@ -15,6 +15,33 @@
       "type": "select",
       "default": "System default",
       "options": ["System default", "English (US)", "English (UK)", "Español", "Français"]
+    },
+    {
+      "id": "completions",
+      "label": "Enable writing completions",
+      "description": "Show suggestions for words, phrases, and snippets.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "automatic",
+      "label": "Suggest while typing",
+      "description": "Turn off to open suggestions with Ctrl+Space. Snippets use the same setting.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "note-words",
+      "label": "Include words from the current note",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "dictionary-path",
+      "label": "Dictionary note path",
+      "description": "Project-relative Markdown path, such as Reference/Writing Dictionary.md. Leave blank to skip the dictionary.",
+      "type": "text",
+      "default": ""
     }
   ]
 }

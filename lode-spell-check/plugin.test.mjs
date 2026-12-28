@@ -30,7 +30,7 @@ test('checks complete visible words and preserves UTF-16 offsets around Markdown
   assert.deepEqual(result, [{ from: text.indexOf('corect'), to: text.indexOf('corect') + 6 }]);
 });
 
-test('a packaged plugin uses its selected dictionary offline and releases it on switch or disable', async () => {
+test('the packaged writing tools run together and release the spelling dictionary on switch or disable', async () => {
   execFileSync(process.execPath, [fileURLToPath(new URL('build.mjs', import.meta.url))]);
   const dist = new URL('dist/', import.meta.url);
   const catalog = JSON.parse(readFileSync(new URL('catalog-entry.json', dist), 'utf8'));
@@ -38,13 +38,16 @@ test('a packaged plugin uses its selected dictionary offline and releases it on 
   assert.equal(createHash('sha256').update(bytes).digest('hex'), catalog.sha256);
   assert.ok(bytes.length <= maxPluginPackageBytes);
   const { manifest, webview } = JSON.parse(bytes);
+  assert.equal(manifest.id, 'lode-tools.spell-check');
+  assert.equal(manifest.name, 'Lode Writing Tools');
+  assert.deepEqual(manifest.platforms, ['desktop']);
   assert.deepEqual(manifest.permissions, ['app:trusted', 'editor:extensions']);
 
   // Match the native loader, which hands the trusted entry point its shared editor modules.
   const { activate } = new Function(`${webview}\nreturn LodeWebviewPlugin;`)();
   const controller = new AbortController();
   const pages = new Map();
-  const stored = new Map();
+  const stored = new Map([['lode-tools.spell-check.personal-words.v1', 'Priorword']]);
   const window = new EventTarget();
   window.localStorage = {
     getItem: (key) => stored.get(key),
@@ -64,11 +67,22 @@ test('a packaged plugin uses its selected dictionary offline and releases it on 
     pages.get(id).mount(root, context);
     return root.children[0];
   }
-  let listener, extension;
-  activate({
+  let listener, extension, provide;
+  const settings = { language: 'System default', 'dictionary-path': 'Words.md' };
+  const disposeSuggestions = () => { provide = undefined; };
+  const cleanup = activate({
     document: documentFixture,
-    settings: { language: 'System default' },
+    settings,
     signal: controller.signal,
+    files: { async read(path) {
+      assert.equal(path, 'Words.md');
+      return new TextEncoder().encode('- ;adr => ## Decision');
+    } },
+    editor: { registerSuggestions(id, callback) {
+      assert.equal(id, 'writing');
+      provide = callback;
+      return disposeSuggestions;
+    } },
     settingsPages: { register: (id, page) => { pages.set(id, page); } },
     addStyle() {},
     onDispose: (cleanup) => controller.signal.addEventListener('abort', cleanup),
@@ -112,6 +126,11 @@ test('a packaged plugin uses its selected dictionary offline and releases it on 
   }
 
   await listener({ language: 'English (US)' });
+  assert.deepEqual(markedWords('Priorword colorr'), ['colorr']);
+  const request = { path: 'Draft.md', markdown: ';adr', cursor: 4, lineStart: 0, line: ';adr', explicit: true, signal: controller.signal };
+  assert.deepEqual((await provide(request)).items, [{ label: ';adr', insert: '## Decision', detail: 'Snippet' }]);
+  settings.completions = false;
+  assert.equal(await provide(request), null);
   const text = "color zhyllium Q'Elyra Joze\u0301ra colorr";
   assert.deepEqual(markedWords(text), ['zhyllium', "Q'Elyra", 'Joze\u0301ra', 'colorr']);
   const form = mount('personal-words');
@@ -144,4 +163,8 @@ test('a packaged plugin uses its selected dictionary offline and releases it on 
   assert.equal(status.textContent, 'Checking spelling in Español.');
   controller.abort();
   assert.equal(extension, undefined);
+  assert.equal(await provide(request), null);
+  assert.equal(cleanup, disposeSuggestions);
+  cleanup();
+  assert.equal(provide, undefined);
 });
