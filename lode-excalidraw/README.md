@@ -14,6 +14,6 @@ The package uses the English editor UI and system font fallback for CJK text. Li
 
 ## Build
 
-Run `npm ci`, `npm test`, and `npm run build`. The build writes the `.lode-plugin` and its `catalog-entry.json` to `dist/`. Install the package in a desktop Lode build with Plugin API 15 to check drawing edits, saves, and note embeds. The build enforces Lode’s 2 MiB plugin limit.
+Run `npm ci`, `npm test`, and `npm run build`. The build writes the `.lode-plugin` and its `catalog-entry.json` to `dist/`. Install the package in a desktop Lode build with Plugin API 15 to check drawing edits, saves, and note embeds.
 
 The Markdown drawing adapter is based on [Nephrite's Excalidraw file adapter](https://github.com/bithead2k/nephrite/blob/main/ui/src/excalidraw-file.ts). See [third-party notices](THIRD-PARTY-NOTICES.txt) for the editor and font licenses.

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkPluginPackageSize } from '../shared/package-size.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -33,7 +34,7 @@ const notices = (await Promise.all([
 const webview = `${outputFiles[0].text}\nvar LodeWebviewPlugin = IronCalcSpreadsheets;\n`;
 const code = `globalThis.LodePlugin = { default: {} };\n/*!\n${notices}\n*/`;
 const bundle = JSON.stringify({ format: 1, manifest, code, webview }) + '\n';
-if (Buffer.byteLength(bundle) > 2 * 1024 * 1024) throw new Error('Keep the plugin package under 2 MiB.');
+checkPluginPackageSize(bundle);
 
 const asset = `${id}-${version}.lode-plugin`;
 const sha256 = createHash('sha256').update(bundle).digest('hex');

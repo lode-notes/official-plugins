@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkPluginPackageSize } from '../shared/package-size.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
@@ -24,8 +25,7 @@ const licenses = (await Promise.all(['LICENSE', 'LICENSE.portable-pty'].map((fil
 // Lode handles this official command in the desktop host. The package has no sandbox hooks.
 const code = 'globalThis.LodePlugin = { default: {} };';
 const bundle = `${JSON.stringify({ format: 1, manifest, code, terminalEngine: { helpers, licenses } })}\n`;
-const bytes = Buffer.byteLength(bundle);
-if (bytes > 2 * 1024 * 1024) throw new Error(`Project Terminal exceeds Lode’s 2 MiB package limit (${bytes} bytes).`);
+const bytes = checkPluginPackageSize(bundle);
 
 const sha256 = createHash('sha256').update(bundle).digest('hex');
 const dist = new URL('./dist/', import.meta.url);

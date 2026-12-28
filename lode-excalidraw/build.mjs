@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkPluginPackageSize } from '../shared/package-size.mjs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,8 +96,7 @@ const webview = `/*\n${notices.join('\n').replaceAll('*/', '* /')}\n*/\n` + scri
 } };\n`;
 const code = 'globalThis.LodePlugin = { default: {} };';
 const bundle = JSON.stringify({ format: 1, manifest, code, webview }) + '\n';
-const size = Buffer.byteLength(bundle);
-if (size > 2 * 1024 * 1024) throw new Error(`The ${size}-byte package exceeds Lode’s 2 MiB limit.`);
+const size = checkPluginPackageSize(bundle);
 
 const asset = `${id}-${version}.lode-plugin`;
 const sha256 = createHash('sha256').update(bundle).digest('hex');

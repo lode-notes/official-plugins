@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { maxPluginPackageBytes } from '../shared/package-size.mjs';
 import { misspellings } from './src/spelling.js';
 
 function document(text) {
@@ -35,7 +36,7 @@ test('a packaged plugin uses its selected dictionary offline and releases it on 
   const catalog = JSON.parse(readFileSync(new URL('catalog-entry.json', dist), 'utf8'));
   const bytes = readFileSync(new URL(catalog.asset, dist));
   assert.equal(createHash('sha256').update(bytes).digest('hex'), catalog.sha256);
-  assert.ok(bytes.length < 2 * 1024 * 1024);
+  assert.ok(bytes.length <= maxPluginPackageBytes);
   const { manifest, webview } = JSON.parse(bytes);
   assert.deepEqual(manifest.permissions, ['app:trusted', 'editor:extensions']);
 
