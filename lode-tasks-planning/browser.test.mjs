@@ -11,7 +11,7 @@ const { chromium, devices } = createRequire(resolve(app, 'package.json'))('playw
 const entry = JSON.parse(readFileSync(new URL('./dist/catalog-entry.json', import.meta.url), 'utf8'));
 const bundle = JSON.parse(readFileSync(new URL('./dist/' + entry.asset, import.meta.url), 'utf8'));
 
-async function withPlanner({ mobile = false, modify = true }, check) {
+async function withPlanner({ mobile = false, modify = true, timeline = false, read = true }, check) {
   const server = await createServer({ root: app, server: { port: 0, strictPort: false } });
   let browser;
   try {
@@ -22,7 +22,7 @@ async function withPlanner({ mobile = false, modify = true }, check) {
     page.setDefaultTimeout(12_000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(({ manifest, webview, sha256, mobile, modify }) => {
+    await page.addInitScript(({ manifest, webview, sha256, mobile, modify, timeline, read }) => {
       const root = mobile ? '/private/Projects/Tasks fixture' : 'C:/Tasks fixture';
       const fence = String.fromCharCode(96).repeat(3);
       const text = new TextEncoder();
@@ -33,6 +33,12 @@ async function withPlanner({ mobile = false, modify = true }, check) {
           '- [ ] Editorial 🔁 every month 📅 2026-12-20\n',
          'Board.md': '---\nkanban-plugin: board\n---\n\n## Backlog\n\n- [ ] First\n- [ ] Second\n    Details\n\n## Done\n\n**Complete**\n',
         'Calendar.md': '# Calendar fixture\n\n- [ ] **Send** 📅 2026-12-10 [Scheduled ::  2026-12-10 ] 🛫 2026-12-10 ^send\n',
+        ...(timeline ? {
+          'Follow-ups.base': "filters: 'timeline_record == true'\nviews:\n  - type: lode-tools.tasks-planning:contact-timeline\n    name: Follow-ups\n",
+          'Client.md': '---\ntimeline_record: true\npeople: ["[[Dana]]"]\ndue: 2026-12-17\n---',
+          'Dana.md': '---\ntimeline_record: true\n---',
+          'Reply.md': '---\ntimeline_for: "[[Client]]"\ndate: 2026-12-08\nawaiting_reply: true\n---\n\n- [ ] Send quote 📅 2026-12-09\n- [x] Draft quote',
+        } : {}),
       }).map(([path, source]) => [root + '/' + path, text.encode(source)]));
       const handles = new Map();
       let handle = 0;
@@ -49,7 +55,8 @@ async function withPlanner({ mobile = false, modify = true }, check) {
         JSON.stringify({ inbox: 'Planning/Tasks.md', view: 'calendar', weekStart: 0 }));
       localStorage.setItem('lode.community-plugin-grants.v1', JSON.stringify([{
         project: root, id: manifest.id, fingerprint: sha256,
-        permissions: manifest.permissions.filter((permission) => modify || permission !== 'vault:modify'),
+        permissions: manifest.permissions.filter((permission) =>
+          (modify || permission !== 'vault:modify') && (read || permission !== 'vault:read')),
       }]));
       window.readNote = (name) => new TextDecoder().decode(files.get(root + '/' + name));
       window.writeNote = (name, source) => files.set(root + '/' + name, text.encode(source));
@@ -123,7 +130,7 @@ async function withPlanner({ mobile = false, modify = true }, check) {
           }
         },
       };
-    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify });
+    }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify, timeline, read });
     await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded', timeout: 35_000 });
     await page.getByRole('button', { name: 'Open project', exact: true }).first().click();
     await page.getByRole('button', { name: mobile ? 'Tasks fixture' : 'Open folder…', exact: true }).click();
@@ -143,6 +150,36 @@ async function withPlanner({ mobile = false, modify = true }, check) {
     await server.close();
   }
 }
+
+for (const mobile of [false, true]) {
+  test(`contact timeline shows linked activity and task reasons on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
+    withPlanner({ mobile, timeline: true }, async (page, run) => {
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 12));
+      await run('Open Base · Follow-ups');
+      const base = page.getByRole('region', { name: 'Follow-ups.base', exact: true });
+      await base.getByText('Awaiting your reply', { exact: true }).waitFor();
+      await base.getByText('Due soon ·', { exact: false }).waitFor();
+      await base.getByText('Overdue ·', { exact: false }).waitFor();
+      const record = base.getByLabel('Record', { exact: true });
+      assert.deepEqual(await record.locator('option').allTextContents(), ['Client', 'Dana']);
+      await base.getByRole('button', { name: 'Dana', exact: true }).waitFor();
+      await base.getByText('2026-12-08', { exact: true }).waitFor();
+      assert.equal(await base.getByText('Draft quote', { exact: true }).count(), 0);
+      await record.selectOption('Dana.md');
+      await base.getByText('No open tasks.', { exact: true }).waitFor();
+      await record.selectOption('Client.md');
+      await base.getByRole('button', { name: 'Send quote', exact: true }).last().click();
+      await page.locator('[data-note-path="Reply.md"] .cm-content').waitFor();
+    }));
+}
+
+test('contact timeline respects a denied note read grant', { timeout: 60_000 }, () =>
+  withPlanner({ timeline: true, read: false }, async (page, run) => {
+    await run('Open Base · Follow-ups');
+    const base = page.getByRole('region', { name: 'Follow-ups.base', exact: true });
+    await base.getByText('Allow Tasks and Planning to read project notes to show this timeline.').waitFor();
+    assert.equal(await base.getByText('Send quote', { exact: true }).count(), 0);
+  }));
 
 test('installed planner updates task queries, recurring tasks, and Markdown boards', { timeout: 90_000 }, () =>
   withPlanner({}, async (page, run) => {

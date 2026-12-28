@@ -14,6 +14,34 @@ const { taskEvents } = await server.ssrLoadModule('/src/timeline.ts');
 const { parseTaskQuery } = await server.ssrLoadModule('/src/query.ts');
 const { parseMarkdownBoard, moveBoardCard } = await server.ssrLoadModule('/src/markdown-board.ts');
 const { boardTaskKeys, sortLane } = await server.ssrLoadModule('/src/board-order.ts');
+const { ContactTimelineIndex, contactTimeline } = await server.ssrLoadModule('/src/contact-timeline.ts');
+
+test('contact timelines scope and update activity, people, and open tasks by explicit links', () => {
+  const documents = [
+    { path: 'Projects/Website.md', source: '---\npeople: "[[People/Dana|Dana]]"\n---\n- [ ] Plan' },
+    { path: 'People/Dana.md', source: '' },
+    { path: 'Archive/Dana.md', source: '' },
+    { path: 'Meeting.md', source: '---\ntimeline_for: ["[[Website]]", "[[Projects/Website]]", "[[People/Dana]]", "[[Dana]]"]\n' +
+      'people: ["[[People/Dana]]", "[[Missing]]"]\ndate: 2026-12-09\nawaiting_reply: true\n---\n' +
+      '- [ ] Follow up [due:: 2026-12-15]\n- [x] Done\n- [ ] Canceled ❌ 2026-12-10' },
+    { path: 'Proposal.md', source: '---\ntimeline_for: "[[Website]]"\ndate: 2026-12-10\ndue: 2026-12-17\n---' },
+    { path: 'Other.md', source: '---\ndate: 2026-12-08\n---\n- [ ] [[Website]]' },
+  ];
+  const index = new ContactTimelineIndex();
+  const tasks = new TaskIndex();
+  const timeline = (path) => contactTimeline(index.read(documents, documents), path, tasks.read(documents));
+  const website = timeline('Projects/Website.md');
+  assert.deepEqual(website.people, ['People/Dana.md']);
+  assert.deepEqual(website.dated.map(({ path }) => path), ['Proposal.md', 'Meeting.md']);
+  assert.deepEqual(website.tasks.map(({ title }) => title), ['Follow up', 'Plan']);
+  assert.deepEqual(website.attention.map(({ path, awaitingReply, due }) => [path, awaitingReply, due]), [
+    ['Meeting.md', true, undefined], ['Proposal.md', false, '2026-12-17'],
+  ]);
+  assert.equal(timeline('Archive/Dana.md').dated.length, 0);
+  assert.equal(timeline('People/Dana.md').dated.length, 1);
+  documents[3].source = documents[3].source.replace('awaiting_reply: true', 'awaiting_reply: false');
+  assert.deepEqual(timeline('Projects/Website.md').attention.map(({ path }) => path), ['Proposal.md']);
+});
 
 test('board recognition skips ordinary notes and Markdown examples', () => {
   const columns = '```md\n## Example\n- [ ] Fake\n```\n\n## To do\n\n> - [ ] Quoted\n\n- [ ] Real\n    - [ ] Nested\n';

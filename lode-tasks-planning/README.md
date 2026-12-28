@@ -12,6 +12,35 @@ In the planner’s **Kanban** view, open **Card details** to change the priority
 
 Open an existing `kanban-plugin` Markdown note and run **Open Markdown board** in the command palette. Drag cards within or between columns, or select a card and choose a destination using the move controls. Moves save to the original note. Archived cards, board settings, and Markdown details such as nested lists, links, and tags stay in the file.
 
+## Contact and project timelines in Bases
+
+In a Base, choose **Add view → Contact and project timeline**. Select a contact or project note from the Base results. Its timeline includes open checkboxes and dated notes from the selected record and notes explicitly linked to it using `timeline_for`. Related notes can live anywhere in the project; the Base filters only the record picker.
+
+For example, set `timeline_record: true` on the contact and project notes you want in the picker. Save this as a `.base` file:
+
+```yaml
+filters: 'timeline_record == true'
+views:
+  - type: lode-tools.tasks-planning:contact-timeline
+    name: Follow-ups
+```
+
+On a related note, such as a meeting or an incoming message, add:
+
+```yaml
+---
+timeline_for: ["[[Projects/Website]]", "[[People/Dana Lee]]"]
+people: ["[[People/Dana Lee]]"]
+date: 2026-12-10
+awaiting_reply: true
+---
+- [ ] Send the revision 📅 2026-12-15
+```
+
+`timeline_for` and `people` take one quoted wikilink or a list of quoted wikilinks. Use project-relative paths for shared names. You can set `people` on a record or on its related notes. `date` places a note in **Dated notes**, newest first. Click a person, note, or task to open its source.
+
+**Needs attention** explains why a note or task is flagged: `awaiting_reply: true` means you're tracking a pending reply; a `due` property or an open task due date is flagged when overdue, due today, or due within the next seven calendar days. Clear the reply flag when you respond, and remove a note’s `due` property when its deadline is handled. No messages are synced or scanned.
+
 ## Development
 
 ```sh

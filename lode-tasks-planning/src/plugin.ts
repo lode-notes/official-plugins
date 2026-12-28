@@ -1,4 +1,5 @@
 import { mount, unmount } from 'svelte';
+import ContactTimeline from './ContactTimeline.svelte';
 import MarkdownBoard from './MarkdownBoard.svelte';
 import TaskPlanner from './TaskPlanner.svelte';
 import TaskQuery from './TaskQuery.svelte';
@@ -23,6 +24,12 @@ interface Host {
     run(context: { path: string | null; kind: string | null }): void | Promise<void>;
   }): Cleanup };
   settingsPages: { register(id: string, page: { title: string; mount(root: HTMLElement): Cleanup }): Cleanup };
+  bases?: { registerView(id: string, view: { title: string; mount(root: HTMLElement, context: {
+    subscribe(listener: (snapshot: {
+      total: number; indexing: boolean; readRows(offset: number, limit: number): readonly { path: string }[];
+    } | null) => void): Cleanup;
+    open(path: string): void;
+  }): Cleanup }): Cleanup };
   markdown: {
     registerTaskEdit?(edit: typeof planTaskEdit): Cleanup;
     registerRenderHook(surface: 'reading' | 'live-preview',
@@ -35,6 +42,26 @@ export function activate(api: Host) {
   const planning = new PlanningState(api.notes);
   const notes = api.notes;
   api.markdown.registerTaskEdit(planTaskEdit);
+
+  api.bases?.registerView('contact-timeline', { title: 'Contact and project timeline', mount(root, context) {
+    let stop: Cleanup;
+    try { stop = planning.connect(); }
+    catch {
+      root.textContent = 'Allow Tasks and Planning to read project notes to show this timeline.';
+      return () => { root.textContent = ''; };
+    }
+    const component = mount(ContactTimeline, { target: root, props: { planning, open: context.open } });
+    const unsubscribe = context.subscribe((snapshot) => {
+      const paths = new Set<string>();
+      if (snapshot) {
+        for (let offset = 0; offset < snapshot.total; offset += 500) {
+          for (const row of snapshot.readRows(offset, 500)) paths.add(row.path);
+        }
+      }
+      component.update(snapshot ? [...paths] : null, !snapshot || snapshot.indexing);
+    });
+    return () => { unsubscribe(); void unmount(component); stop(); };
+  } });
 
   api.commands.register('open-markdown-board', {
     title: 'Open Markdown board', keywords: 'kanban cards lanes',
