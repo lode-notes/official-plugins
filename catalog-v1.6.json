@@ -102,12 +102,12 @@
       "name": "Reading Highlight Sync",
       "author": "Lode",
       "description": "Watch a project folder for KOReader JSON exports and merge highlights into Markdown notes.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-reading-highlight-sync-v0.1.0",
-      "asset": "lode-tools.reading-highlight-sync-0.1.0.lode-plugin",
-      "sha256": "b834404590a2662150a4e605f5244627c8f9f60e353dd2f2666e966fd4e8635e"
+      "tag": "lode-reading-highlight-sync-v0.1.1",
+      "asset": "lode-tools.reading-highlight-sync-0.1.1.lode-plugin",
+      "sha256": "6ecfdf66370a1a05f746dfb83fe8068561bd20c545e03c9792bc6a83fe9a022d"
     },
     {
       "id": "lode-tools.visual-workspace",
