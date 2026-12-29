@@ -151,8 +151,12 @@ const ImageSearch = (() => {
               }
               const bytes = await files.read(file, maxBytes, live);
               const image = await imageInput(bytes, live);
-              const raw = await recognize(image, prompt(mode), live);
-              const row = { project, path, stamp: file.stamp, key: mode.key, regions: regions(raw, mode) };
+              const found = [];
+              if (mode.photos) found.push(...regions(await recognize(image, prompt('photo'), live), 'photo'));
+              if (mode.handwriting) {
+                found.push(...regions(await recognize(image, prompt('handwriting', mode.language), live), 'handwriting'));
+              }
+              const row = { project, path, stamp: file.stamp, key: mode.key, regions: found };
               live.throwIfAborted();
               if ((await files.stat(path)).stamp !== file.stamp) throw new Error('changed');
               live.throwIfAborted();

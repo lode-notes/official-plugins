@@ -319,14 +319,12 @@ test('Lode Images grid editing, attachment editing, and image search', { skip: !
         imageSearch: {
           t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]),
           async recognize(image, prompt) {
-            if (!image.startsWith('data:image/jpeg;base64,/9j/') || !prompt.includes('handwritten lines')) {
-              throw new Error('Unexpected model input');
-            }
+            if (!image.startsWith('data:image/jpeg;base64,/9j/')) throw new Error('Unexpected model input');
             calls.inference++;
-            return JSON.stringify({
-              photos: [{ text: 'red bicycle, red bike', box: [125, 250, 500, 750] }],
-              handwriting: [{ text: 'Meet at noon', box: [200, 400, 800, 600] }],
-            });
+            const region = prompt.includes('lines of handwriting')
+              ? { text: 'Meet at noon', bbox_2d: [200, 400, 800, 600] }
+              : { text: 'red bicycle', bbox_2d: [125, 250, 500, 750] };
+            return JSON.stringify({ regions: [region] });
           },
         },
         addStyle: (css) => { document.head.appendChild(document.createElement('style')).textContent = css; },
@@ -363,13 +361,13 @@ test('Lode Images grid editing, attachment editing, and image search', { skip: !
     assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.opened), 'photos/IMG_1234.png');
     await search.getByRole('button', { name: 'Update index' }).click();
     await page.waitForFunction(() => !document.querySelector('.lode-image-search button').disabled);
-    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.inference), 1);
+    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.inference), 2);
     await page.evaluate(() => window.imageSearchFixture.changeImage());
     await search.getByRole('button', { name: 'photos/IMG_1234.png' }).click();
     await search.getByText('The image is unavailable or changed. Update the index and try again.').waitFor();
     await search.getByRole('button', { name: 'Update index' }).click();
     await page.waitForFunction(() => !document.querySelector('.lode-image-search button').disabled);
-    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.inference), 2);
+    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.inference), 4);
     await search.getByRole('button', { name: 'Clear index' }).click();
     await search.getByText('Image search index cleared.').waitFor();
     assert.equal(await search.getByRole('button', { name: 'photos/IMG_1234.png' }).count(), 0);

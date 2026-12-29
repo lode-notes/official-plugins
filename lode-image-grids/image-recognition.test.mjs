@@ -9,7 +9,7 @@ const { includes, matches, options, regions } = runInThisContext(`(() => { ${sou
 test('finds a subject in a textless image without mixing terms from different regions', () => {
   const rows = [
     { path: 'IMG_1.jpg', regions: [
-      { kind: 'photo', text: 'red bicycle, red bike', box: [100, 100, 700, 800] },
+      { kind: 'photo', text: 'red bicycle', box: [208, 158, 800, 708] },
     ] },
     { path: 'IMG_2.jpg', regions: [
       { kind: 'photo', text: 'blue bike' }, { kind: 'photo', text: 'red car' },
@@ -20,19 +20,18 @@ test('finds a subject in a textless image without mixing terms from different re
 });
 
 test('indexes handwritten lines without accepting invalid highlight coordinates', () => {
-  const mode = options({ 'image-search-photos': false, 'image-search-language': 'French' });
   const result = regions(JSON.stringify({
-    photos: [{ text: 'yellow helmet' }],
-    handwriting: [
-      { text: 'Déjeuner à midi', box: [10, 40, 520, 80] },
-      { text: 'réunion', box: [120, 0, 1001, 20] },
+    regions: [
+      { text: 'Déjeuner à midi', bbox_2d: [10, 40, 520, 80] },
+      { text: 'réunion', bbox_2d: [120, 0, 1001, 20] },
+      { text: 'allons-y', bbox_2d: [0, 0, 1000, 1000] },
     ],
-  }), mode);
+  }), 'handwriting');
   const rows = [{ path: 'scan.png', regions: result }];
   assert.deepEqual(matches(rows, 'à MIDI')[0].region.box, [10, 40, 520, 80]);
   assert.equal(matches(rows, 'réunion')[0].region.box, null);
-  assert.equal(matches(rows, 'yellow helmet').length, 0);
-  assert.throws(() => regions('{}', mode), /invalid-response/);
+  assert.equal(matches(rows, 'allons-y')[0].region.box, null);
+  assert.throws(() => regions('{}', 'handwriting'), /invalid-response/);
 });
 
 test('search folder prefixes stay within the chosen project folders', () => {
