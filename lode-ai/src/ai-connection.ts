@@ -4,10 +4,19 @@ export const aiProviders = [
   { id: 'claude', label: 'Claude', host: 'api.anthropic.com', model: 'claude-haiku-5-5' },
   { id: 'gemini', label: 'Gemini', host: 'generativelanguage.googleapis.com', model: 'gemini-3.5-flash-lite' },
   { id: 'hugging-face', label: 'Hugging Face', host: 'router.huggingface.co', model: '' },
+  { id: 'meta', label: 'Meta', endpoint: 'https://api.meta.ai/v1', model: 'muse-spark-1.3' },
+  { id: 'deepseek', label: 'DeepSeek', endpoint: 'https://api.deepseek.com/chat/completions', model: 'deepseek-flash' },
+  { id: 'qwen', label: 'Alibaba Cloud (Qwen)', endpoint: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  { id: 'kimi', label: 'Moonshot AI (Kimi)', endpoint: 'https://api.moonshot.ai/v1', model: 'kimi-k3.2-flash' },
+  { id: 'zai', label: 'Z.ai (GLM)', endpoint: 'https://api.z.ai/api/paas/v4', model: 'glm-5.4' },
+  { id: 'mistral', label: 'Mistral', endpoint: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
+  { id: 'groq', label: 'Groq', endpoint: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+  { id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct' },
   { id: 'custom', label: 'Custom API', host: '', model: '' },
 ] as const;
 
 export type AiProvider = (typeof aiProviders)[number]['id'];
+export type AiHostProvider = Extract<(typeof aiProviders)[number], { host: string }>['id'];
 export type AiConnection = { provider: AiProvider; model: string; endpoint: string };
 export const ollamaEndpoint = 'http://127.0.0.1:11434/v1';
 const preference = 'lode.ai-connection.v1';
@@ -60,11 +69,18 @@ export function saveStartWithoutContext(startWithoutContext: boolean) {
   localStorage.setItem(preference, JSON.stringify({ ...preferences(), startWithoutContext }));
 }
 
-export function aiRequestConnection({ provider, model, endpoint }: AiConnection) {
+export function aiHostConnection({ provider, endpoint }: AiConnection): { provider: AiHostProvider; endpoint: string | null } {
+  const preset = aiProvider(provider);
+  if ('endpoint' in preset) return { provider: 'custom', endpoint: preset.endpoint };
+  return { provider: preset.id, endpoint: preset.id === 'local' || preset.id === 'custom' ? endpoint.trim() : null };
+}
+
+export function aiRequestConnection(connection: AiConnection) {
+  const { provider, endpoint } = aiHostConnection(connection);
   return {
-    provider, model: model.trim(),
-    localEndpoint: provider === 'local' ? endpoint.trim() : null,
-    customEndpoint: provider === 'custom' ? endpoint.trim() : null,
+    provider, model: connection.model.trim(),
+    localEndpoint: provider === 'local' ? endpoint : null,
+    customEndpoint: provider === 'custom' ? endpoint : null,
   };
 }
 

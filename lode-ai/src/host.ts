@@ -1,11 +1,11 @@
-import type { AiProvider } from './ai-connection';
+import type { AiHostProvider } from './ai-connection';
 import type { AiPassage, AiSource, AiTurn, SelectedAiScope } from './ai-context';
 import type { McpWorkflow } from './mcp-workflows';
 
 type Endpoint = string | null;
 type ModelAction = { kind: 'import' } | { kind: 'pull'; link: string };
 type Ask = {
-  provider: AiProvider;
+  provider: AiHostProvider;
   model: string;
   localEndpoint: Endpoint;
   customEndpoint: Endpoint;
@@ -16,9 +16,9 @@ type Ask = {
 
 export interface AiConnectionHost {
   openMcp?: () => void;
-  key(provider: AiProvider, endpoint: Endpoint, action: 'status' | 'save' | 'remove', key?: string): Promise<boolean>;
+  key(provider: AiHostProvider, endpoint: Endpoint, action: 'status' | 'save' | 'remove', key?: string): Promise<boolean>;
   ask(ask: Ask, signal: AbortSignal): Promise<string>;
-  listModels(provider: AiProvider, endpoint: Endpoint, signal: AbortSignal): Promise<string[]>;
+  listModels(provider: AiHostProvider, endpoint: Endpoint, signal: AbortSignal): Promise<string[]>;
   model(endpoint: string, action: ModelAction, signal: AbortSignal): Promise<string | null>;
 }
 

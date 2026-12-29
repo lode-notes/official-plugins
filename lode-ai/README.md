@@ -51,9 +51,14 @@ Open **Settings → Official plugins → Installed → Lode AI → Settings**. Y
 Under **AI writing**, turn on **Start Ask AI without note context** to start general chats with **No notes** selected. You can still add context in chat, and commands such as **Ask AI about this note** keep their explicit scope.
 
 - **OpenAI, Claude, or Gemini** each start with an editable model ID. Use a chat model your API account can access.
+- **Meta** connects directly to the [Meta Model API](https://dev.meta.ai/docs/quickstart) for Muse Spark. For Meta’s Llama models, choose **Groq** or **OpenRouter** and use an API key from that service.
+- **DeepSeek**, **Moonshot AI (Kimi)**, **Z.ai (GLM)**, and **Mistral** connect to their hosted APIs. Each takes its own provider’s API key.
+- **Alibaba Cloud (Qwen)** uses the Singapore Model Studio endpoint. Use a Singapore API key, or choose **Custom API** and enter your [regional or workspace URL](https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope) with the matching key.
 - **Hugging Face** accepts a model page URL such as `https://huggingface.co/OWNER/REPO` or an exact model ID. Use a token with Inference Providers access and choose a model that offers hosted chat inference.
 - **Custom API** accepts an HTTPS base URL or full Chat Completions URL for an OpenAI-compatible service. Enter its model ID and add a bearer token if required. The token is saved for that endpoint.
 - **Local server** connects to Ollama, LM Studio, or another OpenAI-compatible local runtime. Start the runtime and use its server URL and model ID. Lode starts with Ollama's `http://127.0.0.1:11434/v1`.
+
+Lode remembers the model ID for each provider. Use **Load models** where the service exposes a model list, or enter an exact chat model ID yourself. If you already saved a token for the same URL under **Custom API**, the preset uses that token.
 
 With Ollama running, **Import GGUF file…** imports a single-file model from your computer into Ollama. **Use a Hugging Face link** downloads a compatible GGUF repository through Ollama. Both options select the resulting model for you. For already-installed GGUF models, enter the exact model ID Ollama reports.
 

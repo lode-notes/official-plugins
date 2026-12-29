@@ -28,7 +28,8 @@
   let connectionReady = $state(false);
   const provider = $derived(connection.provider);
   const destination = $derived(aiProvider(provider));
-  const destinationHost = $derived(provider === 'custom' ? customAiUrl(connection.endpoint)?.host : destination.host);
+  const destinationHost = $derived(provider === 'custom' ? customAiUrl(connection.endpoint)?.host :
+    'endpoint' in destination ? new URL(destination.endpoint).host : destination.host);
   function updateConnection(value: AiConnection, ready: boolean) {
     connection = value;
     connectionReady = ready;

@@ -2,9 +2,27 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
+import { aiHostConnection, aiProviders, aiRequestConnection } from './src/ai-connection.ts';
 import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
 import { approvedNotes, parseEdits } from './src/ai-edits.ts';
 import { mcpConfig } from './src/mcp-config.ts';
+
+test('hosted presets use the same fixed HTTPS endpoint for credentials, models, and chat', () => {
+  const endpoints = new Set();
+  for (const preset of aiProviders.filter((provider) => 'endpoint' in provider)) {
+    const connection = { provider: preset.id, model: ` ${preset.model} `, endpoint: 'https://other.example/v1' };
+    const target = aiHostConnection(connection);
+    assert.deepEqual(target, { provider: 'custom', endpoint: preset.endpoint });
+    assert.equal(new URL(target.endpoint).protocol, 'https:');
+    assert.ok(!endpoints.has(target.endpoint));
+    endpoints.add(target.endpoint);
+    assert.deepEqual(aiRequestConnection(connection), {
+      provider: 'custom', model: preset.model, customEndpoint: target.endpoint, localEndpoint: null,
+    });
+  }
+  assert.ok(endpoints.has('https://api.deepseek.com/chat/completions'));
+  assert.ok(endpoints.has('https://api.meta.ai/v1'));
+});
 
 test('all advertised commands open the scoped AI dialog without requiring project read access', async () => {
   const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { aiProvider, aiProviders, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, ollamaEndpoint, saveAiConnection, saveInlineReview,
+  import { aiHostConnection, aiProvider, aiProviders, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, ollamaEndpoint, saveAiConnection, saveInlineReview,
     loadStartWithoutContext, saveStartWithoutContext,
     type AiConnection, type AiProvider } from './ai-connection';
 
@@ -34,12 +34,12 @@
   let showPull = $state(false);
   let link = $state('');
   const provider = $derived(connection.provider);
+  const target = $derived(aiHostConnection(connection));
   const endpointRequired = $derived(provider === 'local' || provider === 'custom');
   const endpointValid = $derived(provider === 'custom' ? !!customAiUrl(connection.endpoint) :
     provider === 'local' ? !!connection.endpoint.trim() : true);
   const keyRequired = $derived(provider !== 'local' && provider !== 'custom');
-  // Keep key checks tied to the endpoint entered by the user.
-  const keyEndpoint = $derived(provider === 'custom' ? connection.endpoint.trim() : null);
+  const keyEndpoint = $derived(target.provider === 'custom' ? target.endpoint : null);
   const slot = $derived(keyEndpoint === null ? provider : `${provider}:${keyEndpoint}`);
   const canLoadModels = $derived(endpointValid && checkedSlot === slot && !keyBusy && (!keyRequired || hasKey));
   const ready = $derived(!!connection.model.trim() && canLoadModels);
@@ -96,7 +96,7 @@
     keyBusy = true;
     keyError = '';
     try {
-      const value = await host.key(provider, keyEndpoint, action, action === 'save' ? key : undefined);
+      const value = await host.key(target.provider, keyEndpoint, action, action === 'save' ? key : undefined);
       if (alive && attempt === keyAttempt && current === slot) {
         hasKey = value;
         checkedSlot = current;
@@ -174,7 +174,7 @@
     try {
       if (action === 'models') {
         models = [];
-        const available = await host.listModels(provider, endpointRequired ? connection.endpoint.trim() : null, current.signal);
+        const available = await host.listModels(target.provider, target.endpoint, current.signal);
         if (alive && request === current) {
           models = available;
           if (!available.length) status = 'The provider returned no available models.';
@@ -223,6 +223,8 @@
     {#if provider === 'custom'}
       <p class="muted">Enter the HTTPS base URL or full Chat Completions URL for an OpenAI-compatible API.</p>
     {/if}
+  {:else if target.endpoint}
+    <p class="muted">{target.endpoint}</p>
   {/if}
   <label>{provider === 'hugging-face' ? 'Model ID or Hugging Face link' : 'Model ID'}
     <input bind:value={connection.model} maxlength="200" spellcheck="false" onchange={remember}
