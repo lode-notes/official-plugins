@@ -336,6 +336,18 @@
       "tag": "lode-meeting-notes-v0.1.0",
       "asset": "lode-tools.meeting-notes-0.1.0.lode-plugin",
       "sha256": "022040c9e3683d7e6fd676a8099a72e0ede4a83b7e13cd4e3bf01a2967e349b4"
+    },
+    {
+      "id": "lode-tools.project-review",
+      "name": "Project Review",
+      "author": "Lode",
+      "description": "Review broken links, overdue tasks, and suggested note links in an offline queue.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-project-review-v0.1.0",
+      "asset": "lode-tools.project-review-0.1.0.lode-plugin",
+      "sha256": "94e184b447b406ed2c43bb5f680005990cf077f53d9ac4a1471a8efeb963df33"
     }
   ],
   "blocked": []
