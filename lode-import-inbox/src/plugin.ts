@@ -6,7 +6,6 @@ import { InboxSession } from './session.svelte';
 import type { SavedMounts } from './external-source';
 import { activate as activateLooseFiles } from './loose-files/webview.js';
 import { activateScanner, type ScannerHost } from './scanner/plugin';
-import EmailImport from './EmailImport.svelte';
 
 export function activate(api: ProjectHost & ScannerHost & { files?: { mounts?: SavedMounts } }) {
   const { notes, projectFiles, conversion } = api;
@@ -29,25 +28,11 @@ export function activate(api: ProjectHost & ScannerHost & { files?: { mounts?: S
       } });
     },
   });
-  let settings = api.settings;
-  const unwatchSettings = api.onSettingsChange?.((values) => { settings = values; });
-  api.commands.register('import-email', {
-    title: 'Import email from file',
-    keywords: 'eml email message attachments subject route offline',
-    async run() {
-      await api.dialogs.open({ title: 'Import email from file', mount(root, { signal, close }) {
-        const component = mount(EmailImport, { target: root, props: {
-          settings, signal, projectFiles, onopen: async (path) => { if (await openNote(path)) close(); },
-        } });
-        return () => { void unmount(component); };
-      } });
-    },
-  });
   api.settingsPages.register('preferences', { title: 'Import Inbox settings', mount(root) {
     const component = mount(InboxConfiguration, { target: root, props: { session, showRules: true } });
     return () => { void unmount(component); };
   } });
   activateLooseFiles(api);
   activateScanner(api);
-  return () => { unwatchSettings?.(); unwatch(); session.stop(); };
+  return () => { unwatch(); session.stop(); };
 }
