@@ -1,5 +1,7 @@
 # Document Preview
 
+Check **Settings → Official plugins → Browse official** for a published release, or build and install the package from a file. This plugin handles RTF; Lode’s built-in preview handles Word `.docx`.
+
 Open an `.rtf` attachment from the **Files** tree in Lode Desktop with Plugin API 15. The plugin opens a read-only tab with a scrollable page. Common text formatting, paragraph alignment, document colors, and embedded PNG and JPEG images are preserved where supported by [rtf.js](https://github.com/tbluemel/rtf.js). Text can be selected and copied.
 
 Previews run offline. Links display their labels without opening the target, and external resources are not loaded. The preview supports files up to 4 MiB. Complex page layout, tables, and embedded objects may not reproduce accurately. The plugin needs trusted desktop access to display the tab and attachment read access to open the project file.

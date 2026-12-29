@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Make Markdown flashcards and review them offline with spaced repetition.",
+  "description": "Make Markdown flashcards and review them offline with spaced repetition. Set a daily time budget or undo the last rating.",
   "platforms": ["desktop", "mobile"],
   "permissions": ["app:trusted", "vault:read", "editor:read", "editor:write"]
 }

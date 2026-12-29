@@ -2,6 +2,8 @@
 
 Turn events from a local iCalendar (`.ics`) export into ordinary Markdown notes. Requires a desktop build with Plugin API 15 and project grants for Trusted app access, Read notes, and Create notes.
 
+Check **Settings → Official plugins → Browse official** for a published release, or build and install the package from a file.
+
 1. Run **Open calendar for meeting notes** from the command palette.
 2. Choose an `.ics` export (up to 2 MiB). Filter by title, date, or attendee and select an event to see its details.
 3. Choose **Create or open meeting note**. New notes go in `Meeting Notes/` and include the event date, attendees, meeting link, and an action-items checklist.

@@ -2,6 +2,8 @@
 
 Open a DRM-free EPUB from the Lode desktop file tree. **Contents** filters chapter and section titles. Lode remembers the reading position on this device. Select text and choose **Copy passage link** to paste a link into a project note.
 
+Check **Settings → Official plugins → Browse official** for a published release. If it isn’t listed, build from source. Native Calibre access requires an official release and the compatible desktop bridge.
+
 In the plugin's settings, choose the reading text size, whether **Contents** starts open, and whether books resume at the last reading position.
 
 On Lode builds with searchable plugin file viewers, **Project Search** includes book passages. Click an excerpt to open and highlight the match. Passage links use EPUB Canonical Fragment Identifiers (CFIs), so a width or font change doesn't invalidate the link. A different edition can change its internal locations.

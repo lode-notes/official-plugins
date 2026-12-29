@@ -2,37 +2,48 @@
 
 Source code and the download catalog for plugins maintained by [Lode](https://github.com/lode-notes/lode).
 
-Install plugins from the [official catalog](catalog.json) in **Settings → Official plugins → Browse official**.
+Install published plugins from the [official catalog](catalog.json) in **Settings → Official plugins → Browse official**. The package guides below also cover work in development. See the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1 and features that need a newer app build.
 
-- [Lode AI](lode-ai/) connects to a local or hosted model for questions about your notes on desktop. Compatible development builds also offer folder-scoped MCP access with read-only search and optional proposals you review in Lode.
+- [Lode AI](lode-ai/) uses local or hosted models on desktop. Follow source citations, run Markdown workflows, or review proposed edits. Compatible builds also offer folder-scoped MCP access.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
-- [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
+- [Linked Glossaries](lode-glossaries/) shows definitions in Reading view and Live Preview, and can automatically link terms in Reading view and with Project Publish on desktop.
 - [Lode Images](lode-image-grids/) arranges Markdown image grids and crops, rotates, resizes, redacts, converts, and compresses attachments offline on desktop builds with Plugin API 15.
-- [Lode Writing Tools](lode-spell-check/) checks spelling, completes words and project terms, and expands Markdown snippets offline in Source and Live Preview on desktop builds with Plugin API 15.
+- [Lode Writing Tools](lode-spell-check/) checks spelling, completes project terms, expands snippets, and suggests pronunciation offline in Source and Live Preview. Mishkal and eSpeak NG are optional local desktop tools.
 - [Code Block Navigation](lode-code-block-navigation/) adds offline Vim motions, syntax text objects, code outlines, and folding for JavaScript, JSX, TypeScript, TSX, Python, and Rust fences on compatible desktop builds. It also adds Markdown heading and section navigation.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.
-- [Tasks and Planning](lode-tasks-planning/) provides an offline planner, calendar, live task queries, and editable Kanban boards in Markdown notes on desktop and mobile.
+- [Tasks and Planning](lode-tasks-planning/) provides a planner, calendar, task queries, inline Kanban boards, and contact and project timelines in Bases on desktop and mobile.
 - [Project Review](lode-project-review/) brings broken links, overdue tasks, and suggested note links into an offline review queue on compatible desktop builds.
 - [Meeting Notes](lode-meeting-notes/) creates and reopens Markdown notes from local calendar exports on desktop.
-- [Flashcard Review](lode-flashcards/) creates Markdown flashcards and schedules offline spaced repetition on desktop and mobile.
+- [Flashcard Review](lode-flashcards/) schedules offline spaced repetition with daily review budgets and rating undo on desktop and mobile.
 - [Import & Capture](lode-import-inbox/) reviews file conversions from a watched folder, previews and imports note exports, and browses read-only external folders beside the desktop editor. The project inbox also works on mobile.
 - [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
-- [Runbooks](lode-runbooks/) renders step-by-step guides from Markdown notes on desktop.
+- [Runbooks](lode-runbooks/) runs reusable Markdown checklists and tracks overdue note reviews on desktop.
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.
 - [Auto-scroll Reading](lode-auto-scroll-reading/) scrolls rendered notes at an adjustable pace and mirrors the text for teleprompter use on desktop and mobile.
-- [Project Publish](lode-project-publish/) exports a searchable website on desktop and mobile and offers live browser previews on compatible desktop builds.
-- [Pandoc Export](lode-pandoc-export/) converts notes to Word, EPUB, PowerPoint, and more using an installed copy of Pandoc on desktop.
+- [Project Publish](lode-project-publish/) exports searchable multilingual sites with navigation and redirects on desktop and mobile, with live preview on compatible desktop builds.
+- [Pandoc Export](lode-pandoc-export/) exports notes to Word, EPUB, and more, and converts DRM-free EPUB and FictionBook files with local Pandoc on desktop.
 - [Offline Charts](lode-offline-charts/) creates bar, line, and scatter charts from Markdown tables and project CSV or TSV files on desktop and mobile.
 - [IronCalc Spreadsheets](lode-ironcalc-spreadsheets/) edits Excel workbooks, CSV, and TSV files offline on desktop.
-- [Visual Workspace](lode-visual-workspace/) opens note graphs and property boards and creates, edits, or embeds JSON Canvas files on desktop and mobile.
+- [Visual Workspace](lode-visual-workspace/) opens graphs and session maps, and edits or exports JSON Canvas boards with note and media cards on desktop and mobile.
 - [Excalidraw](lode-excalidraw/) edits and embeds standalone and Markdown-wrapped drawings offline on desktop.
 - [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and adds Markdown conflict resolution and scheduled backups on compatible Lode desktop builds with Git installed.
-- [Project Terminal](lode-terminal/) opens an interactive shell in the current project folder on desktop.
-- [Ebook Reader](lode-ebook-reader/) opens DRM-free EPUBs on desktop with chapter filters, reading position, and searchable passage links on compatible builds.
+- [Project Terminal](lode-terminal/) opens a desktop shell in the project root or selected folder on compatible builds.
+- [Ebook Reader](lode-ebook-reader/) opens DRM-free EPUBs on desktop with passage links and saved position. Compatible builds also support passage search and Calibre imports.
 - [Document Preview](lode-document-preview/) opens formatted, read-only RTF attachments offline on desktop builds with Plugin API 15.
 - [Audio Transcription](lode-audio-transcription/) transcribes recordings on your desktop with Whisper, saves searchable WebVTT transcripts, and highlights cues during playback. After setup it works offline without uploading your recordings. See the plugin guide for package availability.
 
 See [Lode Docs](https://docs.lodenotes.com/settings/plugins/#downloadable-official-plugins) for installation and platform requirements, or browse the [community catalog](https://github.com/lode-notes/community-plugins) for third-party plugins.
+
+## Upgrading merged plugins
+
+Use these instructions once the replacement package appears in the catalog for your Lode build. Existing Markdown and attachments stay in the project.
+
+| Previous package | Upgrade path |
+| --- | --- |
+| **Spell Check**, **Writing Completions** | Update Spell Check to [Lode Writing Tools](lode-spell-check/). Copy your completion settings, then disable the standalone package. |
+| **Import Inbox**, **Project Importer**, **Loose Files** | Update Import Inbox to [Import & Capture](lode-import-inbox/). Disable any standalone copies and reapprove saved external folders. |
+| **Kanban Boards** | Enable [Tasks and Planning](lode-tasks-planning/) 0.5.0 or later on a compatible Lode build before disabling Kanban Boards. Existing board blocks remain editable. |
+| **Image Grids**, **Image Optimizer** | Use [Lode Images](lode-image-grids/). Existing grids still render; disable any standalone optimizer to avoid duplicate commands. |
 
 ## Release a plugin
 

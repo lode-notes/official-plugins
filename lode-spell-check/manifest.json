@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.3.2",
   "apiVersion": 15,
-  "description": "Check spelling, complete words and snippets, and get offline pronunciation suggestions, IPA, and optional playback.",
+  "description": "Check spelling, complete words and snippets, and review Japanese or Mandarin readings offline. Optional local tools add Arabic readings, IPA, and playback.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write"],
   "settings": [

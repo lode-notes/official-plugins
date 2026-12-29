@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.1.0",
   "apiVersion": 15,
-  "description": "Read EPUB books offline, find chapters, resume reading, and link to book passages.",
+  "description": "Read DRM-free EPUBs offline, resume where you stopped, and link to passages. Browse and import from Calibre on compatible desktop builds.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "attachments:read", "attachments:write", "folders:write"],
   "settings": [

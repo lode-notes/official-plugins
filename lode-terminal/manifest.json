@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.2.1",
   "apiVersion": 15,
-  "description": "Open an interactive shell in the current project folder. Works offline after installation.",
+  "description": "Open a desktop shell at the project root or in a note’s folder on compatible Lode builds. Set font size, scrollback, and cursor blink.",
   "permissions": ["terminal:open"],
   "platforms": ["desktop"],
   "commands": [{ "id": "open", "title": "Open Project Terminal" }],

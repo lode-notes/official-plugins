@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Show inline definitions from linked Markdown glossary notes without leaving Reading view or Live Preview.",
+  "description": "Look up definitions from linked Markdown glossary notes and automatically link terms in Reading view or with Project Publish.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "editor:extensions", "vault:read"],
   "settings": [

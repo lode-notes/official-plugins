@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.1.0",
   "apiVersion": 15,
-  "description": "Transcribe project recordings offline and follow timestamped transcripts during playback.",
+  "description": "Transcribe local recordings with Whisper after a one-time download. Search timestamped text, jump to cues, and correct transcripts without changing their timing.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "attachments:read", "attachments:write"],
   "settings": [

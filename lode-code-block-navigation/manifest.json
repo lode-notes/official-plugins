@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.2.1",
   "apiVersion": 15,
-  "description": "Adds Markdown heading jumps, syntax-aware Vim shortcuts, a code outline, and folding. Standard Vim keys like hjkl, w, and ciw work as usual.\n\nTurn on Vim-style editing in Keyboard shortcuts and grant Trusted app access and Editor extensions. In Normal mode in Source or Live Preview, try these keys.\n• ]h jumps to the next Markdown heading.\n• ]m jumps to the next function in the current code block.\n• vif selects the current function body.\n\nFunction shortcuts work in fenced JavaScript, JSX, TypeScript, TSX, Python, and Rust.",
+  "description": "Navigate Markdown headings and fenced code with syntax-aware Vim motions, text objects, an outline, and folding. Tree-sitter runs locally.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "editor:extensions"],
   "settings": [

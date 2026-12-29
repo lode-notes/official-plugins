@@ -2,6 +2,8 @@
 
 Arrange images in Markdown grids and edit project attachments offline on desktop builds with Plugin API 15. Existing Image Grids blocks work as written. If you installed the separate Image Optimizer package locally, disable or uninstall it to avoid duplicate tools.
 
+Check **Settings → Official plugins → Browse official** for a published package. If it isn’t listed, use the build steps below on a compatible desktop build.
+
 ## Create and reorder a grid
 
 Grids appear in Reading view and Live Preview. Wide panes fit several images across; narrow panes stack them.

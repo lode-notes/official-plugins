@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.4.0",
   "apiVersion": 15,
-  "description": "Export selected notes as a searchable website and preview changes live in your desktop browser.",
+  "description": "Publish selected Markdown notes as a searchable multilingual website with navigation and redirects. Preview changes live on compatible desktop builds.",
   "platforms": [
     "desktop",
     "mobile"

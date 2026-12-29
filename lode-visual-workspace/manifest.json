@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.6.0",
   "apiVersion": 15,
-  "description": "Explore note graphs, retrace session branches, group notes by property, and edit JSON Canvas boards.",
+  "description": "Explore note graphs and session branches. Edit JSON Canvas boards with note and media cards, and export them as PNG.",
   "platforms": [
     "desktop",
     "mobile"

@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.3.1",
   "apiVersion": 15,
-  "description": "Review history and diffs, restore note revisions, commit changes, and schedule free Git backups to your own remote.",
+  "description": "Preview note restores and outgoing pushes, resolve Markdown conflicts, and schedule free backups of commits to your own Git remote.",
   "platforms": [
     "desktop"
   ],

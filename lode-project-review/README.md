@@ -1,5 +1,7 @@
 # Project Review
 
+Check **Settings → Official plugins → Browse official** for a published release. If it isn’t listed, build and install the package from a file on a compatible desktop build.
+
 Run **Open project review** from Lode’s command palette to scan the current project:
 
 - **Broken links** lists Markdown links, wikilinks, and embeds whose local file cannot be resolved. It skips web links, links to other projects, and missing sections within an existing file.
