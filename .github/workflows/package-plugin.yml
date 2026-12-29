@@ -23,7 +23,7 @@ jobs:
           - { runner: ubuntu-22.04, platform: linux-x86_64, extension: '' }
           - { runner: ubuntu-22.04-arm, platform: linux-aarch64, extension: '' }
           - { runner: macos-15-intel, platform: macos-x86_64, extension: '' }
-          - { runner: macos-15, platform: macos-aarch64, extension: '' }
+          - { runner: macos-26, platform: macos-aarch64, extension: '' }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
