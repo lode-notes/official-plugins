@@ -288,6 +288,18 @@
       "tag": "lode-terminal-v0.2.0",
       "asset": "lode-tools.terminal-0.2.0.lode-plugin",
       "sha256": "245fa699fc1473470da4945c24064c0523cf0c09fddfc7a6002333be132ab35d"
+    },
+    {
+      "id": "lode-tools.audio-transcription",
+      "name": "Audio Transcription",
+      "author": "Lode",
+      "description": "Transcribe local recordings with Whisper after a one-time download. Search timestamped text, jump to cues, and correct transcripts without changing their timing.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-audio-transcription-v0.1.0",
+      "asset": "lode-tools.audio-transcription-0.1.0.lode-plugin",
+      "sha256": "22bd1587c7f5cd3b19c5a273e29a0603ff95337585c07d3e23a8b091fe2475c4"
     }
   ],
   "blocked": []
