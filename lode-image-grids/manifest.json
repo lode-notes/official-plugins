@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.3.0",
   "apiVersion": 15,
-  "description": "Arrange Markdown image grids and crop, rotate, resize, redact, convert, or compress project images offline.",
+  "description": "Arrange and edit project images, and search photos and handwriting with an optional local vision model.",
   "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write", "attachments:read", "attachments:write"],
   "platforms": ["desktop"],
   "settings": [
@@ -38,6 +38,49 @@
       "type": "select",
       "default": "Black",
       "options": ["Black", "White"]
+    },
+    {
+      "id": "image-search-photos",
+      "label": "Search what photos show",
+      "description": "Index visible subjects and colors, including in images with no text.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "image-search-handwriting",
+      "label": "Recognize handwriting",
+      "description": "Index handwritten lines and their positions.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "image-search-language",
+      "label": "Handwriting language",
+      "description": "Give the vision model a language hint when transcribing handwriting.",
+      "type": "select",
+      "default": "Auto",
+      "options": ["Auto", "English", "French", "German", "Spanish", "Chinese", "Japanese", "Korean"]
+    },
+    {
+      "id": "image-search-include",
+      "label": "Image search folders",
+      "description": "Comma-separated project-relative folders to index. Leave blank to include the whole project.",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "id": "image-search-exclude",
+      "label": "Skip image search folders",
+      "description": "Comma-separated project-relative folders to skip, including their subfolders.",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "id": "image-search-automatic",
+      "label": "Update image search automatically",
+      "description": "Check for new or changed images once a minute while the Search images view is mounted.",
+      "type": "toggle",
+      "default": false
     }
   ],
   "markdownBlocks": [{ "id": "grid", "body": "markdown" }]

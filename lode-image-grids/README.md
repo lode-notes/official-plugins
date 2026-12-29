@@ -38,6 +38,22 @@ Lode Images processes static images up to 32 MiB, 8,192 pixels per side, and 32 
 
 The plugin uses trusted WebView and Markdown extension access for rendering, editor read/write access for undoable edits, and project attachment read/write access for optimization. Grids use Lode's existing attachment and remote-image handling.
 
+## Search photos and handwriting
+
+On a desktop build with the local image-search bridge, install Lode Images from the official catalog and run **Search images** from the command palette. Set up the local model before clicking **Update index**. Search for a visible subject in English, such as `red bike`, even in a photo without text, or enter a word or phrase from a handwritten line in its original language. Click a result to preview the image and highlight the region when the model supplied a usable box. Recognition and box placement can be inaccurate, especially for faint or crowded writing, small objects, and long pages.
+
+### Set up the local model
+
+Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) build with `llama-server`. For example, start it with the [Qwen3-VL 2B Instruct vision model](https://huggingface.co/ggml-org/Qwen3-VL-2B-Instruct-GGUF):
+
+```shell
+llama-server -hf ggml-org/Qwen3-VL-2B-Instruct-GGUF:Q8_0 --alias lode-images --host 127.0.0.1 --port 8080 -c 8192 -np 1
+```
+
+The first run downloads about 2.3 GB for the model and its vision projector. After that, llama.cpp can load the cached files or use `-m` and `--mmproj` with local copies. Keep the server running while indexing. Lode sends a resized copy of each selected project image to the loopback server, without its filename. The model isn't bundled with Lode or the plugin.
+
+Indexing is manual by default and processes PNG, JPEG, and WebP attachments up to 32 MiB, one at a time. Settings let you turn photo and handwriting indexing on or off independently, give the model a handwriting-language hint, include or exclude project folders, and check for changes automatically while the search view is open. The local index stores recognized text and regions in the desktop WebView profile. Unchanged images are reused when updating the index. After changing the model, use **Clear index**, then **Update index** to rebuild. Turn automatic updates off if you want the index to stay empty.
+
 ## Development
 
 Run `npm ci`, `npm test`, and `npm run build` with Node.js 22.13 or newer. The build writes the installable package and catalog entry to `dist/`. See the [official release process](../README.md#release-a-plugin).

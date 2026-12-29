@@ -7,7 +7,7 @@ Install published plugins in **Settings → Official plugins → Browse official
 - [Lode AI](lode-ai/) uses local or hosted models on desktop. Follow source citations, run Markdown workflows, or review proposed edits. Compatible builds also offer folder-scoped MCP access.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions in Reading view and Live Preview, and can automatically link terms in Reading view and with Project Publish on desktop.
-- [Lode Images](lode-image-grids/) arranges Markdown image grids and crops, rotates, resizes, redacts, converts, and compresses attachments offline on desktop builds with Plugin API 15.
+- [Lode Images](lode-image-grids/) arranges Markdown image grids and edits attachments offline on desktop builds with Plugin API 15. Compatible desktop builds can also [search photo contents and handwriting](lode-image-grids/#search-photos-and-handwriting) with a local vision model.
 - [Lode Writing Tools](lode-spell-check/) checks spelling, completes project terms, expands snippets, and suggests pronunciation offline in Source and Live Preview. Mishkal and eSpeak NG are optional local desktop tools.
 - [Code Block Navigation](lode-code-block-navigation/) adds offline Vim motions, syntax text objects, code outlines, and folding for JavaScript, JSX, TypeScript, TSX, Python, and Rust fences on compatible desktop builds. It also adds Markdown heading and section navigation.
 - [Bases Map](lode-bases-map/) plots notes from a Base on an offline world map on desktop builds with Plugin API 15.

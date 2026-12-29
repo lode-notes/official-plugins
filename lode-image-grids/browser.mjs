@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 const appDir = process.env.LODE_APP_DIR;
 
-test('Lode Images edits grids and saves cropped, rotated, resized, and redacted attachments', { skip: !appDir, timeout: 90_000 }, async (t) => {
+test('Lode Images grid editing, attachment editing, and image search', { skip: !appDir, timeout: 90_000 }, async (t) => {
   const fromApp = (path) => import(pathToFileURL(resolve(appDir, `node_modules/${path}`)));
   const { chromium } = await fromApp('playwright-core/index.mjs');
   const { createServer } = await fromApp('vite/dist/node/index.js');
@@ -296,6 +296,85 @@ test('Lode Images edits grids and saves cropped, rotated, resized, and redacted 
     const row = [0, 255, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255];
     assert.deepEqual(result, { width: 3, height: 2, pixels: [...row, ...row] });
     assert.equal(await page.evaluate(() => window.optimizerTest.dispose()), 0);
+
+    await page.evaluate(async (webview) => {
+      const search = new Function(`${webview}\nreturn ImageSearch;`)();
+      const root = document.body.appendChild(document.createElement('section'));
+      const canvas = Object.assign(document.createElement('canvas'), { width: 40, height: 20 });
+      canvas.getContext('2d').fillRect(5, 5, 15, 10);
+      const png = await new Promise((resolve) => canvas.toBlob(resolve));
+      const bytes = new Uint8Array(await png.arrayBuffer());
+      const path = 'photos/IMG_1234.png';
+      const file = { path, size: bytes.length, stamp: 'image-search-fixture' };
+      const controller = new AbortController();
+      let mount, cleanup;
+      const calls = { inference: 0, opened: null };
+      const api = {
+        document, platform: 'desktop', project: 'image-search-fixture', settings: {},
+        projectFiles: {
+          attachmentPaths: () => [path],
+          stat: async () => file,
+          read: async () => bytes,
+        },
+        imageSearch: {
+          t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]),
+          async recognize(image, prompt) {
+            if (!image.startsWith('data:image/jpeg;base64,/9j/') || !prompt.includes('handwritten lines')) {
+              throw new Error('Unexpected model input');
+            }
+            calls.inference++;
+            return JSON.stringify({
+              photos: [{ text: 'red bicycle, red bike', box: [125, 250, 500, 750] }],
+              handwriting: [{ text: 'Meet at noon', box: [200, 400, 800, 600] }],
+            });
+          },
+        },
+        addStyle: (css) => { document.head.appendChild(document.createElement('style')).textContent = css; },
+        workspace: {
+          registerView: (_id, _title, callback) => { mount = callback; },
+          openView: () => { cleanup = mount(root, { signal: controller.signal }); },
+          openFile: async (path) => { calls.opened = path; },
+        },
+        commands: { register: (_id, command) => command.run({ pane: 0 }) },
+      };
+      search.activate({ ...api, imageSearch: undefined, commands: { register: () => { throw new Error('Missing grant'); } } });
+      search.activate(api);
+      window.imageSearchFixture = {
+        calls,
+        changeImage: () => { file.stamp += '-changed'; },
+        stop: () => { controller.abort(); cleanup(); },
+      };
+    }, webview);
+    const search = page.locator('.lode-image-search');
+    const query = search.getByRole('searchbox', { name: 'Search indexed images' });
+    await search.getByText('Indexed images: 0', { exact: true }).waitFor();
+    await search.getByRole('button', { name: 'Update index' }).click();
+    await search.getByText('Image index is up to date.').waitFor();
+    await query.fill('red bike');
+    await search.getByText('Matches: 1 · Indexed images: 1').waitFor();
+    await search.getByRole('button', { name: 'photos/IMG_1234.png' }).click();
+    const highlight = search.locator('.lode-image-search-preview span');
+    await highlight.waitFor();
+    assert.equal(await highlight.evaluate((node) => node.style.inset), '25% 50% 25% 12.5%');
+    await query.fill('meet at noon');
+    await search.getByText('Handwriting: Meet at noon').waitFor();
+    await search.getByRole('button', { name: 'photos/IMG_1234.png' }).click();
+    await search.getByRole('button', { name: 'Open original image' }).click();
+    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.opened), 'photos/IMG_1234.png');
+    await search.getByRole('button', { name: 'Update index' }).click();
+    await page.waitForFunction(() => !document.querySelector('.lode-image-search button').disabled);
+    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.inference), 1);
+    await page.evaluate(() => window.imageSearchFixture.changeImage());
+    await search.getByRole('button', { name: 'photos/IMG_1234.png' }).click();
+    await search.getByText('The image is unavailable or changed. Update the index and try again.').waitFor();
+    await search.getByRole('button', { name: 'Update index' }).click();
+    await page.waitForFunction(() => !document.querySelector('.lode-image-search button').disabled);
+    assert.equal(await page.evaluate(() => window.imageSearchFixture.calls.inference), 2);
+    await search.getByRole('button', { name: 'Clear index' }).click();
+    await search.getByText('Image search index cleared.').waitFor();
+    assert.equal(await search.getByRole('button', { name: 'photos/IMG_1234.png' }).count(), 0);
+    assert.equal(await highlight.count(), 0);
+    await page.evaluate(() => window.imageSearchFixture.stop());
   } catch (error) {
     t.diagnostic(String(error));
     throw error;
