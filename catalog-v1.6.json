@@ -125,13 +125,13 @@
       "id": "lode-tools.tasks-planning",
       "name": "Tasks and Planning",
       "author": "Lode",
-      "description": "Plan Markdown tasks with an inbox, calendar, agenda, Kanban, recurrence, dependencies, and live task queries.",
-      "version": "0.2.0",
+      "description": "Plan Markdown tasks, edit inline Kanban boards, and see contact and project timelines in Bases.",
+      "version": "0.5.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-tasks-planning-v0.2.0",
-      "asset": "lode-tools.tasks-planning-0.2.0.lode-plugin",
-      "sha256": "fb63f7b6df4aee273f36c62883a0ae5edd131efc9e7d5bcc47bced9d48f283f0"
+      "tag": "lode-tasks-planning-v0.5.0",
+      "asset": "lode-tools.tasks-planning-0.5.0.lode-plugin",
+      "sha256": "14477e5e67883159337bb380964ed9d4f8a79a1be8be4a155240b1a68cf498c9"
     },
     {
       "id": "lode-tools.pandoc-export",
@@ -228,18 +228,6 @@
       "tag": "lode-code-block-navigation-v0.2.1",
       "asset": "lode-tools.code-block-navigation-0.2.1.lode-plugin",
       "sha256": "5d65ebc4c9787a3e9a66468a7328cb549a62d77b231d729419104ea4e64a1587"
-    },
-    {
-      "id": "lode-tools.kanban",
-      "name": "Kanban Boards",
-      "author": "Lode",
-      "description": "Standalone Markdown Kanban boards with custom columns and archives. These boards are also supported by upcoming Tasks and Planning releases on compatible Lode builds.",
-      "version": "0.1.0",
-      "apiVersion": 15,
-      "repository": "lode-notes/official-plugins",
-      "tag": "lode-kanban-v0.1.0",
-      "asset": "lode-tools.kanban-0.1.0.lode-plugin",
-      "sha256": "6dbdd9c4d8821279925b94900b1d6402bacbbb0f5d3865759de5a065e97c68aa"
     },
     {
       "id": "lode-tools.runbooks",
