@@ -207,15 +207,15 @@
     },
     {
       "id": "lode-tools.spell-check",
-      "name": "Spell Check",
+      "name": "Lode Writing Tools",
       "author": "Lode",
-      "description": "Choose an offline spelling dictionary for Markdown prose in Source and Live Preview.",
-      "version": "0.1.0",
+      "description": "Check spelling, complete words and snippets, and review Japanese or Mandarin readings offline. Optional local tools add Arabic readings, IPA, and playback.",
+      "version": "0.3.2",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-spell-check-v0.1.0",
-      "asset": "lode-tools.spell-check-0.1.0.lode-plugin",
-      "sha256": "ff9a2ef5bef8f2d46d6c14717646894c59e670125d5e9111253c9780842c49b2"
+      "tag": "lode-spell-check-v0.3.2",
+      "asset": "lode-tools.spell-check-0.3.2.lode-plugin",
+      "sha256": "8af573a6579b974da36e763024b7c3fc8ff8e2fa4930623aabcf9c8ddc2e5d95"
     },
     {
       "id": "lode-tools.code-block-navigation",
@@ -240,18 +240,6 @@
       "tag": "lode-runbooks-v0.1.1",
       "asset": "lode-tools.runbooks-0.1.1.lode-plugin",
       "sha256": "fc50d41e8a4d6ccd7162dd9f8ffc069777dad3e58c36a981e322cacfe8935a28"
-    },
-    {
-      "id": "lode-tools.completions",
-      "name": "Writing Completions",
-      "author": "Lode",
-      "description": "Standalone offline word completion and Markdown snippets. These tools are also part of the upcoming Lode Writing Tools package.",
-      "version": "0.1.0",
-      "apiVersion": 15,
-      "repository": "lode-notes/official-plugins",
-      "tag": "lode-completions-v0.1.0",
-      "asset": "lode-tools.completions-0.1.0.lode-plugin",
-      "sha256": "330bb795d5feb32d2f423e83f09410d286f112484101785f3b49536edfd020ce"
     },
     {
       "id": "lode-tools.terminal",
