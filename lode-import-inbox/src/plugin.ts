@@ -5,8 +5,9 @@ import InboxConfiguration from './InboxConfiguration.svelte';
 import { InboxSession } from './session.svelte';
 import type { SavedMounts } from './external-source';
 import { activate as activateLooseFiles } from './loose-files/webview.js';
+import { activateScanner, type ScannerHost } from './scanner/plugin';
 
-export function activate(api: ProjectHost & { files?: { mounts?: SavedMounts } }) {
+export function activate(api: ProjectHost & ScannerHost & { files?: { mounts?: SavedMounts } }) {
   const { notes, projectFiles, conversion } = api;
   const openNote = notes?.open;
   if (!notes || !openNote || !projectFiles || !conversion) throw new Error('Update Lode to use Import Inbox.');
@@ -32,5 +33,6 @@ export function activate(api: ProjectHost & { files?: { mounts?: SavedMounts } }
     return () => { void unmount(component); };
   } });
   activateLooseFiles(api);
+  activateScanner(api);
   return () => { unwatch(); session.stop(); };
 }

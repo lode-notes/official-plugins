@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { createServer } from 'vite';
+import { PDFDocument } from 'pdf-lib';
 
 const app = process.env.LODE_APP_DIR ? resolve(process.env.LODE_APP_DIR) : fileURLToPath(new URL('../../Lode/', import.meta.url));
 const requireApp = createRequire(resolve(app, 'package.json'));
@@ -58,6 +59,7 @@ test('browses external files and reviews and retries imports in the same plugin'
       const directories = new Set([root]);
       const opened = new Map();
       const unreadable = new Set();
+      const failedMoves = new Set();
       let handle = 0;
       let polls = 0;
       let stamp = 0;
@@ -72,8 +74,11 @@ test('browses external files and reviews and retries imports in the same plugin'
       };
       window.fixture = {
         read: (name) => data.has(root + '/' + name) ? decoder.decode(data.get(root + '/' + name).bytes) : null,
+        bytes: (name) => [...data.get(root + '/' + name).bytes],
+        names: () => [...data.keys()].map((key) => key.slice(root.length + 1)),
         write: (name, source) => write(root + '/' + name, encoder.encode(source)),
         failOnce: (name) => unreadable.add(root + '/' + name),
+        failMoveOnce: (name) => failedMoves.add(root + '/' + name),
         polls: () => polls,
         writeExternal: (name, source) => write(external + '/' + name, encoder.encode(source)),
         removeExternal: (name) => data.delete(external + '/' + name),
@@ -140,10 +145,14 @@ test('browses external files and reviews and retries imports in the same plugin'
             case 'plugin:resources|close': opened.delete(rid); return;
             case 'plugin:fs|remove': data.delete(path); return;
             case 'move_project_file':
+              if (failedMoves.delete(args.destination)) throw new Error('Temporarily unable to save this file.');
               if (data.has(args.destination)) throw new Error('File exists');
               data.set(args.destination, data.get(args.source));
               data.delete(args.source);
               return;
+            case 'save_project_text':
+              write(path, encoder.encode(args.markdown));
+              return null;
             case 'community_settings': return { enabled: true, safeMode: false, officialRepository: listing.repository };
             case 'community_plugins': return localStorage.getItem(installedKey) ? [plugin] : [];
             case 'community_catalog': return { plugins: [listing], stale: false };
@@ -224,6 +233,51 @@ test('browses external files and reviews and retries imports in the same plugin'
     await settings.getByText('Queue preferences saved.', { exact: true }).waitFor();
     await settings.getByRole('button', { name: 'Resume watching', exact: true }).click();
     await official.getByRole('button', { name: 'Close dialog' }).click();
+
+    const photo = async (width, height, color) => Buffer.from(await page.evaluate(([w, h, fill]) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const context = canvas.getContext('2d');
+      context.fillStyle = fill;
+      context.fillRect(0, 0, w, h);
+      return canvas.toDataURL().split(',')[1];
+    }, [width, height, color]), 'base64');
+    const portrait = { name: 'receipt.png', mimeType: 'image/png', buffer: await photo(160, 280, 'tan') };
+    const landscape = { name: 'whiteboard.png', mimeType: 'image/png', buffer: await photo(320, 180, 'blue') };
+    await run('Scan into current note');
+    const scanner = page.getByRole('dialog', { name: 'Scan into current note' });
+    const photos = scanner.locator('input[type=file]');
+    await photos.setInputFiles([portrait, landscape]);
+    await scanner.getByLabel('Page', { exact: true }).selectOption({ label: '2 / 2' });
+    await scanner.getByRole('button', { name: 'Move earlier' }).click();
+    await scanner.getByRole('button', { name: 'Crop corner 1' }).press('Shift+ArrowRight');
+    await scanner.getByRole('button', { name: 'Rotate clockwise' }).click();
+    await scanner.getByLabel('Cleanup').selectOption('High contrast');
+    await scanner.getByRole('button', { name: 'Preview cleaned page' }).click();
+    await scanner.getByAltText('Cleaned scan preview').waitFor();
+    await scanner.getByRole('button', { name: 'Attach PDF to note' }).click();
+    await scanner.waitFor({ state: 'hidden' });
+    const pdf = await PDFDocument.load(Uint8Array.from(await page.evaluate(() => window.fixture.bytes('Scan.pdf'))));
+    assert.equal(pdf.getPageCount(), 2);
+    const rotatedRatio = pdf.getPage(0).getHeight() / pdf.getPage(0).getWidth();
+    assert.ok(rotatedRatio > 1.7 && rotatedRatio < 1.76, `Unexpected first-page aspect ratio: ${rotatedRatio}`);
+    assert.ok(pdf.getPage(1).getHeight() / pdf.getPage(1).getWidth() > 1.7);
+
+    await run('Scan into current note');
+    await scanner.getByLabel('Capture type').selectOption({ label: 'Business card' });
+    await photos.setInputFiles(landscape);
+    await scanner.getByLabel('Full name').fill('Casey Example');
+    await scanner.getByLabel('Email').fill('casey@example.org');
+    await page.evaluate(() => window.fixture.failMoveOnce('Contact - Casey Example.md'));
+    await scanner.getByRole('button', { name: 'Create contact note' }).click();
+    await scanner.getByRole('alert').getByText(/Saved Business card\.jpg/u).waitFor();
+    await scanner.getByRole('button', { name: 'Retry save' }).click();
+    await scanner.waitFor({ state: 'hidden' });
+    const card = await page.evaluate(() => window.fixture.read('Contact - Casey Example.md'));
+    assert.match(card, /type: contact[\s\S]*email: casey@example\.org[\s\S]*!\[Business card\]\(Business%20card\.jpg\)/u);
+    await page.waitForFunction(() => window.fixture.read('Home.md').includes('Contact%20-%20Casey%20Example.md'));
+    assert.match(await page.evaluate(() => window.fixture.read('Home.md')), /\[Scanned document\]\(Scan\.pdf\)/u);
+    assert.deepEqual(await page.evaluate(() => window.fixture.names().filter((name) => name.startsWith('Business card'))), ['Business card.jpg']);
+
     await run('Browse folder beside editor');
     const looseFiles = page.getByRole('region', { name: 'Loose Files' });
     await page.evaluate(() => {

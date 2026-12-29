@@ -4,6 +4,38 @@ import { defaultInboxRule, inboxDestination, inboxFormat, matchingRule, outputPa
 import { prepareInboxDraft } from './src/convert.ts';
 import { importedInboxNote, inboxReceipt, inboxRecord } from './src/receipt.ts';
 import { fingerprintFile } from './src/fingerprint.ts';
+import { fullPage, moveCorner, projectPage } from './src/scanner/geometry.ts';
+import { contactFile, fileLink, readCard } from './src/scanner/contact.ts';
+import { parse } from 'yaml';
+
+test('rectifies a perspective crop and rejects a corner that would cross an edge', () => {
+  const original = fullPage();
+  const corners = moveCorner(original, 0, { x: .18, y: .25 });
+  assert.equal(moveCorner(corners, 0, { x: .9, y: .9 }), corners);
+  const project = projectPage(corners);
+  for (const [i, { x, y }] of original.entries()) {
+    const source = project(x, y);
+    assert.ok(Math.abs(source.x - corners[i].x) < 1e-9);
+    assert.ok(Math.abs(source.y - corners[i].y) < 1e-9);
+  }
+  const center = project(.5, .5);
+  // A projective map sends the center to the intersection of the crop's diagonals.
+  assert.ok(Math.abs(center.x + center.y - 1) < 1e-9);
+});
+
+test('suggests contact properties and writes editable YAML with a relative scan link', async () => {
+  const fields = readCard('Ada Example\nStudio North\nEngineering Manager\nada@example.org\n+1 (555) 010-1234\nhttps://example.org');
+  assert.deepEqual(fields, {
+    name: 'Ada Example', company: 'Studio North', role: 'Engineering Manager', email: 'ada@example.org',
+    phone: '+1 (555) 010-1234', website: 'https://example.org', address: '',
+  });
+  const file = contactFile({ ...fields, name: 'Ada: Example', address: '1 Main St #200' }, 'People/Business card (2).jpg');
+  assert.equal(file.name, 'Contact - Ada Example.md');
+  const [, yaml, body] = (await file.text()).split('---\n');
+  assert.deepEqual(parse(yaml), { type: 'contact', ...fields, name: 'Ada: Example', address: '1 Main St #200' });
+  assert.match(body, /!\[Business card\]\(Business%20card%20%282%29\.jpg\)/u);
+  assert.equal(fileLink('People/A #1.md', 'Contact note'), '[Contact note](A%20%231.md)');
+});
 
 const conversion = { table: (text) => {
   assert.match(text, /Name[,\t]Cost\r?\n/);

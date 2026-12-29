@@ -40,7 +40,9 @@ const sandbox = await buildSandbox({
 });
 const lock = JSON.parse(await readFile(new URL('./package-lock.json', import.meta.url), 'utf8'));
 const sandboxInputs = Object.keys(sandbox.metafile.inputs);
-const licenses = await Promise.all(Object.keys(lock.packages).filter((path) => path && sandboxInputs.some((input) => input.startsWith(path + '/')))
+const webviewInputs = Object.keys(script.modules).map((path) => path.replaceAll('\\', '/'));
+const dependencies = Object.keys(lock.packages).filter(Boolean);
+const licensesFor = (paths) => Promise.all(paths
   .map(async (path) => {
     const directory = new URL('./' + path + '/', import.meta.url);
     const license = (await readdir(directory)).find((name) => /^licen[cs]e(?:\..+)?$/iu.test(name));
@@ -48,8 +50,11 @@ const licenses = await Promise.all(Object.keys(lock.packages).filter((path) => p
     return path.replace(/^node_modules\//u, '') + ':\n' + await readFile(new URL(license, directory), 'utf8');
   }));
 const importerLicense = await readFile(new URL('./src/project-importer/LICENSE', import.meta.url), 'utf8');
-const code = '/*\n' + [importerLicense, ...licenses].join('\n').replaceAll('*/', '* /') + '\n*/\n' + sandbox.outputFiles[0].text;
-const bundle = JSON.stringify({ format: 1, manifest, code, webview }) + '\n';
+const notice = (licenses) => '/*\n' + licenses.join('\n').replaceAll('*/', '* /') + '\n*/\n';
+const sandboxLicenses = await licensesFor(dependencies.filter((path) => sandboxInputs.some((input) => input.startsWith(path + '/'))));
+const webviewLicenses = await licensesFor(dependencies.filter((path) => webviewInputs.some((input) => input.includes('/' + path + '/'))));
+const code = notice([importerLicense, ...sandboxLicenses]) + sandbox.outputFiles[0].text;
+const bundle = JSON.stringify({ format: 1, manifest, code, webview: notice(webviewLicenses) + webview }) + '\n';
 checkPluginPackageSize(bundle);
 
 const asset = `${id}-${version}.lode-plugin`;

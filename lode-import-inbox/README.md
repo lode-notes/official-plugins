@@ -1,8 +1,19 @@
 # Import & Capture
 
-Install and enable **Import & Capture** from Lode's official catalog. It brings together Import Inbox, Project Importer, and Loose Files in one Plugin API v15 package.
+Install and enable **Import & Capture** from Lode's official catalog. It brings together document scanning, Import Inbox, Project Importer, and Loose Files in one Plugin API v15 package.
 
 If you already have Import Inbox, update it to keep your inbox rules and import history. Disable or uninstall the standalone Project Importer and Loose Files if you have them installed, so each command appears once. Saved external-folder access is scoped to the plugin release: choose the folders again after switching or updating, and re-pin your Loose Files locations as needed. Existing notes and attachments stay in the project.
+
+## Document scanner
+
+1. Open a Markdown note for editing and run **Scan into current note** from the command palette or editor menu.
+2. Tap **Take photo** on mobile, or use **Choose photos…** on mobile or desktop. If the system camera is unavailable, use the picker to import an existing photo.
+3. Drag the four corners to straighten each page. Rotate the result, choose color, grayscale, or high contrast, and use **Preview cleaned page** to check it. Add up to 16 pages and use **Move earlier** and **Move later** to set their order.
+4. Select **Attach PDF to note**. Lode saves an image-only PDF beside the note and adds a Markdown link at the end.
+
+For a business card, choose **Business card** before adding a photo. Select **Recognize card text** to suggest contact details, then review and edit them. You can also enter them by hand. **Create contact note** saves a separate Markdown note with contact properties and the cleaned card image, then links it from the current note. The first use of a recognition language may download OCR files; recognition runs on the device. Photos are not uploaded for processing.
+
+Under the plugin's settings, set **Default scan cleanup**, **Scan resolution (long edge, pixels)**, and **Business card recognition language**. The plugin requests editor access to add links to the current note. Photos can be up to 25 MiB each and 96 MiB in total. If a file saves but Lode can't insert its link, it stays in the note's folder; use **Retry save** in the open scanner to try again without duplicating it.
 
 ## Import Inbox
 

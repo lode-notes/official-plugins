@@ -2,9 +2,9 @@
   "id": "lode-tools.import-inbox",
   "name": "Import & Capture",
   "author": "Lode",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "apiVersion": 15,
-  "description": "Review watched files, preview and migrate note exports, and browse external folders beside the desktop editor.",
+  "description": "Scan documents and business cards, review watched files, and import note exports.",
   "platforms": [
     "desktop",
     "mobile"
@@ -15,7 +15,14 @@
     "vault:write",
     "folders:write",
     "attachments:read",
-    "attachments:write"
+    "attachments:write",
+    "editor:read",
+    "editor:write"
+  ],
+  "settings": [
+    { "id": "scan-cleanup", "type": "select", "label": "Default scan cleanup", "options": ["Color", "Grayscale", "High contrast"], "default": "Color" },
+    { "id": "scan-resolution", "type": "select", "label": "Scan resolution (long edge, pixels)", "options": ["1600", "2400", "3200"], "default": "2400" },
+    { "id": "card-ocr-language", "type": "select", "label": "Business card recognition language", "options": ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Japanese", "Chinese (Simplified)"], "default": "English" }
   ],
   "commands": [
     { "id": "import", "title": "Open Project Importer" }
