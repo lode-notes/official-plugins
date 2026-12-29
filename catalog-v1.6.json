@@ -162,12 +162,12 @@
       "name": "IronCalc Spreadsheets",
       "author": "Lode",
       "description": "Edit Excel workbooks with live formulas, and edit CSV and TSV files offline.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-ironcalc-spreadsheets-v0.1.0",
-      "asset": "lode-tools.ironcalc-spreadsheets-0.1.0.lode-plugin",
-      "sha256": "e8064f5e4e06a2f28cf48b5ed2cec31547b19a5fc972f39c7e4f9a3dad326a68"
+      "tag": "lode-ironcalc-spreadsheets-v0.1.1",
+      "asset": "lode-tools.ironcalc-spreadsheets-0.1.1.lode-plugin",
+      "sha256": "4378b854107a22568e17f87539ad46ebe3fd8b01493897687799f14f656b54a7"
     },
     {
       "id": "lode-tools.excalidraw",
