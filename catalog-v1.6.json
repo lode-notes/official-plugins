@@ -324,6 +324,18 @@
       "tag": "lode-image-grids-v0.3.0",
       "asset": "lode-tools.image-grids-0.3.0.lode-plugin",
       "sha256": "02ed2188297b26513da5d62397351c1b865175056a59aef001eb3349305f67ae"
+    },
+    {
+      "id": "lode-tools.meeting-notes",
+      "name": "Meeting Notes",
+      "author": "Lode",
+      "description": "Create and reopen Markdown meeting notes from local iCalendar exports.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-meeting-notes-v0.1.0",
+      "asset": "lode-tools.meeting-notes-0.1.0.lode-plugin",
+      "sha256": "022040c9e3683d7e6fd676a8099a72e0ede4a83b7e13cd4e3bf01a2967e349b4"
     }
   ],
   "blocked": []
