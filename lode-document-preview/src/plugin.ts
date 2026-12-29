@@ -1,4 +1,5 @@
 import type { PluginProjectFiles, TrustedPluginContextV15 } from '@lode/plugin-sdk';
+import { registerOfficeSearch } from './office-search';
 import { renderRtf } from './rtf';
 import styles from './style.css';
 
@@ -8,6 +9,7 @@ export function activate(api: TrustedPluginContextV15) {
   if (api.platform !== 'desktop' || !api.projectFiles) return;
   const files = api.projectFiles;
   api.addStyle(styles);
+  registerOfficeSearch(api, files);
   api.workspace.registerFileViewer('rtf', (root, { path, signal }) => {
     const reader = document.createElement('section');
     reader.className = 'lode-document-preview';

@@ -1,6 +1,22 @@
 # Document Preview
 
-Check **Settings → Official plugins → Browse official** for a published release, or build and install the package from a file. This plugin handles RTF; Lode’s built-in preview handles Word `.docx`.
+Check **Settings → Official plugins → Browse official** for a published release, or build and install the package from a file.
+
+## Search Word, Excel, and PowerPoint
+
+On a desktop build with the `workspace.registerAttachmentSearch` capability, enable Document Preview and grant attachment read access for a local project. Open **Project Search** and enter a word or phrase. For example, `ext:xlsx "quarterly budget"` searches Excel workbooks. Select an excerpt to highlight the hit in a read-only text view.
+
+| Format | Text indexed | Where a result opens |
+| --- | --- | --- |
+| Word (`.docx`) | Body paragraphs, including text in tables | Paragraph |
+| Excel (`.xlsx`) | Cell text and stored values, including cached formula results | Sheet and cell address |
+| PowerPoint (`.pptx`) | Text on slides in presentation order | Slide |
+
+The plugin uses Lode's local attachment index. New or changed files can take a moment to appear. In the plugin settings, enable or disable each format and choose how many neighboring passages to show. Opening an attachment from **Files** still uses its usual viewer.
+
+Search works offline and does not require Office. It skips legacy `.doc`, `.xls`, and `.ppt` files, password-protected files, and files above 32 MiB or the extraction limits. It does not perform OCR, search speaker notes, or recalculate formulas. Excel numbers are indexed as stored, so their display formatting may differ.
+
+## Preview rich text
 
 Open an `.rtf` attachment from the **Files** tree in Lode Desktop with Plugin API 15. The plugin opens a read-only tab with a scrollable page. Common text formatting, paragraph alignment, document colors, and embedded PNG and JPEG images are preserved where supported by [rtf.js](https://github.com/tbluemel/rtf.js). Text can be selected and copied.
 
@@ -10,6 +26,6 @@ In the plugin's settings, choose the default zoom and whether previews use a cen
 
 ## Build and test
 
-Run `npm ci`, `npm test`, and `npm run build`. Install the `.lode-plugin` from `dist/` in a compatible desktop build. In a test project, approve the plugin's access, then open an RTF attachment with formatted text and an embedded image. Check that the preview opens from the file tree and does not offer editing controls.
+Run `npm ci`, `npm test`, and `npm run build`. Install the `.lode-plugin` from `dist/` in a compatible desktop build. In a test project, approve the plugin’s access, open a formatted RTF from **Files**, and search for distinctive text in each supported Office format. Check that each result highlights the expected location.
 
-The package bundles the MIT-licensed rtf.js and its Apache-2.0-licensed SheetJS code-page data.
+The package bundles the MIT-licensed rtf.js, its Apache-2.0-licensed SheetJS code-page data, and BSD-3-Clause-licensed zip.js.

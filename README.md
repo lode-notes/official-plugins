@@ -29,7 +29,7 @@ Install published plugins in **Settings → Official plugins → Browse official
 - [Project Git](lode-project-git/) reviews diffs and history, stages and commits changes, and adds Markdown conflict resolution and scheduled backups on compatible Lode desktop builds with Git installed.
 - [Project Terminal](lode-terminal/) opens a desktop shell in the project root or selected folder on compatible builds.
 - [Ebook Reader](lode-ebook-reader/) opens DRM-free EPUBs on desktop with passage links and saved position. Compatible builds also support passage search and Calibre imports.
-- [Document Preview](lode-document-preview/) opens formatted, read-only RTF attachments offline on desktop builds with Plugin API 15.
+- [Document Preview](lode-document-preview/) opens formatted RTF attachments and, on compatible desktop builds, adds Word, Excel, and PowerPoint text to Project Search.
 - [Audio Transcription](lode-audio-transcription/) transcribes recordings on your desktop with Whisper, saves searchable WebVTT transcripts, and highlights cues during playback. After setup it works offline without uploading your recordings. See the plugin guide for package availability.
 
 See [Lode Docs](https://docs.lodenotes.com/settings/plugins/#downloadable-official-plugins) for installation and platform requirements, or browse the [community catalog](https://github.com/lode-notes/community-plugins) for third-party plugins.

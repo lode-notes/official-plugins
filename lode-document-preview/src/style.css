@@ -72,3 +72,29 @@
   height: auto;
   vertical-align: middle;
 }
+
+.lode-office-match .lode-document-preview-scroll > section {
+  max-width: 60rem;
+  margin: .5rem auto;
+  padding: .7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.lode-office-match h3 {
+  margin: 0 0 .4rem;
+  font-size: .9rem;
+}
+
+.lode-office-match-current {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.lode-office-match mark {
+  color: #242018;
+  background: #f8da78;
+}

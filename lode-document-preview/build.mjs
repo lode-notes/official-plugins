@@ -14,7 +14,7 @@ const result = await build({
   bundle: true, write: false, format: 'iife', target: ['chrome105', 'safari16.4'],
   globalName: 'LodeWebviewPlugin', charset: 'utf8', minify: true,
 });
-const licenses = await Promise.all(['node_modules/rtf.js/LICENSE', 'node_modules/codepage/LICENSE']
+const licenses = await Promise.all(['node_modules/rtf.js/LICENSE', 'node_modules/codepage/LICENSE', 'node_modules/@zip.js/zip.js/LICENSE']
   .map((path) => readFile(url(path), 'utf8')));
 const webview = `/*\n${licenses.join('\n\n')}\n*/\n${result.outputFiles[0].text}`;
 const bundle = JSON.stringify({ format: 1, manifest, code: 'globalThis.LodePlugin = { default: {} };', webview }) + '\n';
