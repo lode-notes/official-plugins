@@ -113,13 +113,13 @@
       "id": "lode-tools.visual-workspace",
       "name": "Visual Workspace",
       "author": "Lode",
-      "description": "Explore note graphs and property boards, create and edit JSON Canvas files, and embed canvases in notes.",
-      "version": "0.2.0",
+      "description": "Explore note graphs and session branches. Edit JSON Canvas boards with note and media cards, and export them as PNG.",
+      "version": "0.6.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-visual-workspace-v0.2.0",
-      "asset": "lode-tools.visual-workspace-0.2.0.lode-plugin",
-      "sha256": "2947ffedd35e3653797c893ddd616e2969bb82fa6669356cc4d653cddd6fa1f5"
+      "tag": "lode-visual-workspace-v0.6.0",
+      "asset": "lode-tools.visual-workspace-0.6.0.lode-plugin",
+      "sha256": "521e87ad29a0fde1a246647446eb1a546abcf65dccfd94c170f1e1bfcd65f579"
     },
     {
       "id": "lode-tools.tasks-planning",
