@@ -29,13 +29,13 @@
       "id": "lode-tools.glossary",
       "name": "Linked Glossaries",
       "author": "Lode",
-      "description": "Show inline definitions from linked Markdown glossary notes without leaving Reading view or Live Preview.",
-      "version": "0.1.0",
+      "description": "Look up definitions from linked Markdown glossary notes and automatically link terms in Reading view or with Project Publish.",
+      "version": "0.2.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-glossaries-v0.1.0",
-      "asset": "lode-tools.glossary-0.1.0.lode-plugin",
-      "sha256": "abb47a4fadf4e04fd420b707ab517d3425a3096a59900f92fafba39cbbcb0bd6"
+      "tag": "lode-glossaries-v0.2.0",
+      "asset": "lode-tools.glossary-0.2.0.lode-plugin",
+      "sha256": "1c4e887d6729f3c41a4eb91f596776934684cc0fcff716f3d71344b2195a9eb4"
     },
     {
       "id": "lode-tools.bases-map",
