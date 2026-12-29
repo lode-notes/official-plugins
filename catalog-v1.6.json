@@ -300,6 +300,18 @@
       "tag": "lode-audio-transcription-v0.1.0",
       "asset": "lode-tools.audio-transcription-0.1.0.lode-plugin",
       "sha256": "22bd1587c7f5cd3b19c5a273e29a0603ff95337585c07d3e23a8b091fe2475c4"
+    },
+    {
+      "id": "lode-tools.document-preview",
+      "name": "Document Preview",
+      "author": "Lode",
+      "description": "Read rich text (.rtf) project attachments offline in a formatted, read-only tab.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-document-preview-v0.1.0",
+      "asset": "lode-tools.document-preview-0.1.0.lode-plugin",
+      "sha256": "1f6e9e8e444444bad5c168a0e1819f477fd6ce75196cb259a123d1145b86fd1f"
     }
   ],
   "blocked": []
