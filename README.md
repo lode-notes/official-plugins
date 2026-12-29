@@ -2,7 +2,7 @@
 
 Source code and the download catalog for plugins maintained by [Lode](https://github.com/lode-notes/lode).
 
-Install published plugins in **Settings → Official plugins → Browse official**. Lode 1.6.0 and later use the current catalog automatically. The [legacy catalog](catalog.json) stays available for older app versions. See the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1.
+Install published plugins in **Settings → Official plugins → Browse official**. Lode 1.6.0 and later use the current catalog automatically once it’s published. The [legacy catalog](catalog.json) keeps the releases for older app versions. The descriptions below cover the source in this repository; check your app’s catalog for what you can install, or see the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1.
 
 - [Lode AI](lode-ai/) uses local or hosted models on desktop. Follow source citations, run Markdown workflows, or review proposed edits. Compatible builds also offer folder-scoped MCP access.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
