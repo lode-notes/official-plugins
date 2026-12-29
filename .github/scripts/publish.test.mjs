@@ -4,11 +4,21 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { releaseListing, withListing } from './publish.mjs';
+import { releaseListing, seedOfficialCatalog, withListing } from './publish.mjs';
 
 const repo = 'lode-notes/official-plugins';
 const first = { id: 'lode-tools.first', version: '0.2.9', repository: repo, sha256: 'a'.repeat(64) };
 const second = { id: 'lode-tools.second', version: '0.1.0', repository: repo, sha256: 'b'.repeat(64) };
+
+test('new releases can seed the Lode 1.6 catalog without replacing legacy packages', () => {
+  const description = 'Example. Newer releases require Lode 1.6.0 or later.';
+  const legacy = { format: 1, plugins: [{ ...first, description }], blocked: [second.sha256] };
+  const seeded = seedOfficialCatalog(legacy);
+  assert.deepEqual(seeded, { ...legacy, plugins: [{ ...first, description: 'Example.' }] });
+  const next = { ...first, version: '0.3.0', description: 'New package.', sha256: 'd'.repeat(64) };
+  assert.deepEqual(withListing(seeded, next), { ...seeded, plugins: [next] });
+  assert.deepEqual(legacy.plugins, [{ ...first, description }]);
+});
 
 test('catalog publication preserves other releases and blocks without downgrading', () => {
   const catalog = { format: 1, plugins: [first, second], blocked: ['c'.repeat(64)] };

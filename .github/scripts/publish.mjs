@@ -5,10 +5,24 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { maxPluginPackageBytes } from '../../shared/package-size.mjs';
 
 const entryFields = ['id', 'name', 'author', 'description', 'version', 'apiVersion'];
 const gallery = new Set(['gallery.png', 'gallery.jpg', 'gallery.jpeg', 'gallery.webp']);
-const maxPackage = 2 * 1024 * 1024;
+const legacyCatalogPath = 'contents/catalog.json';
+const officialCatalogPath = 'contents/catalog-v1.6.json';
+const upgradeNotice = ' Newer releases require Lode 1.6.0 or later.';
+
+export function seedOfficialCatalog(legacy) {
+  return {
+    ...legacy,
+    plugins: legacy.plugins.map((entry) => ({
+      ...entry,
+      description: entry.description.endsWith(upgradeNotice)
+        ? entry.description.slice(0, -upgradeNotice.length) : entry.description,
+    })),
+  };
+}
 
 function versionParts(version) {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
@@ -49,7 +63,7 @@ export function releaseListing(directory, folder, repository, manifest) {
     }
   }
   const bytes = readFileSync(join(directory, asset));
-  if (bytes.length > maxPackage || createHash('sha256').update(bytes).digest('hex') !== entry.sha256) {
+  if (bytes.length > maxPluginPackageBytes || createHash('sha256').update(bytes).digest('hex') !== entry.sha256) {
     throw new Error(`Invalid size or checksum for ${asset}`);
   }
   const bundle = JSON.parse(bytes.toString('utf8'));
@@ -103,9 +117,15 @@ async function publish(folder) {
     if (!response.ok) throw new Error(`GitHub API returned ${response.status}: ${await response.text()}`);
     return response.json();
   };
+  const readCatalog = (file) => JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
   const getCatalog = async () => {
-    const file = await json(await request('contents/catalog.json?ref=main'));
-    return { sha: file.sha, catalog: JSON.parse(Buffer.from(file.content, 'base64').toString('utf8')) };
+    const response = await request(`${officialCatalogPath}?ref=main`);
+    if (response.status === 404) {
+      const legacy = await json(await request(`${legacyCatalogPath}?ref=main`));
+      return { catalog: seedOfficialCatalog(readCatalog(legacy)) };
+    }
+    const file = await json(response);
+    return { sha: file.sha, catalog: readCatalog(file) };
   };
   const manifest = JSON.parse(readFileSync(`${folder}/manifest.json`, 'utf8'));
   const entry = releaseListing('dist', folder, GITHUB_REPOSITORY, manifest);
@@ -152,7 +172,7 @@ async function publish(folder) {
       if (!updated) return;
       const content = Buffer.from(`${JSON.stringify(updated, null, 2)}\n`);
       if (updated.plugins.length > 2000 || content.length > 1024 * 1024) throw new Error('Official catalog is full.');
-      const response = await request('contents/catalog.json', {
+      const response = await request(officialCatalogPath, {
         method: 'PUT',
         body: JSON.stringify({
           message: `List official plugin ${entry.tag}`,
@@ -161,7 +181,9 @@ async function publish(folder) {
           content: content.toString('base64'),
         }),
       });
-      if (response.status === 409 && attempt < 7) {
+      const createdConcurrently = response.status === 422 && !sha
+        && (await request(`${officialCatalogPath}?ref=main`)).ok;
+      if ((response.status === 409 || createdConcurrently) && attempt < 7) {
         await setTimeout((attempt + 1) * 200 + Math.random() * 500);
         continue;
       }

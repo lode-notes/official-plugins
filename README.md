@@ -2,7 +2,7 @@
 
 Source code and the download catalog for plugins maintained by [Lode](https://github.com/lode-notes/lode).
 
-Install published plugins from the [official catalog](catalog.json) in **Settings → Official plugins → Browse official**. The package guides below also cover work in development. See the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1 and features that need a newer app build.
+Install published plugins in **Settings → Official plugins → Browse official**. Lode 1.6.0 and later use the current catalog automatically. The [legacy catalog](catalog.json) stays available for older app versions. See the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1.
 
 - [Lode AI](lode-ai/) uses local or hosted models on desktop. Follow source citations, run Markdown workflows, or review proposed edits. Compatible builds also offer folder-scoped MCP access.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
@@ -49,10 +49,10 @@ Use these instructions once the replacement package appears in the catalog for y
 
 1. Add a top-level `lode-<name>` folder with `manifest.json`, `package.json`, `package-lock.json`, source, tests, and a license. Set the manifest's first version, such as `0.1.0`. For updates, keep the folder and manifest ID and increment `version` in `manifest.json` when the changes are ready to ship.
 2. Run `npm ci`, `npm test`, and `npm run build` in the plugin folder. The build writes one `.lode-plugin` and a matching `catalog-entry.json` into `dist/`. Use `<folder>-v<manifest-version>` as the entry's tag. Smoke-test the package with a compatible Lode build before merging to `main`.
-3. On `main`, the [Official plugins workflow](.github/workflows/official-plugins.yml) discovers changed plugins and runs their builds and tests. For a new plugin or higher version, it creates the tag and GitHub Release, verifies the uploaded package, and commits the listing to `catalog.json`. An already listed version stays as published. Users can click **Refresh catalog** in **Settings → Official plugins**.
+3. On `main`, the [Official plugins workflow](.github/workflows/official-plugins.yml) discovers changed plugins and runs their builds and tests. For a new plugin or higher version, it creates the tag and GitHub Release, verifies the uploaded package, and commits the listing to `catalog-v1.6.json`. The first publication seeds it from the legacy catalog. Leave `catalog.json` on versions that work on older Lode builds. Users can click **Refresh catalog** in **Settings → Official plugins**.
 
 Native plugins use a single Rust binary named `<prefix>-helper` in `native/`, with a checked-in `Cargo.lock`. The workflow tests and builds it on the five supported desktop targets and passes their files to `npm run build -- helpers`. See [Pandoc Export](lode-pandoc-export/) or [Project Git](lode-project-git/) for an example.
 
 Rerun a failed workflow to retry the same commit. If GitHub rejects a tag for an older commit after workflow changes, run **Official plugins** from the Actions tab on the latest `main`. Supply a folder to check just that plugin. If a release already exists, the workflow uses its uploaded assets when it needs to recover a missing catalog entry.
 
-Use a new version for changes to a published package. The index pins the release tag, asset filename, and SHA-256. To withdraw a faulty release, add the published checksum to the `blocked` array in `catalog.json`.
+Use a new version for changes to a published package. The indexes pin the release tag, asset filename, and SHA-256. To withdraw a faulty release, add the published checksum to `blocked` in both catalogs so older and newer Lode builds reject it.
