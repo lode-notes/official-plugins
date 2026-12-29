@@ -245,13 +245,13 @@
       "id": "lode-tools.terminal",
       "name": "Project Terminal",
       "author": "Lode",
-      "description": "Open an interactive shell in the current project folder. Works offline after installation.",
-      "version": "0.2.0",
+      "description": "Open a desktop shell at the project root or in a note’s folder on compatible Lode builds. Set font size, scrollback, and cursor blink.",
+      "version": "0.2.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-terminal-v0.2.0",
-      "asset": "lode-tools.terminal-0.2.0.lode-plugin",
-      "sha256": "245fa699fc1473470da4945c24064c0523cf0c09fddfc7a6002333be132ab35d"
+      "tag": "lode-terminal-v0.2.1",
+      "asset": "lode-tools.terminal-0.2.1.lode-plugin",
+      "sha256": "41cdf89ff44efb91da0725957f0af7876d16d5609653f0a7bc4deea560e34957"
     },
     {
       "id": "lode-tools.audio-transcription",
