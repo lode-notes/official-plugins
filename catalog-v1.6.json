@@ -5,13 +5,13 @@
       "id": "lode-tools.ai",
       "name": "Lode AI",
       "author": "Lode",
-      "description": "Ask about an individual note, a Markdown selection, selected notes, or local project search results. Use a local model or bring your own API key.",
-      "version": "0.2.0",
+      "description": "Ask about Markdown notes with sources you can open. Run reusable workflows and review proposed edits. Use a local model or your own API key.",
+      "version": "0.4.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-ai-v0.2.0",
-      "asset": "lode-tools.ai-0.2.0.lode-plugin",
-      "sha256": "fdbd7e1ff821a465b9afecd53a575fe4e6a99c83900e0147eb0b130dd651c697"
+      "tag": "lode-ai-v0.4.0",
+      "asset": "lode-tools.ai-0.4.0.lode-plugin",
+      "sha256": "8b9bb28eb72a8999c430e182d17d8df397c34a0d51c0a129b2c8bd076e820615"
     },
     {
       "id": "lode-tools.zotero",
