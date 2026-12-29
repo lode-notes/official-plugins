@@ -18,12 +18,12 @@
       "name": "Zotero Citations",
       "author": "Lode",
       "description": "Autocomplete citations from a Zotero CSL JSON library and export the references cited in a note as Markdown or CSL JSON.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-zotero-v0.1.1",
-      "asset": "lode-tools.zotero-0.1.1.lode-plugin",
-      "sha256": "34f0d84f879e02269be6f808438900c2a8a87752e8f8866d73189bd57479e64d"
+      "tag": "lode-zotero-v0.1.2",
+      "asset": "lode-tools.zotero-0.1.2.lode-plugin",
+      "sha256": "db7b11a58b88278a6c356255958b06a6af05f68dffd649163a77d5dbaa447b89"
     },
     {
       "id": "lode-tools.glossary",
