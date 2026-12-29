@@ -1,7 +1,8 @@
 import { mount, unmount } from 'svelte';
 import PluginAi from './PluginAi.svelte';
 import AiConnectionSettings from './AiConnectionSettings.svelte';
-import type { AiChatView, AiConnectionHost } from './host';
+import LocalMcpSettings from './LocalMcpSettings.svelte';
+import type { AiChatView, AiConnectionHost, McpView } from './host';
 
 function withStyles(root: HTMLElement, css: string, render: () => Record<string, unknown>) {
   const component = render();
@@ -20,4 +21,8 @@ export function mountChat(root: HTMLElement, view: AiChatView, css: string) {
 
 export function mountSettings(root: HTMLElement, host: AiConnectionHost, css: string) {
   return withStyles(root, css, () => mount(AiConnectionSettings, { target: root, props: { host, setup: true } }));
+}
+
+export function mountMcp(root: HTMLElement, view: McpView, css: string) {
+  return withStyles(root, css, () => mount(LocalMcpSettings, { target: root, props: { view } }));
 }

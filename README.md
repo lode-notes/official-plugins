@@ -4,7 +4,7 @@ Source code and the download catalog for plugins maintained by [Lode](https://gi
 
 Install plugins from the [official catalog](catalog.json) in **Settings → Official plugins → Browse official**.
 
-- [Lode AI](lode-ai/) opens a local or cloud AI provider for questions about notes or search results on desktop builds with Plugin API 15.
+- [Lode AI](lode-ai/) connects to a local or hosted model for questions about your notes on desktop. Compatible development builds also offer folder-scoped MCP access with read-only search and optional proposals you review in Lode.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions from linked glossary notes inline in Reading view and Live Preview on desktop builds with Plugin API 15.
 - [Lode Images](lode-image-grids/) arranges Markdown image grids and crops, rotates, resizes, redacts, converts, and compresses attachments offline on desktop builds with Plugin API 15.

@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
 import { approvedNotes, parseEdits } from './src/ai-edits.ts';
+import { mcpConfig } from './src/mcp-config.ts';
 
 test('all advertised commands open the scoped AI dialog without requiring project read access', async () => {
   const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
@@ -69,4 +70,14 @@ test('malformed, out-of-scope, ambiguous, and overlapping edits cannot be applie
   }
   assert.throws(() => parseEdits('[{"note":1,', sources), /valid set of edits/);
   assert.deepEqual(parseEdits('[]', sources), []);
+});
+
+test('MCP configurations include the active URL and bearer token in each client format', () => {
+  const url = 'http://127.0.0.1:43123/mcp';
+  const token = 'current-token';
+  const lode = { type: 'http', url, headers: { Authorization: `Bearer ${token}` } };
+  assert.deepEqual(JSON.parse(mcpConfig('json', url, token)), { mcpServers: { lode } });
+  assert.deepEqual(JSON.parse(mcpConfig('vscode', url, token)), { servers: { lode } });
+  assert.equal(mcpConfig('codex', url, token),
+    `[mcp_servers.lode]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }\n`);
 });
