@@ -149,13 +149,13 @@
       "id": "lode-tools.project-git",
       "name": "Project Git",
       "author": "Lode",
-      "description": "Review history and diffs, restore note revisions, commit changes, and schedule free Git backups to your own remote.",
-      "version": "0.3.0",
+      "description": "Preview note restores and outgoing pushes, resolve Markdown conflicts, and schedule free backups of commits to your own Git remote.",
+      "version": "0.3.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-project-git-v0.3.0",
-      "asset": "lode-tools.project-git-0.3.0.lode-plugin",
-      "sha256": "893b00aea6cce7b3494c547175fded7c59320cf0c72dfb0b0ffbb5708b11fbcf"
+      "tag": "lode-project-git-v0.3.1",
+      "asset": "lode-tools.project-git-0.3.1.lode-plugin",
+      "sha256": "d4ec9eb4c74f56342976444aa16b3506b22dfec73a10abb1e1b3c4ea9e596a8e"
     },
     {
       "id": "lode-tools.ironcalc-spreadsheets",
