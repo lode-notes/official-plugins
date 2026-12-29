@@ -15,7 +15,7 @@ Install published plugins in **Settings → Official plugins → Browse official
 - [Project Review](lode-project-review/) brings broken links, overdue tasks, and suggested note links into an offline review queue on compatible desktop builds.
 - [Meeting Notes](lode-meeting-notes/) creates and reopens Markdown notes from local calendar exports on desktop.
 - [Flashcard Review](lode-flashcards/) schedules offline spaced repetition with daily review budgets and rating undo on desktop and mobile.
-- [Import & Capture](lode-import-inbox/) scans documents and business cards, reviews watched files, and imports note exports. Use the mobile camera or choose photos from your device. Desktop also supports browsing read-only external folders beside the editor.
+- [Import & Capture](lode-import-inbox/) scans documents and business cards, imports local email and note exports, and reviews watched files. Use the mobile camera or choose photos from your device. Desktop also supports browsing read-only external folders beside the editor.
 - [Recipe Cards](lode-recipes/) renders Markdown recipe cards and scales ingredient quantities on desktop.
 - [Runbooks](lode-runbooks/) runs reusable Markdown checklists and tracks overdue note reviews on desktop.
 - [Reading Highlight Sync](lode-reading-highlight-sync/) watches a project folder for KOReader JSON exports and merges highlights into Markdown on desktop and mobile.

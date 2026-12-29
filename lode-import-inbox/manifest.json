@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.4.0",
   "apiVersion": 15,
-  "description": "Scan documents and business cards, review watched files, and import note exports.",
+  "description": "Scan documents and business cards, review watched files, and import email and note exports.",
   "platforms": [
     "desktop",
     "mobile"
@@ -22,7 +22,10 @@
   "settings": [
     { "id": "scan-cleanup", "type": "select", "label": "Default scan cleanup", "options": ["Color", "Grayscale", "High contrast"], "default": "Color" },
     { "id": "scan-resolution", "type": "select", "label": "Scan resolution (long edge, pixels)", "options": ["1600", "2400", "3200"], "default": "2400" },
-    { "id": "card-ocr-language", "type": "select", "label": "Business card recognition language", "options": ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Japanese", "Chinese (Simplified)"], "default": "English" }
+    { "id": "card-ocr-language", "type": "select", "label": "Business card recognition language", "options": ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Japanese", "Chinese (Simplified)"], "default": "English" },
+    { "id": "email-folder", "type": "text", "label": "Default email destination folder", "description": "Use a project-relative folder. Leave blank to save at the project root.", "default": "Imported/Email" },
+    { "id": "email-routes", "type": "text", "label": "Email subject routes", "description": "Use Subject prefix => Folder; Other prefix => Other folder. The first matching prefix wins, ignoring case.", "default": "" },
+    { "id": "email-attachments", "type": "toggle", "label": "Include email attachments by default", "default": true }
   ],
   "commands": [
     { "id": "import", "title": "Open Project Importer" }

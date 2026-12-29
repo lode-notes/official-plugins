@@ -91,7 +91,8 @@ test('browses external files and reviews and retries imports in the same plugin'
       };
       const installedKey = 'fixture.workflow.installed';
       const plugin = {
-        manifest, sha256: listing.sha256, official: true, blocked: false, settings: {}, previousVersion: null,
+        manifest, sha256: listing.sha256, official: true, blocked: false,
+        settings: { 'email-routes': 'invoice => Finance/Email; inv => Other', 'email-attachments': false }, previousVersion: null,
         catalog: listing.repository, repository: listing.repository,
       };
       window.isTauri = true;
@@ -224,7 +225,7 @@ test('browses external files and reviews and retries imports in the same plugin'
     await settings.getByLabel('Rule name').fill('Web clips');
     await settings.getByLabel('File type').selectOption('html');
     await settings.getByLabel('Filename starts with').fill('web-');
-    await settings.getByLabel('Destination folder').fill('Clippings');
+    await settings.getByLabel('Destination folder', { exact: true }).fill('Clippings');
     await settings.getByRole('button', { name: 'Save rule' }).click();
     await settings.getByLabel('Prepare matching files automatically').check();
     await settings.getByLabel('Default queue filter').selectOption('unfinished');
@@ -277,6 +278,45 @@ test('browses external files and reviews and retries imports in the same plugin'
     await page.waitForFunction(() => window.fixture.read('Home.md').includes('Contact%20-%20Casey%20Example.md'));
     assert.match(await page.evaluate(() => window.fixture.read('Home.md')), /\[Scanned document\]\(Scan\.pdf\)/u);
     assert.deepEqual(await page.evaluate(() => window.fixture.names().filter((name) => name.startsWith('Business card'))), ['Business card.jpg']);
+
+    await run('Import email from file');
+    const email = page.getByRole('dialog', { name: 'Import email from file' });
+    const emailPicker = email.getByLabel('Choose email file');
+    await emailPicker.setInputFiles({ name: 'invalid.eml', mimeType: 'message/rfc822', buffer: Buffer.from('Not an email') });
+    await email.getByRole('alert').getByText(/recognizable email headers/u).waitFor();
+    const message = [
+      'From: Casey <casey@example.org>', 'Subject: =?UTF-8?Q?Invoice_Caf=C3=A9?=',
+      'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="parts"', '',
+      '--parts', 'Content-Type: text/html; charset=UTF-8', '',
+      '<p>Invoice copy</p><img src="https://example.org/tracker"><script>shouldNotAppear()</script>',
+      '--parts', 'Content-Type: application/octet-stream', 'Content-Disposition: attachment; filename="receipt.bin"',
+      'Content-Transfer-Encoding: base64', '', 'AAEC/w==',
+      '--parts', 'Content-Type: application/octet-stream', 'Content-Disposition: attachment; filename="details.bin"',
+      'Content-Transfer-Encoding: base64', '', 'AwQF', '--parts--', '',
+    ].join('\r\n');
+    const remoteRequests = [];
+    const trackEmailRequest = (request) => { if (request.url().includes('example.org/tracker')) remoteRequests.push(request.url()); };
+    page.on('request', trackEmailRequest);
+    await emailPicker.setInputFiles({ name: 'source.eml', mimeType: 'message/rfc822', buffer: Buffer.from(message) });
+    assert.equal(await email.getByLabel('Note title').inputValue(), 'Invoice Café');
+    assert.equal(await email.getByLabel('Destination folder').inputValue(), 'Finance/Email');
+    assert.match(await email.getByLabel('Email body').inputValue(), /Invoice copy/u);
+    assert.doesNotMatch(await email.getByLabel('Email body').inputValue(), /shouldNotAppear/u);
+    assert.equal(await email.getByLabel('Include attachments').isChecked(), false);
+    assert.equal(await page.evaluate(() => window.fixture.names().some((name) => name.startsWith('Finance/'))), false);
+    await email.getByLabel('Include attachments').check();
+    await page.evaluate(() => window.fixture.failMoveOnce('Finance/Email/details.bin'));
+    await email.getByRole('button', { name: 'Save email note' }).click();
+    await email.getByRole('alert').getByText(/unable to save this file/u).waitFor();
+    await email.getByRole('button', { name: 'Retry save' }).click();
+    await email.waitFor({ state: 'hidden' });
+    const emailNote = await page.evaluate(() => window.fixture.read('Finance/Email/Invoice Café.md'));
+    assert.match(emailNote, /subject: Invoice Café[\s\S]*from: Casey <casey@example\.org>[\s\S]*Invoice copy[\s\S]*\(receipt\.bin\)[\s\S]*\(details\.bin\)/u);
+    assert.deepEqual(await page.evaluate(() => window.fixture.bytes('Finance/Email/receipt.bin')), [0, 1, 2, 255]);
+    assert.deepEqual(await page.evaluate(() => window.fixture.names().filter((name) => name.startsWith('Finance/')).sort()),
+      ['Finance/Email/Invoice Café.md', 'Finance/Email/details.bin', 'Finance/Email/receipt.bin']);
+    assert.deepEqual(remoteRequests, []);
+    page.off('request', trackEmailRequest);
 
     await run('Browse folder beside editor');
     const looseFiles = page.getByRole('region', { name: 'Loose Files' });

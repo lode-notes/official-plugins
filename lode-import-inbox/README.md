@@ -1,6 +1,6 @@
 # Import & Capture
 
-Install and enable **Import & Capture** from Lode's official catalog. It brings together document scanning, Import Inbox, Project Importer, and Loose Files in one Plugin API v15 package.
+Install and enable **Import & Capture** from Lode's official catalog. It brings together document scanning, email import, Import Inbox, Project Importer, and Loose Files in one Plugin API v15 package.
 
 If you already have Import Inbox, update it to keep your inbox rules and import history. Disable or uninstall the standalone Project Importer and Loose Files if you have them installed, so each command appears once. Saved external-folder access is scoped to the plugin release: choose the folders again after switching or updating, and re-pin your Loose Files locations as needed. Existing notes and attachments stay in the project.
 
@@ -14,6 +14,16 @@ If you already have Import Inbox, update it to keep your inbox rules and import 
 For a business card, choose **Business card** before adding a photo. Select **Recognize card text** to suggest contact details, then review and edit them. You can also enter them by hand. **Create contact note** saves a separate Markdown note with contact properties and the cleaned card image, then links it from the current note. The first use of a recognition language may download OCR files; recognition runs on the device. Photos are not uploaded for processing.
 
 Under the plugin's settings, set **Default scan cleanup**, **Scan resolution (long edge, pixels)**, and **Business card recognition language**. The plugin requests editor access to add links to the current note. Photos can be up to 25 MiB each and 96 MiB in total. If a file saves but Lode can't insert its link, it stays in the note's folder; use **Retry save** in the open scanner to try again without duplicating it.
+
+## Email import
+
+1. Open the destination project and run **Import email from file** from the command palette.
+2. Choose an `.eml` file, such as a message downloaded from Gmail or Outlook. Review the plain-text body, note title, destination, and attachment names.
+3. Select **Save email note**. The note includes available subject, sender, recipients, date, and message ID. Included attachments are copied beside the note and linked from it. If saving stops after some attachments are written, use **Retry save** in the open dialog to reuse those files.
+
+In the plugin settings, set **Default email destination folder** (initially `Imported/Email`), **Include email attachments by default**, and optional **Email subject routes**. Enter rules such as `[Invoice] => Finance/Invoices; [Support] => Support/Mail`. The first case-insensitive subject prefix match chooses the folder. You can change the destination and attachment choice before saving.
+
+Email import is local and works offline, without connecting to a mailbox. It accepts one `.eml` up to 16 MiB at a time, with a 512 KiB body preview limit. HTML-only messages are converted to text without loading remote images. `.msg` and `.pst` are not supported.
 
 ## Import Inbox
 
