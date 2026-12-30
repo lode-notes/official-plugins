@@ -269,13 +269,13 @@
       "id": "lode-tools.document-preview",
       "name": "Document Preview",
       "author": "Lode",
-      "description": "Read rich text (.rtf) project attachments offline in a formatted, read-only tab.",
-      "version": "0.1.0",
+      "description": "Preview RTF offline. On compatible desktop builds, find text inside Word, Excel, and PowerPoint project attachments.",
+      "version": "0.2.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-document-preview-v0.1.0",
-      "asset": "lode-tools.document-preview-0.1.0.lode-plugin",
-      "sha256": "1f6e9e8e444444bad5c168a0e1819f477fd6ce75196cb259a123d1145b86fd1f"
+      "tag": "lode-document-preview-v0.2.0",
+      "asset": "lode-tools.document-preview-0.2.0.lode-plugin",
+      "sha256": "be53fa1ee64e2f838421fa85aa27ae1b035b82f947469bad41c024838e674b40"
     },
     {
       "id": "lode-tools.ebook-reader",
