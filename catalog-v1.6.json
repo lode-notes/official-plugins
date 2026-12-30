@@ -65,13 +65,13 @@
       "id": "lode-tools.import-inbox",
       "name": "Import & Capture",
       "author": "Lode",
-      "description": "Review watched files, preview and migrate note exports, and browse external folders beside the desktop editor.",
-      "version": "0.3.0",
+      "description": "Scan documents into PDFs and business cards into linked contact notes. Review watched files and import note exports.",
+      "version": "0.4.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-import-inbox-v0.3.0",
-      "asset": "lode-tools.import-inbox-0.3.0.lode-plugin",
-      "sha256": "af41fbcc96865eed55e128bad399d9b54c9d405c0cd3e89daad74852f7dd3295"
+      "tag": "lode-import-inbox-v0.4.0",
+      "asset": "lode-tools.import-inbox-0.4.0.lode-plugin",
+      "sha256": "2c118db341b81bf1141b608a5cc25fcd7db5af637dd53871f5a779df8bf788f3"
     },
     {
       "id": "lode-tools.offline-charts",
