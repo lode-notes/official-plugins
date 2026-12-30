@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Preview RTF and search inside Word, Excel, and PowerPoint project attachments offline.",
+  "description": "Preview RTF offline. On compatible desktop builds, find text inside Word, Excel, and PowerPoint project attachments.",
   "platforms": ["desktop"],
   "permissions": ["app:trusted", "attachments:read"],
   "settings": [

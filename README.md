@@ -34,6 +34,17 @@ Install published plugins in **Settings → Official plugins → Browse official
 
 See [Lode Docs](https://docs.lodenotes.com/settings/plugins/#downloadable-official-plugins) for installation and platform requirements, or browse the [community catalog](https://github.com/lode-notes/community-plugins) for third-party plugins.
 
+## Plugin releases for Lode v1.6.2
+
+These packages are released for Lode v1.6.2. The [public plugin directory](https://docs.lodenotes.com/plugins/) shows the published catalog.
+
+| Plugin | Released version | Feature |
+| --- | --- | --- |
+| [Lode AI](lode-ai/) | 0.4.1 | More hosted provider presets |
+| [Document Preview](lode-document-preview/) | 0.2.0 | Offline Word, Excel, and PowerPoint attachment search on compatible desktop builds |
+| [Import & Capture](lode-import-inbox/) | 0.4.0 | Document PDF and business card scanning, with camera access on compatible mobile builds |
+| [Lode Images](lode-image-grids/) | 0.3.1 | Optional local photo and handwriting search on compatible desktop builds |
+
 ## Upgrading merged plugins
 
 Use these instructions once the replacement package appears in the catalog for your Lode build. Existing Markdown and attachments stay in the project.

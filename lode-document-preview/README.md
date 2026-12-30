@@ -4,6 +4,8 @@ Check **Settings → Official plugins → Browse official** for a published rele
 
 ## Search Word, Excel, and PowerPoint
 
+Office attachment search requires 0.2.0 and a compatible desktop app build.
+
 On a desktop build with the `workspace.registerAttachmentSearch` capability, enable Document Preview and grant attachment read access for a local project. Open **Project Search** and enter a word or phrase. For example, `ext:xlsx "quarterly budget"` searches Excel workbooks. Select an excerpt to highlight the hit in a read-only text view.
 
 | Format | Text indexed | Where a result opens |

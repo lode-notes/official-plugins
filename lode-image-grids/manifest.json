@@ -2,9 +2,9 @@
   "id": "lode-tools.image-grids",
   "name": "Lode Images",
   "author": "Lode",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "apiVersion": 15,
-  "description": "Arrange and edit project images, and search photos and handwriting with an optional local vision model.",
+  "description": "Arrange Markdown image grids and edit local images. On compatible desktop builds, search photo contents and handwriting with an optional local vision model.",
   "permissions": ["app:trusted", "editor:extensions", "editor:read", "editor:write", "attachments:read", "attachments:write"],
   "platforms": ["desktop"],
   "settings": [

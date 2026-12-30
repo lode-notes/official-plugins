@@ -6,6 +6,8 @@ If you already have Import Inbox, update it to keep your inbox rules and import 
 
 ## Document scanner
 
+Scanning requires 0.4.0. Direct camera capture also requires a compatible mobile app build.
+
 1. Open a Markdown note for editing and run **Scan into current note** from the command palette or editor menu.
 2. Tap **Take photo** on mobile, or use **Choose photos…** on mobile or desktop. If the system camera is unavailable, use the picker to import an existing photo.
 3. Drag the four corners to straighten each page. Rotate the result, choose color, grayscale, or high contrast, and use **Preview cleaned page** to check it. Add up to 16 pages and use **Move earlier** and **Move later** to set their order.

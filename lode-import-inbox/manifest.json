@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.4.0",
   "apiVersion": 15,
-  "description": "Scan documents and business cards, review watched files, and import note exports.",
+  "description": "Scan documents into PDFs and business cards into linked contact notes. Review watched files and import note exports.",
   "platforms": [
     "desktop",
     "mobile"

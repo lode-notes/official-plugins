@@ -4,7 +4,7 @@
   "author": "Lode",
   "version": "0.4.1",
   "apiVersion": 15,
-  "description": "Ask about Markdown notes with sources you can open. Run reusable workflows and review proposed edits. Use a local model or your own API key.",
+  "description": "Ask about Markdown notes with linked sources, run reusable workflows, and review proposed edits. Connect a local model or use your own key with a hosted provider.",
   "platforms": ["desktop"],
   "permissions": ["ai:ask", "app:trusted", "vault:modify"],
   "toolbar": [{ "kind": "command", "id": "ask", "location": "workspace" }],

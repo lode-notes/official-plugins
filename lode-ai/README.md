@@ -52,7 +52,7 @@ Under **AI writing**, turn on **Start Ask AI without note context** to start gen
 
 - **OpenAI, Claude, or Gemini** each start with an editable model ID. Use a chat model your API account can access.
 - **Meta** connects directly to the [Meta Model API](https://dev.meta.ai/docs/quickstart) for Muse Spark. For Meta’s Llama models, choose **Groq** or **OpenRouter** and use an API key from that service.
-- **DeepSeek**, **Moonshot AI (Kimi)**, **Z.ai (GLM)**, and **Mistral** connect to their hosted APIs. Each takes its own provider’s API key.
+- **DeepSeek**, **Moonshot AI (Kimi)**, **Z.ai (GLM)**, and **Mistral** connect to their hosted APIs. Each takes its own provider’s API key. The DeepSeek, Moonshot AI, Z.ai, and Mistral presets require Lode AI 0.4.1.
 - **Alibaba Cloud (Qwen)** uses the Singapore Model Studio endpoint. Use a Singapore API key, or choose **Custom API** and enter your [regional or workspace URL](https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope) with the matching key.
 - **Hugging Face** accepts a model page URL such as `https://huggingface.co/OWNER/REPO` or an exact model ID. Use a token with Inference Providers access and choose a model that offers hosted chat inference.
 - **Custom API** accepts an HTTPS base URL or full Chat Completions URL for an OpenAI-compatible service. Enter its model ID and add a bearer token if required. The token is saved for that endpoint.

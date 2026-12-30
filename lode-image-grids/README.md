@@ -40,6 +40,8 @@ The plugin uses trusted WebView and Markdown extension access for rendering, edi
 
 ## Search photos and handwriting
 
+Photo and handwriting search requires 0.3.1 and a compatible desktop app build.
+
 On a desktop build with the local image-search bridge, install Lode Images from the official catalog and run **Search images** from the command palette. Set up the local model before clicking **Update index**. Search for a visible subject in English, such as `red bike`, even in a photo without text, or enter a word or phrase from a handwritten line in its original language. Click a result to preview the image and highlight the region when the model supplied a usable box. Recognition and box placement can be inaccurate, especially for faint or crowded writing, small objects, and long pages.
 
 ### Set up the local model
