@@ -293,13 +293,13 @@
       "id": "lode-tools.image-grids",
       "name": "Lode Images",
       "author": "Lode",
-      "description": "Arrange Markdown image grids and crop, rotate, resize, redact, convert, or compress project images offline.",
-      "version": "0.3.0",
+      "description": "Arrange Markdown image grids and edit local images. On compatible desktop builds, search photo contents and handwriting with an optional local vision model.",
+      "version": "0.3.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-image-grids-v0.3.0",
-      "asset": "lode-tools.image-grids-0.3.0.lode-plugin",
-      "sha256": "02ed2188297b26513da5d62397351c1b865175056a59aef001eb3349305f67ae"
+      "tag": "lode-image-grids-v0.3.1",
+      "asset": "lode-tools.image-grids-0.3.1.lode-plugin",
+      "sha256": "556247970ce0ceeb0cd695336a81054106f09d9784468f3046cf4d3670827902"
     },
     {
       "id": "lode-tools.meeting-notes",
