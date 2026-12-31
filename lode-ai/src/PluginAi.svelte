@@ -54,8 +54,8 @@
   let savedOptions = $state.raw<AiModelPreferences>({});
   let loadingOptions = $state(false);
   let optionError = $state<'load' | 'save'>();
-  const t = (message: string, values?: Record<string, string>) => host.t?.(message, values)
-    ?? message.replace(/\{(\w+)\}/g, (match, key) => values?.[key] ?? match);
+  import { translate } from './i18n';
+  const t = (message: string, values?: Record<string, string>) => translate(host, message, values);
   const stepLabels = {
     waiting: () => t('Waiting'),
     running: () => t('Running'),

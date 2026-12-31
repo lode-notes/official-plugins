@@ -2,7 +2,7 @@
   "id": "lode-tools.ai",
   "name": "Lode AI",
   "author": "Lode",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "apiVersion": 15,
   "description": "Ask about Markdown notes with linked sources, run reusable workflows, and review proposed edits. Connect a local model or use your own key with a hosted provider.",
   "platforms": ["desktop", "mobile"],

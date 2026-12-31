@@ -5,8 +5,8 @@
   import type { AiSearchView } from './host';
 
   let { view }: { view: AiSearchView } = $props();
-  const t = (text: string, values?: Record<string, string>) => view.host.t?.(text, values)
-    ?? text.replace(/\{(\w+)\}/g, (match, key) => values?.[key] ?? match);
+  import { translate } from './i18n';
+  const t = (message: string, values?: Record<string, string>) => translate(view.host, message, values);
   const sources = $derived(view.results.filter(({ excerpt }) => excerpt.trim()).slice(0, aiNoteLimit));
 
   let request = $state.raw<AbortController>();

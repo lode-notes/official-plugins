@@ -1,0 +1,16 @@
+{
+  "Auto-scroll controls": "자동 스크롤 컨트롤",
+  "Pause": "일시중지",
+  "Mirror": "좌우 반전",
+  "Mirror the reading text for a teleprompter": "텔레프롬프터의 읽기 텍스트 미러링",
+  "Stop": "중지",
+  "Reading pace in words per minute": "분당 단어 수로 표시되는 읽기 속도",
+  "Words/min": "단어/분",
+  "Restart": "다시 시작",
+  "Resume": "이력서",
+  "End of note": "메모 끝",
+  "This note fits in the reading pane.": "이 메모는 읽기 창에 맞습니다.",
+  "Start auto-scroll": "자동 스크롤 시작",
+  "Switch to Read or Split view first.": "먼저 읽기 또는 분할 보기로 전환하세요.",
+  "Open the full note in Read or Split view to start auto-scroll.": "자동 스크롤을 시작하려면 읽기 또는 분할 보기에서 전체 노트를 엽니다."
+}

@@ -11,8 +11,8 @@
   } = $props();
 
   const id = $props.id();
-  const t = (message: string, values: Record<string, string> = {}) =>
-    host.t?.(message, values) ?? message.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+  import { translate } from './i18n';
+  const t = (message: string, values?: Record<string, string>) => translate(host, message, values);
   let open = $state(false);
   let query = $state('');
   let models = $state.raw<string[]>([]);

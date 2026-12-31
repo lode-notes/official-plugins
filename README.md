@@ -49,6 +49,13 @@ These packages are released for Lode v1.6.2. The [public plugin directory](https
 | [Import & Capture](lode-import-inbox/) | 0.4.0 | Document PDF and business card scanning, with camera access on compatible mobile builds |
 | [Lode Images](lode-image-grids/) | 0.3.1 | Optional local photo and handwriting search on compatible desktop builds |
 
+## Plugin releases for Lode v1.6.3
+
+| Plugin | Released version | Feature |
+| --- | --- | --- |
+| [Lode AI](lode-ai/) | 0.6.1 | Localized plugin interface |
+| [Auto-scroll Reading](lode-auto-scroll-reading/) | 0.1.2 | Translated plugin interface |
+
 ## Upgrading merged plugins
 
 Use these instructions once the replacement package appears in the catalog for your Lode build. Existing Markdown and attachments stay in the project.

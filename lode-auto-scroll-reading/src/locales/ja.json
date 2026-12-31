@@ -1,0 +1,16 @@
+{
+  "Auto-scroll controls": "自動スクロールコントロール",
+  "Pause": "一時停止",
+  "Mirror": "左右反転",
+  "Mirror the reading text for a teleprompter": "読み上げテキストをテレプロンプターにミラーリングする",
+  "Stop": "停止",
+  "Reading pace in words per minute": "1分あたりの単語数での読書速度",
+  "Words/min": "単語/分",
+  "Restart": "再起動",
+  "Resume": "再開",
+  "End of note": "メモの終わり",
+  "This note fits in the reading pane.": "このメモは閲覧ウィンドウに収まります。",
+  "Start auto-scroll": "自動スクロールを開始する",
+  "Switch to Read or Split view first.": "最初に読み取りビューまたは分割ビューに切り替えます。",
+  "Open the full note in Read or Split view to start auto-scroll.": "自動スクロールを開始するには、ノート全体を読み取りビューまたは分割ビューで開きます。"
+}

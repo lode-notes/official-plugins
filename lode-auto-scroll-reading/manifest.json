@@ -2,13 +2,13 @@
   "id": "lode-tools.auto-scroll-reading",
   "name": "Auto-scroll Reading",
   "author": "Lode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 15,
   "description": "Auto-scroll rendered notes at a chosen reading pace, with keyboard controls and a teleprompter mirror.",
   "platforms": ["desktop", "mobile"],
   "permissions": ["app:trusted"],
   "settings": [
-    { "id": "language", "type": "select", "label": "Plugin language", "options": ["en", "es"], "default": "en" },
+    { "id": "language", "type": "select", "label": "Plugin language", "options": ["en", "ar", "bn", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt", "ru", "th", "uk", "vi", "zh-CN", "zh-TW"], "default": "en" },
     { "id": "start-paused", "label": "Start each auto-scroll session paused", "type": "toggle", "default": false },
     { "id": "pause-on-manual-scroll", "label": "Pause on mouse wheel or touch scrolling", "type": "toggle", "default": true }
   ]

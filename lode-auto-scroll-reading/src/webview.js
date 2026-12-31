@@ -1,7 +1,26 @@
 import controlsCss from './controls.css';
-import spanish from './locales/es.json';
+import ar from './locales/ar.json';
+import bn from './locales/bn.json';
+import de from './locales/de.json';
+import es from './locales/es.json';
+import fr from './locales/fr.json';
+import hi from './locales/hi.json';
+import id from './locales/id.json';
+import it from './locales/it.json';
+import ja from './locales/ja.json';
+import ko from './locales/ko.json';
+import nl from './locales/nl.json';
+import pl from './locales/pl.json';
+import pt from './locales/pt.json';
+import ru from './locales/ru.json';
+import th from './locales/th.json';
+import uk from './locales/uk.json';
+import vi from './locales/vi.json';
+import zhCN from './locales/zh-CN.json';
+import zhTW from './locales/zh-TW.json';
 import { defaultSpeed, maxSpeed, minSpeed, pixelsPerSecond, readingEffort, readingSpeed, speedStep } from './pace.js';
 
+const catalogs = { ar, bn, de, es, fr, hi, id, it, ja, ko, nl, pl, pt, ru, th, uk, vi, 'zh-CN': zhCN, 'zh-TW': zhTW };
 const viewportSelector = '[data-lode-part="reading-pane"]';
 const readingView = (view) => view === 'read' || view === 'split';
 
@@ -200,7 +219,7 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
 }
 
 export function activate(api) {
-  const messages = api.settings?.language === 'es' ? spanish : {};
+  const messages = catalogs[api.settings?.language] ?? {};
   const t = source => messages[source] || source;
   const key = 'lode.plugin.auto-scroll-reading.v1.' + JSON.stringify(api.project);
   const preferences = loadPreferences(key);

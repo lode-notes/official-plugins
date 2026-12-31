@@ -1,0 +1,16 @@
+{
+  "Auto-scroll controls": "অটো-স্ক্রোল নিয়ন্ত্রণ",
+  "Pause": "বিরতি",
+  "Mirror": "লেখা উল্টে দিন",
+  "Mirror the reading text for a teleprompter": "একটি টেলিপ্রম্পটারের জন্য পড়ার পাঠ্যটি মিরর করুন",
+  "Stop": "থামো",
+  "Reading pace in words per minute": "প্রতি মিনিটে শব্দে পড়ার গতি",
+  "Words/min": "শব্দ/মিনিট",
+  "Restart": "রিস্টার্ট করুন",
+  "Resume": "পুনরায় শুরু করুন",
+  "End of note": "নোটের শেষ",
+  "This note fits in the reading pane.": "এই নোট রিডিং প্যানে ফিট করে।",
+  "Start auto-scroll": "স্বয়ংক্রিয়-স্ক্রোল শুরু করুন",
+  "Switch to Read or Split view first.": "প্রথমে রিড বা স্প্লিট ভিউতে স্যুইচ করুন।",
+  "Open the full note in Read or Split view to start auto-scroll.": "স্বয়ংক্রিয়-স্ক্রোল শুরু করতে রিড বা স্প্লিট ভিউতে সম্পূর্ণ নোটটি খুলুন।"
+}

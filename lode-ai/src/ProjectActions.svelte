@@ -18,8 +18,8 @@
     onbusy: (busy: boolean) => void;
   } = $props();
 
-  const t = (text: string, values?: Record<string, string>) => host.t?.(text, values)
-    ?? text.replace(/\{(\w+)\}/gu, (match, key) => values?.[key] ?? match);
+  import { translate } from './i18n';
+  const t = (message: string, values?: Record<string, string>) => translate(host, message, values);
   type Preview = { path: string; before: string; after: string; apply(): Promise<void> }
     & ({ kind: 'task'; line: number } | { kind: 'rename' | 'move' });
   let kind = $state<ActionKind>('rename');

@@ -1,0 +1,16 @@
+{
+  "Auto-scroll controls": "การควบคุมการเลื่อนอัตโนมัติ",
+  "Pause": "หยุดชั่วคราว",
+  "Mirror": "กลับด้านข้อความ",
+  "Mirror the reading text for a teleprompter": "สะท้อนข้อความที่อ่านสำหรับเครื่องส่งทางไกล",
+  "Stop": "หยุด",
+  "Reading pace in words per minute": "ความเร็วในการอ่านเป็นคำต่อนาที",
+  "Words/min": "คำ/นาที",
+  "Restart": "รีสตาร์ท",
+  "Resume": "ดำเนินการต่อ",
+  "End of note": "สิ้นสุดบันทึก",
+  "This note fits in the reading pane.": "หมายเหตุนี้เหมาะกับบานหน้าต่างการอ่าน",
+  "Start auto-scroll": "เริ่มการเลื่อนอัตโนมัติ",
+  "Switch to Read or Split view first.": "สลับไปที่มุมมองอ่านหรือแยกก่อน",
+  "Open the full note in Read or Split view to start auto-scroll.": "เปิดบันทึกฉบับเต็มในมุมมองอ่านหรือแยกเพื่อเริ่มเลื่อนอัตโนมัติ"
+}

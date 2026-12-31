@@ -15,6 +15,7 @@ type Ask = AiModelPreferences & {
 };
 
 export interface AiConnectionHost {
+  readonly language?: string;
   mobile?: boolean;
   t?: (message: string, values?: Record<string, string>) => string;
   openMcp?: () => void;
