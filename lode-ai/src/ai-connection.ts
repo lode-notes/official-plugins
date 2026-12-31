@@ -18,11 +18,14 @@ export const aiProviders = [
 export type AiProvider = (typeof aiProviders)[number]['id'];
 export type AiHostProvider = Extract<(typeof aiProviders)[number], { host: string }>['id'];
 export type AiConnection = { provider: AiProvider; model: string; endpoint: string };
+export type AiModelOptions = { thinkingLevels: string[]; fast: boolean };
+export type AiModelPreferences = { thinkingLevel?: string; speed?: 'standard' | 'fast' };
 export const ollamaEndpoint = 'http://127.0.0.1:11434/v1';
 const preference = 'lode.ai-connection.v1';
 type Preferences = {
   provider?: AiProvider;
   connections?: Partial<Record<AiProvider, Partial<AiConnection>>>;
+  models?: Record<string, AiModelPreferences>;
   inlineReview?: boolean;
   startWithoutContext?: boolean;
 };
@@ -53,6 +56,28 @@ export function saveAiConnection({ provider, model, endpoint }: AiConnection) {
   localStorage.setItem(preference, JSON.stringify({ ...saved, provider, connections }));
 }
 
+function modelKey(connection: AiConnection) {
+  const { endpoint } = aiHostConnection(connection);
+  return JSON.stringify([connection.provider, endpoint, connection.model.trim()]);
+}
+
+export function loadAiModelPreferences(connection: AiConnection): AiModelPreferences {
+  const saved = preferences().models?.[modelKey(connection)];
+  return {
+    thinkingLevel: typeof saved?.thinkingLevel === 'string' ? saved.thinkingLevel : undefined,
+    speed: saved?.speed === 'fast' || saved?.speed === 'standard' ? saved.speed : undefined,
+  };
+}
+
+export function saveAiModelPreferences(connection: AiConnection, settings: AiModelPreferences) {
+  const saved = preferences();
+  const models = { ...saved.models };
+  const key = modelKey(connection);
+  if (settings.thinkingLevel || settings.speed) models[key] = settings;
+  else delete models[key];
+  localStorage.setItem(preference, JSON.stringify({ ...saved, models }));
+}
+
 export function loadInlineReview() {
   return preferences().inlineReview === true;
 }
@@ -75,12 +100,15 @@ export function aiHostConnection({ provider, endpoint }: AiConnection): { provid
   return { provider: preset.id, endpoint: preset.id === 'local' || preset.id === 'custom' ? endpoint.trim() : null };
 }
 
-export function aiRequestConnection(connection: AiConnection) {
+export function aiRequestConnection(connection: AiConnection, options?: AiModelOptions) {
   const { provider, endpoint } = aiHostConnection(connection);
+  const { thinkingLevel, speed }: AiModelPreferences = options ? loadAiModelPreferences(connection) : {};
   return {
     provider, model: connection.model.trim(),
     localEndpoint: provider === 'local' ? endpoint : null,
     customEndpoint: provider === 'custom' ? endpoint : null,
+    ...(thinkingLevel && options?.thinkingLevels.includes(thinkingLevel) ? { thinkingLevel } : {}),
+    ...(speed && options?.fast ? { speed } : {}),
   };
 }
 

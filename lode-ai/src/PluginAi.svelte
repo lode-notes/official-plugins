@@ -6,7 +6,9 @@
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
   import AiModelPicker from './AiModelPicker.svelte';
-  import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, loadStartWithoutContext, type AiConnection } from './ai-connection';
+  import { aiHostConnection, aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadAiModelPreferences,
+    loadInlineReview, loadStartWithoutContext, saveAiModelPreferences,
+    type AiConnection, type AiModelOptions, type AiModelPreferences } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
   type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
   const summarize: Prompt = { id: 'summarize', name: 'Summarize', text: 'Summarize the attached material and list any action items.' };
@@ -33,6 +35,64 @@
   let canLoadModels = $state(false);
   let connectionSettings: ReturnType<typeof AiConnectionSettings>;
   const provider = $derived(connection.provider);
+  const selectedModel = $derived(connection.model.trim());
+  const selectedEndpoint = $derived(connection.endpoint.trim());
+  let modelOptions = $state.raw<AiModelOptions>();
+  let savedOptions = $state.raw<AiModelPreferences>({});
+  let loadingOptions = $state(false);
+  let optionError = $state<'load' | 'save'>();
+  const t = (message: string) => host.t?.(message) ?? message;
+  const levelLabels: Record<string, () => string> = {
+    none: () => t('Off'),
+    true: () => t('On'),
+    minimal: () => t('Minimal'),
+    low: () => t('Low'),
+    medium: () => t('Medium'),
+    high: () => t('High'),
+    xhigh: () => t('Extra high'),
+    max: () => t('Maximum'),
+  };
+
+  $effect(() => {
+    const current = { provider, model: selectedModel, endpoint: selectedEndpoint };
+    modelOptions = undefined;
+    optionError = undefined;
+    const saved = loadAiModelPreferences(current);
+    savedOptions = saved;
+    loadingOptions = false;
+    if (!connectionReady || !host.modelOptions) return;
+    const { provider: hostProvider, endpoint } = aiHostConnection(current);
+    const operation = new AbortController();
+    loadingOptions = !!(saved.thinkingLevel || saved.speed);
+    const timer = setTimeout(async () => {
+      try {
+        const options = await host.modelOptions?.(hostProvider, endpoint, current.model, operation.signal);
+        if (!operation.signal.aborted) {
+          modelOptions = options;
+          if ((saved.thinkingLevel && !options?.thinkingLevels.includes(saved.thinkingLevel)) ||
+            (saved.speed && !options?.fast)) optionError = 'load';
+        }
+      } catch {
+        if (!operation.signal.aborted && (saved.thinkingLevel || saved.speed)) optionError = 'load';
+      } finally {
+        if (!operation.signal.aborted) loadingOptions = false;
+      }
+    }, 150);
+    return () => { clearTimeout(timer); operation.abort(); };
+  });
+
+  function saveModelOption(settings: AiModelPreferences) {
+    try {
+      saveAiModelPreferences(connection, settings);
+      savedOptions = settings;
+      if (optionError === 'save') optionError = undefined;
+      return true;
+    } catch {
+      optionError = 'save';
+      return false;
+    }
+  }
+
   const destination = $derived(aiProvider(provider));
   const destinationHost = $derived(provider === 'custom' ? customAiUrl(connection.endpoint)?.host :
     'endpoint' in destination ? new URL(destination.endpoint).host : destination.host);
@@ -108,7 +168,7 @@
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
     : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
-    && connectionReady && !connectionBusy && !loading && !workflowRead && !request && !saving);
+    && connectionReady && !connectionBusy && !loadingOptions && !loading && !workflowRead && !request && !saving);
   const batchMode = $derived(!side && scope === 'selected-notes');
   const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
@@ -276,7 +336,7 @@
     if (propose) clearEdits();
     try {
       const answer = await host.ask({
-        ...aiRequestConnection(connection), question: propose ? editQuestion(message) : message, history: propose ? [] : history,
+        ...aiRequestConnection(connection, modelOptions), question: propose ? editQuestion(message) : message, history: propose ? [] : history,
         sources: included.map(({ label, markdown }) => ({ label: label ?? null, markdown })),
       }, current.signal);
       if (mounted && active() && request === current && !current.signal.aborted) {
@@ -536,12 +596,50 @@
           onpick={(model) => connectionSettings.pickModel(model)} />
       {/key}
     {/if}
+    {#if modelOptions?.thinkingLevels.length}
+      <label class="model-option">{t('Thinking level')}
+        <select aria-label={t('Thinking level')}
+          value={modelOptions.thinkingLevels.includes(savedOptions.thinkingLevel ?? '') ? savedOptions.thinkingLevel : ''}
+          disabled={connectionBusy || !!request || saving}
+          onchange={({ currentTarget }) => {
+            const previous = savedOptions.thinkingLevel ?? '';
+            if (!saveModelOption({ ...savedOptions, thinkingLevel: currentTarget.value || undefined })) {
+              currentTarget.value = modelOptions?.thinkingLevels.includes(previous) ? previous : '';
+            }
+          }}>
+          <option value="">{t('Model default')}</option>
+          {#each modelOptions.thinkingLevels as level (level)}
+            <option value={level}>{Object.hasOwn(levelLabels, level) ? levelLabels[level]() : level}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+    {#if modelOptions?.fast}
+      <label class="model-option">{t('Response speed')}
+        <select aria-label={t('Response speed')} value={savedOptions.speed ?? ''} disabled={connectionBusy || !!request || saving}
+          onchange={(event) => {
+            const speed = event.currentTarget.value;
+            if (!saveModelOption({ ...savedOptions, speed: speed === 'fast' || speed === 'standard' ? speed : undefined })) {
+              event.currentTarget.value = savedOptions.speed ?? '';
+            }
+          }}>
+          <option value="">{t('Provider default')}</option>
+          <option value="standard">{t('Standard')}</option>
+          <option value="fast">{t('Fast (may cost more)')}</option>
+        </select>
+      </label>
+    {/if}
     <button class="primary" disabled={!canSend} onclick={() => send()}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
     {#if batchMode && applyEdits}
       <button class="secondary" disabled={!canSend || !editPromptFits} onclick={() => send(true)}>Propose edits</button>
     {/if}
     {#if request}<button class="secondary" onclick={cancel}>Cancel request</button>{/if}
   </div>
+  {#if optionError === 'load'}
+    <p class="muted" role="status">{t('Some saved model preferences are unavailable. Their defaults will be used.')}</p>
+  {:else if optionError === 'save'}
+    <p class="modal-error" role="alert">{t('Could not save model preferences.')}</p>
+  {/if}
   {#if batchMode}
     {#if !applyEdits}
       <p class="muted">Batch editing requires a compatible Lode version and project access to modify notes.</p>
@@ -617,6 +715,8 @@
   label { display: grid; gap: .2rem; min-width: 0; }
   .ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
   .ai-actions p { min-width: 0; overflow-wrap: anywhere; }
+  .model-option { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+  .model-option select { width: auto; min-width: 0; }
   .ai-prompts, .ai-turn { display: grid; gap: .45rem; }
   .ai-prompts[hidden] { display: none; }
   .ai-prompts { padding-block: .45rem; }

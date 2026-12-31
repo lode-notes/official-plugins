@@ -62,6 +62,8 @@ Lode remembers the model ID for each provider. Use **Load models** where the ser
 
 In Ask AI, click **Choose a model** or the current model next to **Send** to search the models reported by the connected service. For Ollama or LM Studio, this lists the models exposed by the running local server. You can switch models for a follow-up without clearing your draft or conversation. The next request still goes to the same service and includes the recent chat history. Use **Connection settings** to change services or enter a model ID manually.
 
+On compatible desktop builds, Ask AI shows **Thinking level** or **Response speed** next to the model picker where supported. Choices are saved separately for each model and connection. Lode checks Ollama for thinking controls and offers provider-specific settings for supported OpenAI, Claude, and Gemini models. **Fast** requests the provider's faster mode or priority tier, which may cost more and can depend on account access. Choose the default to let the provider decide.
+
 With Ollama running, **Import GGUF file…** imports a single-file model from your computer into Ollama. **Use a Hugging Face link** downloads a compatible GGUF repository through Ollama. Both options select the resulting model for you. For already-installed GGUF models, enter the exact model ID Ollama reports.
 
 Windows stores saved keys in Credential Manager. Keys last for the app session on Linux and macOS. Cloud requests share the question and any previewed sources with the endpoint shown in Ask AI.
