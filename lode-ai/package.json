@@ -9,6 +9,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@zip.js/zip.js": "2.31.0",
     "svelte": "5.60.2"
   },
   "devDependencies": {

@@ -18,6 +18,8 @@ Project search uses local keyword search and shares up to five excerpts only aft
 
 On compatible desktop builds with Lode AI 0.6 or newer, choose **Answer with AI** directly in **Project Search**. The model receives your search and up to five excerpts from the filtered results. Click a citation in the short answer to open the matching passage.
 
+In **Ask AI → Office attachments**, choose a `.docx`, `.xlsx`, or `.pptx` file. Lode AI extracts text locally and lets you review it before sending. It sends the filename and previewed text as chat context, without uploading the original file. Files can be up to 20 MiB; each preview keeps up to 16 KiB of text, within the shared limit of five sources and 48 KiB per request. Attachments are removed when you start a new chat or close the dialog. The Document Preview plugin is not required.
+
 Click a citation such as **[1]** to check the source reviewed for that reply. Lode opens the matching text in a note, the cited PDF page with its search passage, or the transcript cue and seeks matching local media when available. The conversation stays open while you check sources on compatible builds. If the model omits citations, project-search replies still list the sources you sent.
 
 The command hooks only open the dialog. Lode supplies the dialog with scoped editor and note access and keeps saved credentials in its native store. Right-clicking a note in Files always starts with just that note, even when text is selected in another note.

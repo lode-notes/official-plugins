@@ -3,6 +3,7 @@
   import { aiContextBytes, aiExcerpt, aiNoteLimit, aiQuestionBytes, aiRecentTurns, aiReplyParts, utf8Size, type AiCitation, type AiSource, type AiTurn, type SelectedAiScope } from './ai-context';
   import { approvedNotes, editQuestion, parseEdits, type ProposedEdit } from './ai-edits';
   import { splitWorkflow } from './ai-workflow';
+  import { officeFileAccept, readOfficeAttachment, type OfficeAttachment } from './office-attachment';
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
@@ -11,7 +12,7 @@
     loadInlineReview, loadStartWithoutContext, saveAiModelPreferences,
     type AiConnection, type AiModelOptions, type AiModelPreferences } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
-  type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
+  type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope; showSources: boolean };
   type WorkflowStep = { instruction: string; status: 'waiting' | 'running' | 'completed' | 'failed' | 'cancelled'; result?: string };
   type WorkflowRun = { name: string; steps: WorkflowStep[] };
   const summarize: Prompt = { id: 'summarize', name: 'Summarize', text: 'Summarize the attached material and list any action items.' };
@@ -146,6 +147,8 @@
   let promptName = $state('');
   let namingPrompt = $state(false);
   let sources = $state.raw<AiSource[]>([]);
+  let officeAttachments = $state.raw<OfficeAttachment[]>([]);
+  let officeRead = $state.raw<AbortController>();
   let turns = $state.raw<ConversationTurn[]>([]);
   let transcript = $state<HTMLElement>();
   const latest = $derived(turns.at(-1));
@@ -194,8 +197,11 @@
   const candidates = $derived(notes.filter((note) => note.toLowerCase().includes(filter.trim().toLowerCase())).slice(0, 50));
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
     : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
+  const chatSources: AiSource[] = $derived([...sources, ...officeAttachments]);
+  const contextFits = $derived(chatSources.length <= aiNoteLimit
+    && chatSources.reduce((size, source) => size + utf8Size(source.markdown), 0) <= aiContextBytes);
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
-    && connectionReady && !connectionBusy && !loadingOptions && !loading && !workflowRead && !request && !saving);
+    && contextFits && connectionReady && !connectionBusy && !loadingOptions && !loading && !officeRead && !workflowRead && !request && !saving);
   const batchMode = $derived(!side && scope === 'selected-notes');
   const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
@@ -265,6 +271,22 @@
     invalidate();
   }
 
+  async function attachOffice(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !active() || officeRead || request || saving || chatSources.length >= aiNoteLimit) return;
+    const controller = officeRead = new AbortController();
+    error = '';
+    try {
+      const attachment = await readOfficeAttachment(file, controller.signal, t);
+      if (!controller.signal.aborted && active()) officeAttachments = [...officeAttachments, attachment];
+    } catch (problem) {
+      if (!controller.signal.aborted && active()) error = describe(problem);
+    } finally {
+      if (officeRead === controller) officeRead = undefined;
+    }
+  }
+
   function cancel() {
     stopping = true;
     request?.abort();
@@ -272,6 +294,9 @@
 
   function newChat() {
     turns = [];
+    officeRead?.abort();
+    officeRead = undefined;
+    officeAttachments = [];
     setDraft('');
     delete workflowDrafts.main;
     delete workflowRuns.main;
@@ -389,10 +414,10 @@
   }
 
   async function send(propose = false) {
-    if (!canSend || !active() || (propose && (!batchMode || !applyEdits || !editPromptFits))) return;
+    if (!canSend || !active() || (propose && (!batchMode || !applyEdits || !editPromptFits || officeAttachments.length))) return;
     const current = request = new AbortController();
     const message = draft.trim();
-    const included = sources;
+    const included = chatSources;
     const mode = scope;
     error = '';
     if (propose) clearEdits();
@@ -410,7 +435,10 @@
           editStatus = proposed.length ? 'Proposed edits are ready to review.' : 'The model proposed no edits.';
           return;
         }
-        const turn = { question: message, answer, sources: included.map(({ label, open }) => ({ label, open })), scope: mode };
+        const turn = {
+          question: message, answer, sources: included.map(({ label, open }) => ({ label, open })), scope: mode,
+          showSources: mode === 'project-search' || officeAttachments.length > 0,
+        };
         if (side) sideTurns = [...sideTurns, turn];
         else {
           turns = [...turns, turn];
@@ -473,7 +501,7 @@
   onMount(() => {
     if (scope === 'note' || scope === 'selection') void preview();
   });
-  onDestroy(() => { mounted = false; reads?.abort(); cancelWorkflowRead(); request?.abort(); });
+  onDestroy(() => { mounted = false; reads?.abort(); officeRead?.abort(); cancelWorkflowRead(); request?.abort(); });
 </script>
 
 <div class="ai-panel">
@@ -493,7 +521,7 @@
           <pre>{turn.question}</pre>
           <strong>Response</strong>
           <pre>{#each aiReplyParts(turn.answer, turn.sources) as { text, source }}{#if source?.open}<button class="ai-citation" type="button" title={source.label ?? 'Selected text'} aria-label={`${text} ${source.label ?? 'Selected text'}`} disabled={!!request || saving} onclick={() => openSource(source)}>{text}</button>{:else}{text}{/if}{/each}</pre>
-          {#if turn.scope === 'project-search' && turn.sources.length}
+          {#if turn.showSources && turn.sources.length}
             <div class="ai-actions" role="group" aria-label="Sources sent">
               {#each turn.sources as source, index (source)}
                 <button class="secondary" disabled={!source.open || !!request || saving} onclick={() => openSource(source)}>[{index + 1}] {source.label}</button>
@@ -649,14 +677,32 @@
       {/each}
     </fieldset>
   </div>
+  <fieldset disabled={!!request || saving}>
+    <legend>{t('Office attachments')}</legend>
+    <label>{t('Attach an Office file')}
+      <input type="file" accept={officeFileAccept} disabled={!!officeRead || chatSources.length >= aiNoteLimit}
+        onchange={({ currentTarget }) => void attachOffice(currentTarget)} />
+    </label>
+    {#if officeRead}<p class="muted" role="status">{t('Reading Office file…')}</p>{/if}
+    {#each officeAttachments as attachment (attachment)}
+      <details>
+        <summary>{attachment.label}</summary>
+        {#if attachment.truncated}<p class="muted">{t('Only the first 16 KiB of extracted text will be sent.')}</p>{/if}
+        <pre>{attachment.markdown}</pre>
+      </details>
+      <button class="secondary" aria-label={t('Remove attachment: {file}', { file: attachment.label })}
+        onclick={() => officeAttachments = officeAttachments.filter((item) => item !== attachment)}>{t('Remove attachment')}</button>
+    {/each}
+  </fieldset>
   <details>
     <summary>{connectionReady ? `Connection settings · ${destination.label}` : 'Connect AI'}</summary>
     <AiConnectionSettings bind:this={connectionSettings} {host} guided disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
   </details>
   {#if utf8Size(draft) > aiQuestionBytes}<p class="modal-error" role="alert">Keep the question under 8 KiB.</p>{/if}
+  {#if !contextFits}<p class="modal-error" role="alert">{t('Use at most five sources and 48 KiB of text. Remove an attachment or review fewer notes.')}</p>{/if}
   <p class="muted">
     {#if connectionReady}
-    You’ll send your question{scope === 'none' ? '' : ' and the reviewed sources'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
+    You’ll send your question{scope === 'none' && !officeAttachments.length ? '' : ' and the reviewed sources'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
     {:else if !connectionBusy}
       Connect AI to send your question.
     {/if}
@@ -707,7 +753,8 @@
     {/if}
     <button class="primary" disabled={!canSend} onclick={() => send()}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
     {#if batchMode && applyEdits}
-      <button class="secondary" disabled={!canSend || !editPromptFits} onclick={() => send(true)}>Propose edits</button>
+      <button class="secondary" disabled={!canSend || !editPromptFits || !!officeAttachments.length} onclick={() => send(true)}>Propose edits</button>
+      {#if officeAttachments.length}<p class="muted">{t('Remove Office attachments to propose edits to selected notes.')}</p>{/if}
     {/if}
     {#if request}
       <button class="secondary" disabled={stopping} onclick={cancel}>

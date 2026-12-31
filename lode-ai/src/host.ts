@@ -24,6 +24,12 @@ export interface AiConnectionHost {
   model(endpoint: string, action: ModelAction, signal: AbortSignal): Promise<string | null>;
 }
 
+export interface AiSearchView {
+  host: AiConnectionHost;
+  query: string;
+  results: readonly { path: string; excerpt: string; open(): void }[];
+}
+
 export type McpRequest = { action: 'status' | 'stop' | 'testConnection' }
   | { action: 'start'; folder: string; allowDrafts: boolean; allowEdits?: boolean; allowAttachments?: boolean; semanticModel?: string; workflows?: readonly McpWorkflow[] }
   | { action: 'disconnect'; id: string }
