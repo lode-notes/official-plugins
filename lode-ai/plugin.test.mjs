@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { aiHostConnection, aiProviders, aiRequestConnection } from './src/ai-connection.ts';
 import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
 import { approvedNotes, parseEdits } from './src/ai-edits.ts';
+import { taskActionContext, taskActionEdit } from './src/ai-actions.ts';
 import { splitWorkflow } from './src/ai-workflow.ts';
 import { mcpConfig } from './src/mcp-config.ts';
 
@@ -42,7 +43,7 @@ test('hosted presets use the same fixed HTTPS endpoint for credentials, models, 
 
 test('all advertised commands open the scoped AI dialog without requiring project read access', async () => {
   const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(manifest.permissions, ['ai:ask', 'app:trusted', 'vault:modify']);
+  assert.deepEqual(manifest.permissions, ['ai:ask', 'app:trusted', 'vault:modify', 'attachments:write']);
   const sandbox = {};
   runInNewContext(await readFile(new URL('./plugin.js', import.meta.url), 'utf8'), sandbox);
   const commands = sandbox.LodePlugin.default.commands;
@@ -53,6 +54,20 @@ test('all advertised commands open the scoped AI dialog without requiring projec
     await commands[id]({ ai: { open: async (...args) => { calls.push(args); } } });
     assert.deepEqual(calls, [[scope]]);
   }
+});
+
+test('task proposals target a real task and preserve the list prefix and unrelated lines', () => {
+  const markdown = '\ufeff---\r\ndata: true\r\n---\r\n\r\n```md\r\n- [ ] Example only\r\n```\r\n\r\n> 1. [ ] Pay invoice 📅 2026-08-07\r\n\r\n- [ ] Pay invoice 📅 2026-08-07';
+  const context = taskActionContext(markdown);
+  assert.equal(context.items.length, 2);
+  assert.ok(!context.markdown.includes('Example only'));
+  const result = taskActionEdit(context, { task: 1, text: '[x] Pay invoice 📅 2026-08-08' });
+  assert.equal(result.before, '> 1. [ ] Pay invoice 📅 2026-08-07');
+  assert.equal(result.after, '> 1. [x] Pay invoice 📅 2026-08-08');
+  assert.equal(result.line, 9);
+  assert.ok(result.markdown.endsWith('- [ ] Pay invoice 📅 2026-08-07'));
+  assert.equal(taskActionEdit(context, { task: 3, text: '[x] Invalid ID' }), undefined);
+  assert.equal(taskActionEdit(context, { task: 1, text: '[x] Approved\n- [x] Extra task' }), undefined);
 });
 
 test('AI excerpts keep the original match when lowercasing expands preceding text', () => {

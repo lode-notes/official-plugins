@@ -6,7 +6,7 @@
   "apiVersion": 15,
   "description": "Ask about Markdown notes with linked sources, run reusable workflows, and review proposed edits. Connect a local model or use your own key with a hosted provider.",
   "platforms": ["desktop"],
-  "permissions": ["ai:ask", "app:trusted", "vault:modify"],
+  "permissions": ["ai:ask", "app:trusted", "vault:modify", "attachments:write"],
   "toolbar": [{ "kind": "command", "id": "ask", "location": "workspace" }],
   "commands": [
     { "id": "ask", "title": "Ask AI…", "noteMenu": true },

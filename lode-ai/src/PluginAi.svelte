@@ -8,6 +8,7 @@
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
   import AiModelPicker from './AiModelPicker.svelte';
+  import ProjectActions from './ProjectActions.svelte';
   import { aiHostConnection, aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadAiModelPreferences,
     loadInlineReview, loadStartWithoutContext, saveAiModelPreferences,
     type AiConnection, type AiModelOptions, type AiModelPreferences } from './ai-connection';
@@ -29,7 +30,7 @@
     ['review-code', 'Review the selected code for correctness, edge cases, readability, and maintainability. Prioritize concrete issues and suggest focused improvements.'],
     ['suggest-tests', 'Suggest focused tests for the selected code, covering typical inputs, boundary cases, and expected results. Note any assumptions about missing context.'],
   ]);
-  let { host, initialScope, initialAction, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, applyEdits, save, openNote }: AiChatView = $props();
+  let { host, initialScope, initialAction, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, applyEdits, actionFiles, prepareRelocation, save, openNote }: AiChatView = $props();
   const inlineReview = loadInlineReview();
 
   const promptStorage = 'lode.ai-prompts.v1';
@@ -154,6 +155,8 @@
   const latest = $derived(turns.at(-1));
   let title = $state('');
   let saving = $state(false);
+  let actionBusy = $state(false);
+  let chatSession = $state(0);
   let error = $state('');
   let loading = $state(false);
   let request = $state.raw<AbortController>();
@@ -201,7 +204,7 @@
   const contextFits = $derived(chatSources.length <= aiNoteLimit
     && chatSources.reduce((size, source) => size + utf8Size(source.markdown), 0) <= aiContextBytes);
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
-    && contextFits && connectionReady && !connectionBusy && !loadingOptions && !loading && !officeRead && !workflowRead && !request && !saving);
+    && contextFits && connectionReady && !connectionBusy && !loadingOptions && !loading && !officeRead && !workflowRead && !request && !saving && !actionBusy);
   const batchMode = $derived(!side && scope === 'selected-notes');
   const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
@@ -294,6 +297,7 @@
 
   function newChat() {
     turns = [];
+    chatSession++;
     officeRead?.abort();
     officeRead = undefined;
     officeAttachments = [];
@@ -459,7 +463,7 @@
   }
 
   async function applyApproved() {
-    if (!applyEdits || !approved.length || !active() || request || saving) return;
+    if (!applyEdits || !approved.length || !active() || request || saving || actionBusy) return;
     error = '';
     saving = true;
     try {
@@ -507,7 +511,7 @@
 <div class="ai-panel">
   {#if turns.length}
     <div class="ai-actions">
-      {#if !side}<button class="secondary" disabled={!!request || saving} onclick={newChat}>New chat</button>{/if}
+      {#if !side}<button class="secondary" disabled={!!request || saving || actionBusy} onclick={newChat}>New chat</button>{/if}
       <button class="secondary" disabled={!!request || saving} onclick={toggleSide}>
         {side ? 'Return to conversation' : 'Ask a side question'}
       </button>
@@ -698,6 +702,13 @@
     <summary>{connectionReady ? `Connection settings · ${destination.label}` : 'Connect AI'}</summary>
     <AiConnectionSettings bind:this={connectionSettings} {host} guided disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
   </details>
+  {#if actionFiles && prepareRelocation && applyEdits}
+    {#key chatSession}
+      <ProjectActions {host} {actionFiles} {prepareRelocation} {read} {applyEdits} currentPath={path}
+        connection={aiRequestConnection(connection, modelOptions)} ready={connectionReady && !connectionBusy && !loadingOptions}
+        disabled={!!request || saving} onbusy={(busy) => actionBusy = busy} />
+    {/key}
+  {/if}
   {#if utf8Size(draft) > aiQuestionBytes}<p class="modal-error" role="alert">Keep the question under 8 KiB.</p>{/if}
   {#if !contextFits}<p class="modal-error" role="alert">{t('Use at most five sources and 48 KiB of text. Remove an attachment or review fewer notes.')}</p>{/if}
   <p class="muted">
@@ -813,7 +824,7 @@
         </div>
       {/each}
       <div class="ai-actions">
-        <button class="primary" disabled={!approved.length} onclick={applyApproved}>Apply selected edits ({approved.length})</button>
+        <button class="primary" disabled={!approved.length || actionBusy} onclick={applyApproved}>Apply selected edits ({approved.length})</button>
         <button class="secondary" onclick={() => { clearEdits(); error = ''; }}>Discard proposals</button>
       </div>
     </fieldset>

@@ -54,6 +54,12 @@ In a compatible Lode Desktop build, grant Lode AI **Edit notes and manage projec
 
 Compare the original and proposed Markdown, then check the individual edits you want to keep and click **Apply selected edits**. If an approved note changed since the preview, review a fresh proposal before applying. Use **Undo last project change** from the command palette to undo the applied edits together.
 
+### Approve a project action
+
+In **Ask AI → Propose project action**, choose **Rename a file**, **Move a note**, or **Change a task**, select the target, and describe the change. Generate a preview, then choose **Approve and apply** or **Discard proposal**. Lode AI shows the old and new paths for a rename or move, or the exact Markdown line before and after a task change. It handles one action at a time, preserves the file extension on rename, and moves notes into existing project folders. Lode updates affected links and lets you undo an applied action with **Undo last project change**.
+
+This requires **Edit notes and manage project files**. Renaming attachments also needs attachment write access. Requests for renames and moves send the target path; task requests send the Markdown task lines from the chosen note. These requests don't include your chat history or attached Office files.
+
 ### Connect a model
 
 In Ask AI, open **Connect AI**, choose an AI service, and save its API key or token if required. Use **Test connection** to send a short prompt without project notes. Your question stays in the draft while you set up the connection. To change a configured connection, open **Connection settings**. You can also configure a model before opening a project in **Settings → Official plugins → Installed → Lode AI → Settings**.
