@@ -3,11 +3,27 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { aiHostConnection, aiProviders, aiRequestConnection } from './src/ai-connection.ts';
-import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
+import { aiExcerpt, aiReplyParts, parseMemory, researchSources, aiContextBytes } from './src/ai-context.ts';
 import { approvedNotes, parseEdits } from './src/ai-edits.ts';
 import { taskActionContext, taskActionEdit } from './src/ai-actions.ts';
 import { splitWorkflow } from './src/ai-workflow.ts';
 import { mcpConfig } from './src/mcp-config.ts';
+
+test('web citations open only returned HTTPS pages and respect remaining source budgets', async () => {
+  const opened = [];
+  const notes = Array.from({ length: 4 }, () => ({ markdown: 'a'.repeat(aiContextBytes / 4 - 1) }));
+  const pages = researchSources(['javascript:alert(1)', 'https://user@invalid.test', 'https://source.test/date', 'https://extra.test']
+    .map(url => ({ url, content: '😀extra' })), notes, async url => { opened.push(url); });
+  assert.equal(pages.length, 1);
+  assert.equal(pages[0].markdown, '😀');
+  await aiReplyParts('[5]', [...notes, ...pages])[1].source.open();
+  assert.deepEqual(opened, ['https://source.test/date']);
+});
+
+test('memory fails closed for corrupt or oversized entries', () => {
+  assert.deepEqual(parseMemory('{'), []);
+  assert.deepEqual(parseMemory(JSON.stringify([false, ' ', '😀'.repeat(101), 'Use bullets'])), ['Use bullets']);
+});
 
 test('numbered workflow steps retain shared instructions, nested lists, and fenced examples', () => {
   const markdown = [

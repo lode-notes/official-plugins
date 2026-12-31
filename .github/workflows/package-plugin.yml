@@ -2,6 +2,9 @@ name: Package official plugin
 
 on:
   workflow_call:
+    secrets:
+      LODE_GOOGLE_DESKTOP_SECRET:
+        required: false
     inputs:
       folder:
         type: string
@@ -34,6 +37,10 @@ jobs:
           persist-credentials: false
       - run: cargo test --manifest-path native/Cargo.toml --locked
       - run: cargo build --manifest-path native/Cargo.toml --release --locked
+        env:
+          LODE_GOOGLE_CLIENT_ID: ${{ inputs.folder == 'lode-meeting-notes' && vars.LODE_GOOGLE_CLIENT_ID || '' }}
+          LODE_GOOGLE_DESKTOP_SECRET: ${{ inputs.folder == 'lode-meeting-notes' && secrets.LODE_GOOGLE_DESKTOP_SECRET || '' }}
+          LODE_MICROSOFT_CLIENT_ID: ${{ inputs.folder == 'lode-meeting-notes' && vars.LODE_MICROSOFT_CLIENT_ID || '' }}
       - name: Collect platform helper
         shell: bash
         env:

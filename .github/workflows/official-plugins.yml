@@ -49,6 +49,8 @@ jobs:
     uses: ./.github/workflows/package-plugin.yml
     permissions:
       contents: write
+    secrets:
+      LODE_GOOGLE_DESKTOP_SECRET: ${{ matrix.folder == 'lode-meeting-notes' && secrets.LODE_GOOGLE_DESKTOP_SECRET || '' }}
     with:
       folder: ${{ matrix.folder }}
       native: ${{ matrix.native }}

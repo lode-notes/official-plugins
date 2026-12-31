@@ -1,10 +1,16 @@
 # Lode AI
 
-Ask a local or cloud AI provider about your notes in Lode Desktop. Requires Plugin API 15 and a Lode Desktop build that supports the package’s chat and model settings.
+Ask a local or cloud AI provider about your notes. Requires Plugin API 15 and a compatible Lode build with the official AI bridge.
 
-**Platforms:** Windows, Linux, and macOS. Not available on Android or iPhone.
+**Platforms:** Windows, Linux, macOS, Android and iPhone. Mobile requires the updated host and plugin. Model imports and MCP are desktop only.
 
 ## Use it
+
+On mobile, select text in an editable Markdown note, open **Ask AI about this selection** from the command palette, and ask for a rewrite. Tap **Review replacement** to compare both versions. Choose **Keep original** or **Replace selection**. If the selection changed, select it again and retry.
+
+**Web research:** In Chat context, select **Search the web for this question only**, enter a public search query and your Tavily API key, then send. Tavily receives your search terms, not your chat or notes. Lode sends returned HTTPS excerpts and URLs to your model within the shared five-source, 48 KiB budget. Follow the numbered links to verify the result. The key stays in the dialog and the switch resets after one search. Later replies may reference earlier answers. Offline mode blocks network requests.
+
+**Memory:** Open **Manage memory** to add, inspect, delete or clear preferences stored in this device’s local app storage across projects. Enable **Send saved memories** in each chat that should use them. Only manually saved items are included. Memory and research apply to chat questions, not workflows, batch edits or project actions. Clearing memory does not remove content already sent or quoted in chat.
 
 Install or update Lode AI from **Settings → Official plugins → Browse official**. Under **Installed → Project access**, enable it for your project and approve AI and trusted app access.
 

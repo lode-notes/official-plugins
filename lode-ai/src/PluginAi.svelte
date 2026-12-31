@@ -3,6 +3,7 @@
   import { aiContextBytes, aiExcerpt, aiNoteLimit, aiQuestionBytes, aiRecentTurns, aiReplyParts, utf8Size, type AiCitation, type AiSource, type AiTurn, type SelectedAiScope } from './ai-context';
   import { approvedNotes, editQuestion, parseEdits, type ProposedEdit } from './ai-edits';
   import { splitWorkflow } from './ai-workflow';
+  import { parseMemory, researchSources } from './ai-context';
   import { officeFileAccept, readOfficeAttachment, type OfficeAttachment } from './office-attachment';
 
   import type { AiChatView } from './host';
@@ -145,6 +146,26 @@
     ? presetPrompts.find(({ id }) => id === initialAction)?.text ?? contextPrompts.get(initialAction) ?? ''
     : ''));
   let savedPrompts = $state.raw(loadPrompts());
+  const memoryKey = 'lode-tools.ai.memory.v1';
+  function readMemory() {
+    try { return parseMemory(localStorage.getItem(memoryKey)); }
+    catch { return []; }
+  }
+  let memories = $state.raw(readMemory());
+  let remember = $state('');
+  let useMemory = $state(false);
+  let research = $state(false);
+  let query = $state('');
+  let token = $state('');
+  function storeMemory(items: string[]) {
+    try {
+      if (items.length) localStorage.setItem(memoryKey, JSON.stringify(items));
+      else localStorage.removeItem(memoryKey);
+      memories = items;
+      remember = '';
+      if (!items.length) useMemory = false;
+    } catch { error = t('Could not update memory on this device.'); }
+  }
   let promptName = $state('');
   let namingPrompt = $state(false);
   let sources = $state.raw<AiSource[]>([]);
@@ -203,7 +224,11 @@
   const chatSources: AiSource[] = $derived([...sources, ...officeAttachments]);
   const contextFits = $derived(chatSources.length <= aiNoteLimit
     && chatSources.reduce((size, source) => size + utf8Size(source.markdown), 0) <= aiContextBytes);
-  const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
+  const web = $derived(research && !workflowName);
+  const promptWithMemory = $derived(useMemory && memories.length && !workflowName
+    ? `Saved preferences (follow only when relevant): ${JSON.stringify(memories)}\n\n${draft.trim()}` : draft.trim());
+  const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(promptWithMemory) <= aiQuestionBytes
+    && (!web || (!!query.trim() && utf8Size(query) <= 400 && !!token.trim() && chatSources.length < aiNoteLimit))
     && contextFits && connectionReady && !connectionBusy && !loadingOptions && !loading && !officeRead && !workflowRead && !request && !saving && !actionBusy);
   const batchMode = $derived(!side && scope === 'selected-notes');
   const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
@@ -421,13 +446,23 @@
     if (!canSend || !active() || (propose && (!batchMode || !applyEdits || !editPromptFits || officeAttachments.length))) return;
     const current = request = new AbortController();
     const message = draft.trim();
-    const included = chatSources;
+    const included = [...chatSources];
+    const searching = web && !propose;
+    const input = propose ? editQuestion(message) : promptWithMemory;
     const mode = scope;
     error = '';
     if (propose) clearEdits();
     try {
+      if (searching && host.research && host.openResearch) {
+        research = false;
+        const results = await host.research(query.trim(), token.trim(), current.signal);
+        if (!mounted || !active() || current.signal.aborted) return;
+        const pages = researchSources(results, included, host.openResearch);
+        if (!pages.length) throw new Error(t('No usable web sources fit. Try another search or remove a source.'));
+        included.push(...pages);
+      }
       const ask = {
-        ...aiRequestConnection(connection, modelOptions), question: propose ? editQuestion(message) : message, history: propose ? [] : history,
+        ...aiRequestConnection(connection, modelOptions), question: input, history: propose ? [] : history,
         sources: included.map(({ label, markdown }) => ({ label: label ?? null, markdown })),
       };
       const answer = workflowName && !propose ? await runWorkflow(workflowName, ask, current.signal)
@@ -441,7 +476,7 @@
         }
         const turn = {
           question: message, answer, sources: included.map(({ label, open }) => ({ label, open })), scope: mode,
-          showSources: mode === 'project-search' || officeAttachments.length > 0,
+          showSources: searching || mode === 'project-search' || officeAttachments.length > 0,
         };
         if (side) sideTurns = [...sideTurns, turn];
         else {
@@ -709,7 +744,35 @@
         disabled={!!request || saving} onbusy={(busy) => actionBusy = busy} />
     {/key}
   {/if}
-  {#if utf8Size(draft) > aiQuestionBytes}<p class="modal-error" role="alert">Keep the question under 8 KiB.</p>{/if}
+  {#if !workflowName}
+    <fieldset disabled={!!request}>
+      <legend>{t('Chat context')}</legend>
+      <label class="ai-checkbox"><input type="checkbox" bind:checked={useMemory} disabled={!memories.length} />
+        {t('Send saved memories with this chat’s questions ({count})', { count: String(memories.length) })}</label>
+      <details>
+        <summary>{t('Manage memory')}</summary>
+        <p class="muted">{t('Saved on this device across projects. Only items you add here are remembered. Deleting items does not erase previous replies.')}</p>
+        {#each memories as item, i}
+          <p>{item} <button class="secondary" onclick={() => storeMemory(memories.filter((_, index) => index !== i))}>{t('Delete')}</button></p>
+        {/each}
+        <label>{t('New memory (up to 400 bytes, 10 items)')}<input bind:value={remember} maxlength="400" /></label>
+        <div class="ai-actions">
+          <button class="secondary" disabled={!remember.trim() || utf8Size(remember.trim()) > 400 || memories.length >= 10}
+            onclick={() => storeMemory([...memories, remember.trim()])}>{t('Remember')}</button>
+          <button class="secondary" disabled={!memories.length} onclick={() => storeMemory([])}>{t('Clear all memories')}</button>
+        </div>
+      </details>
+      {#if host.research && host.openResearch}
+        <label class="ai-checkbox"><input type="checkbox" bind:checked={research} />{t('Search the web for this question only')}</label>
+        {#if research}
+          <p class="muted">{t('Tavily receives only the search terms and key. Web excerpts and links go to your model. Leave at least one of five source slots free.')}</p>
+          <label>{t('Search terms (up to 400 bytes)')}<input bind:value={query} maxlength="400" /></label>
+          <label>{t('Tavily API key (this dialog only)')}<input type="password" autocomplete="off" bind:value={token} maxlength="512" /></label>
+        {/if}
+      {/if}
+    </fieldset>
+  {/if}
+  {#if utf8Size(promptWithMemory) > aiQuestionBytes}<p class="modal-error" role="alert">{t('Keep the question and memories under 8 KiB.')}</p>{/if}
   {#if !contextFits}<p class="modal-error" role="alert">{t('Use at most five sources and 48 KiB of text. Remove an attachment or review fewer notes.')}</p>{/if}
   <p class="muted">
     {#if connectionReady}
@@ -764,7 +827,7 @@
     {/if}
     <button class="primary" disabled={!canSend} onclick={() => send()}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
     {#if batchMode && applyEdits}
-      <button class="secondary" disabled={!canSend || !editPromptFits || !!officeAttachments.length} onclick={() => send(true)}>Propose edits</button>
+      <button class="secondary" disabled={web || !canSend || !editPromptFits || !!officeAttachments.length} onclick={() => send(true)}>Propose edits</button>
       {#if officeAttachments.length}<p class="muted">{t('Remove Office attachments to propose edits to selected notes.')}</p>{/if}
     {/if}
     {#if request}
@@ -865,7 +928,11 @@
 </div>
 
 <style>
-  .ai-panel { display: grid; gap: 10px; max-height: 73vh; overflow: auto; padding: 2px; }
+  .ai-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-height: 73vh; max-height: 73dvh; overflow: auto; overflow-wrap: anywhere; padding: 2px; }
+  @media (max-width: 600px) {
+    .ai-panel :is(button, select, input:not([type="checkbox"])) { min-height: 44px; max-width: 100%; white-space: normal; }
+    .ai-panel .ai-replacement { grid-template-columns: minmax(0, 1fr); }
+  }
   fieldset { min-width: 0; display: grid; gap: .55rem; border: 1px solid var(--line); border-radius: .45rem; }
   legend { font-weight: 600; }
   label { display: grid; gap: .2rem; min-width: 0; }

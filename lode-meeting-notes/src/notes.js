@@ -1,6 +1,6 @@
 const field = 'calendar-event-key';
 const defaultFolder = 'Meeting Notes';
-const escapeMarkdown = (value) => value.replace(/[\\`*_{}\[\]()<>#+.!|&~:$^=-]/gu, '\\$&');
+export const escapeMarkdown = (value) => value.replace(/[\\`*_{}\[\]()<>#+.!|&~:$^=-]/gu, '\\$&');
 
 export async function eventKey(event) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(event.identity));
@@ -10,6 +10,10 @@ export async function eventKey(event) {
 export function meetingMarkdown(event, key, { includeAttendees = true, includeLink = true, includeActionItems = true } = {}) {
   const attendees = event.attendees.length ? event.attendees.map((name) => `- ${escapeMarkdown(name)}`) : ['- None listed'];
   const link = event.link?.replace(/[()<>]/gu, encodeURIComponent);
+  if (event.provider) {
+    return [event.block.text, '', '## Notes', '',
+      ...(includeActionItems ? ['', '## Action items', '', '- [ ] ', ''] : [])].join('\n');
+  }
   return [
     '---', `${field}: "${key}"`, `meeting-date: ${event.date}`, '---', '',
     `# ${escapeMarkdown(event.title)}`, '',
@@ -22,6 +26,7 @@ export function meetingMarkdown(event, key, { includeAttendees = true, includeLi
 }
 
 function matches(source, key) {
+  if (source.includes('<!-- lode-calendar ' + key + ' ')) return true;
   const header = source.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u)?.[1];
   return header?.match(/^calendar-event-key:[ \t]*(["']?)([a-f0-9]{64})\1[ \t]*(?:#[^\r\n]*)?\r?$/mu)?.[2] === key;
 }

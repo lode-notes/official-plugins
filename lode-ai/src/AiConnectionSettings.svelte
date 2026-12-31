@@ -261,7 +261,7 @@
   {/if}
   {#if keyError}<p class="modal-error" role="alert">{keyError}</p>{/if}
 
-  {#if setup && provider === 'local'}
+  {#if setup && provider === 'local' && !host.mobile}
     <div class="actions">
       <button class="secondary" type="button" disabled={!endpointValid} onclick={() => run('import')}>Import GGUF file…</button>
       <button class="secondary" type="button" disabled={!endpointValid} onclick={() => { showPull = !showPull; }}>Use a Hugging Face link</button>
@@ -292,6 +292,7 @@
     </label>
     <p class="muted">You can still add context in chat. Commands that explicitly ask about a selection, note, or project keep their requested context.</p>
     {#if contextError}<p class="modal-error" role="alert">{contextError}</p>{/if}
+    {#if !host.mobile}
     <label>Replacement review
       <select value={inlineReview ? 'inline' : 'side-by-side'} onchange={chooseReview}>
         <option value="side-by-side">Side by side</option>
@@ -300,6 +301,7 @@
     </label>
     <p class="muted">Inline review shows proposed edits on the original selection in compatible versions of Lode.</p>
     {#if reviewError}<p class="modal-error" role="alert">{reviewError}</p>{/if}
+    {/if}
   </fieldset>
 {/if}
 {#if setup && host.openMcp}

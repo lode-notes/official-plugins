@@ -16,6 +16,34 @@ const aiHistoryLimit = 6;
 const encoder = new TextEncoder();
 export const utf8Size = (text: string) => encoder.encode(text).byteLength;
 
+export function researchSources(results: unknown, existing: AiSource[], open: (url: string) => Promise<void>) {
+  const pages: AiSource[] = [];
+  let remaining = aiContextBytes - existing.reduce((n, item) => n + utf8Size(item.markdown), 0);
+  if (!Array.isArray(results)) return pages;
+  const seen = new Set<string>();
+  for (const item of results) {
+    if (existing.length + pages.length >= aiNoteLimit || remaining < 4) break;
+    if (typeof item?.url !== 'string' || typeof item.content !== 'string') continue;
+    let page: URL;
+    try { page = new URL(item.url); } catch { continue; }
+    if (page.protocol !== 'https:' || page.username || page.password || seen.has(page.href) || page.href.length > 1024) continue;
+    const markdown = Array.from(item.content.trim()).slice(0, Math.min(1500, Math.floor(remaining / 4))).join('');
+    if (!markdown) continue;
+    seen.add(page.href);
+    remaining -= utf8Size(markdown);
+    pages.push({ label: page.href, markdown, open: () => open(page.href) });
+  }
+  return pages;
+}
+
+export function parseMemory(raw: string | null): string[] {
+  try {
+    const items = JSON.parse(raw ?? '[]');
+    return Array.isArray(items) ? items.filter((item): item is string =>
+      typeof item === 'string' && !!item.trim() && utf8Size(item) <= 400).slice(0, 10) : [];
+  } catch { return []; }
+}
+
 export function aiRecentTurns(turns: readonly AiTurn[]): AiTurn[] {
   const history: AiTurn[] = [];
   let bytes = 0;

@@ -15,10 +15,13 @@ type Ask = AiModelPreferences & {
 };
 
 export interface AiConnectionHost {
+  mobile?: boolean;
   t?: (message: string, values?: Record<string, string>) => string;
   openMcp?: () => void;
   key(provider: AiHostProvider, endpoint: Endpoint, action: 'status' | 'save' | 'remove', key?: string): Promise<boolean>;
   ask(ask: Ask, signal: AbortSignal): Promise<string>;
+  research?(query: string, token: string, signal: AbortSignal): Promise<unknown>;
+  openResearch?(url: string): Promise<void>;
   listModels(provider: AiHostProvider, endpoint: Endpoint, signal: AbortSignal): Promise<string[]>;
   modelOptions?(provider: AiHostProvider, endpoint: Endpoint, model: string, signal: AbortSignal): Promise<AiModelOptions>;
   model(endpoint: string, action: ModelAction, signal: AbortSignal): Promise<string | null>;
