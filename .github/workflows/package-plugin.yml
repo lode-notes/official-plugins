@@ -112,7 +112,17 @@ jobs:
         with:
           name: package-${{ inputs.folder }}
           path: dist
-      - run: node .github/scripts/publish.mjs "$PLUGIN_FOLDER"
+      - name: Publish plugin release
+        shell: bash
+        run: |
+          if [[ "$PLUGIN_FOLDER" == "lode-meeting-notes" && ( -z "$LODE_GOOGLE_CLIENT_ID" || -z "$LODE_GOOGLE_DESKTOP_SECRET" || -z "$LODE_MICROSOFT_CLIENT_ID" ) ]]; then
+            echo "::notice::Skipping Meeting Notes publication until its Google and Microsoft OAuth settings are configured."
+            exit 0
+          fi
+          node .github/scripts/publish.mjs "$PLUGIN_FOLDER"
         env:
           PLUGIN_FOLDER: ${{ inputs.folder }}
+          LODE_GOOGLE_CLIENT_ID: ${{ vars.LODE_GOOGLE_CLIENT_ID }}
+          LODE_GOOGLE_DESKTOP_SECRET: ${{ secrets.LODE_GOOGLE_DESKTOP_SECRET }}
+          LODE_MICROSOFT_CLIENT_ID: ${{ vars.LODE_MICROSOFT_CLIENT_ID }}
           GH_TOKEN: ${{ github.token }}
