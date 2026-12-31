@@ -18,7 +18,14 @@
     summarize, rewrite, actionItems,
     { id: 'outline', name: 'Create an outline', text: 'Organize the main points in the attached material into a Markdown outline.' },
   ];
-  let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, applyEdits, save, openNote }: AiChatView = $props();
+  const contextPrompts = new Map([
+    ['paraphrase', 'Paraphrase the attached text in fresh wording while preserving its meaning, tone, and Markdown formatting. Return only the paraphrased Markdown.'],
+    ['research', 'Identify the key topics or claims in the attached material. Suggest research questions, useful search terms, and credible sources to consult. Distinguish facts from claims that need verification. Do not invent citations.'],
+    ['explain-code', 'Explain what the selected code does, including its inputs, outputs, and any non-obvious behavior. Point out assumptions if context is missing.'],
+    ['review-code', 'Review the selected code for correctness, edge cases, readability, and maintainability. Prioritize concrete issues and suggest focused improvements.'],
+    ['suggest-tests', 'Suggest focused tests for the selected code, covering typical inputs, boundary cases, and expected results. Note any assumptions about missing context.'],
+  ]);
+  let { host, initialScope, initialAction, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, applyEdits, save, openNote }: AiChatView = $props();
   const inlineReview = loadInlineReview();
 
   const promptStorage = 'lode.ai-prompts.v1';
@@ -121,7 +128,9 @@
   let filter = $state('');
   let term = $state('');
   let includeAttachments = $state(false);
-  let question = $state('');
+  let question = $state(untrack(() => initialAction
+    ? presetPrompts.find(({ id }) => id === initialAction)?.text ?? contextPrompts.get(initialAction) ?? ''
+    : ''));
   let savedPrompts = $state.raw(loadPrompts());
   let promptName = $state('');
   let namingPrompt = $state(false);

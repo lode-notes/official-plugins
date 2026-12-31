@@ -8,9 +8,11 @@ Ask a local or cloud AI provider about your notes in Lode Desktop. Requires Plug
 
 Install or update Lode AI from **Settings → Official plugins → Browse official**. Under **Installed → Project access**, enable it for your project and approve AI and trusted app access.
 
-Right-click a Markdown note in Files and choose **Ask AI…**, or open **Ask AI…** from the workspace toolbar or command palette to use the selection or current note. Run **Ask AI about selected notes** to open the note picker directly. Type a question or choose a suggested action to fill in an editable draft. Use **Add notes** or **Review or change sources** to choose what to share, including **Selected notes** and **Project search excerpts**. Review the sources and destination before sending. You can copy the response, insert it into an unchanged editor, or save it as a new note.
+Right-click a Markdown note in Files or its tab and choose **Lode AI**, or open **Ask AI…** from the workspace toolbar or command palette. In Source, Live Preview, and Reading view, select text and right-click to find actions such as **Paraphrase**, **Summarize**, and **Research**. Selecting code offers **Explain code**, **Review code**, and **Suggest tests**. **Research** suggests questions and sources to investigate; it does not perform a web search. These context actions require a compatible Lode build and open an editable draft with the selection or note attached.
 
-To ask about a folder, right-click it in Files and choose **Ask AI about this folder…**. Use **Find notes** to narrow the results, then choose **Review notes** to see excerpts from up to five notes in the folder and its subfolders. If you save the response as a note, Lode saves it in that folder.
+Run **Ask AI about selected notes** to open the note picker directly. Use **Add notes** or **Review or change sources** to choose what to share, including **Selected notes** and **Project search excerpts**. Review the sources and destination before sending. You can copy the response, insert it into an unchanged editor, or save it as a new note.
+
+To ask about a folder, right-click it in Files and choose **Lode AI → Ask AI about this folder…**. Use **Find notes** to narrow the results, then choose **Review notes** to see excerpts from up to five notes in the folder and its subfolders. If you save the response as a note, Lode saves it in that folder.
 
 Project search uses local keyword search and shares up to five excerpts only after you send. On compatible desktop builds, select **Also search PDFs and transcripts** to include matching PDF text and WebVTT or SRT cues in the preview. Folder searches stay within that folder and its subfolders. Linked files are not added automatically.
 
@@ -119,4 +121,4 @@ npm run build
 
 For local browser testing, set `LODE_TEST_AI_PACKAGE` to the built `dist/*.lode-plugin` file and run `node scripts/check-plugin-ui-browser.mjs` in the Lode checkout. The fixture loads the package through the official plugin path.
 
-Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.4.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.
+Follow the [official release process](../README.md#release-a-plugin) using the `lode-ai-v0.5.0` tag. Update the catalog after a compatible desktop build and the verified plugin asset are available.

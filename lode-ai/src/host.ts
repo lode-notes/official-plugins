@@ -73,6 +73,7 @@ export interface McpView {
 export interface AiChatView {
   host: AiConnectionHost;
   initialScope: SelectedAiScope | 'auto';
+  initialAction?: string;
   path: string;
   folder?: string;
   selection: string;
