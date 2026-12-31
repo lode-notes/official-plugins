@@ -5,13 +5,13 @@
       "id": "lode-tools.ai",
       "name": "Lode AI",
       "author": "Lode",
-      "description": "Ask about Markdown notes with sources you can open. Run reusable workflows and review proposed edits. Use a local model or your own API key.",
-      "version": "0.4.0",
+      "description": "Ask about Markdown notes with linked sources, run reusable workflows, and review proposed edits. Connect a local model or use your own key with a hosted provider.",
+      "version": "0.4.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-ai-v0.4.0",
-      "asset": "lode-tools.ai-0.4.0.lode-plugin",
-      "sha256": "8b9bb28eb72a8999c430e182d17d8df397c34a0d51c0a129b2c8bd076e820615"
+      "tag": "lode-ai-v0.4.1",
+      "asset": "lode-tools.ai-0.4.1.lode-plugin",
+      "sha256": "db4155864d861cfec60da510ca188208b798770872c85d68594874ee346572c1"
     },
     {
       "id": "lode-tools.zotero",
@@ -65,13 +65,13 @@
       "id": "lode-tools.import-inbox",
       "name": "Import & Capture",
       "author": "Lode",
-      "description": "Review watched files, preview and migrate note exports, and browse external folders beside the desktop editor.",
-      "version": "0.3.0",
+      "description": "Scan documents into PDFs and business cards into linked contact notes. Review watched files and import note exports.",
+      "version": "0.4.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-import-inbox-v0.3.0",
-      "asset": "lode-tools.import-inbox-0.3.0.lode-plugin",
-      "sha256": "af41fbcc96865eed55e128bad399d9b54c9d405c0cd3e89daad74852f7dd3295"
+      "tag": "lode-import-inbox-v0.4.0",
+      "asset": "lode-tools.import-inbox-0.4.0.lode-plugin",
+      "sha256": "2c118db341b81bf1141b608a5cc25fcd7db5af637dd53871f5a779df8bf788f3"
     },
     {
       "id": "lode-tools.offline-charts",
@@ -269,13 +269,13 @@
       "id": "lode-tools.document-preview",
       "name": "Document Preview",
       "author": "Lode",
-      "description": "Read rich text (.rtf) project attachments offline in a formatted, read-only tab.",
-      "version": "0.1.0",
+      "description": "Preview RTF offline. On compatible desktop builds, find text inside Word, Excel, and PowerPoint project attachments.",
+      "version": "0.2.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-document-preview-v0.1.0",
-      "asset": "lode-tools.document-preview-0.1.0.lode-plugin",
-      "sha256": "1f6e9e8e444444bad5c168a0e1819f477fd6ce75196cb259a123d1145b86fd1f"
+      "tag": "lode-document-preview-v0.2.0",
+      "asset": "lode-tools.document-preview-0.2.0.lode-plugin",
+      "sha256": "be53fa1ee64e2f838421fa85aa27ae1b035b82f947469bad41c024838e674b40"
     },
     {
       "id": "lode-tools.ebook-reader",
@@ -293,13 +293,13 @@
       "id": "lode-tools.image-grids",
       "name": "Lode Images",
       "author": "Lode",
-      "description": "Arrange Markdown image grids and crop, rotate, resize, redact, convert, or compress project images offline.",
-      "version": "0.3.0",
+      "description": "Arrange Markdown image grids and edit local images. On compatible desktop builds, search photo contents and handwriting with an optional local vision model.",
+      "version": "0.3.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-image-grids-v0.3.0",
-      "asset": "lode-tools.image-grids-0.3.0.lode-plugin",
-      "sha256": "02ed2188297b26513da5d62397351c1b865175056a59aef001eb3349305f67ae"
+      "tag": "lode-image-grids-v0.3.1",
+      "asset": "lode-tools.image-grids-0.3.1.lode-plugin",
+      "sha256": "556247970ce0ceeb0cd695336a81054106f09d9784468f3046cf4d3670827902"
     },
     {
       "id": "lode-tools.meeting-notes",
