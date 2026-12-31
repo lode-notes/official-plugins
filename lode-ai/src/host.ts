@@ -15,6 +15,7 @@ type Ask = {
 };
 
 export interface AiConnectionHost {
+  t?: (message: string, values?: Record<string, string>) => string;
   openMcp?: () => void;
   key(provider: AiHostProvider, endpoint: Endpoint, action: 'status' | 'save' | 'remove', key?: string): Promise<boolean>;
   ask(ask: Ask, signal: AbortSignal): Promise<string>;

@@ -5,6 +5,7 @@
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
+  import AiModelPicker from './AiModelPicker.svelte';
   import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, loadStartWithoutContext, type AiConnection } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
   type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
@@ -29,14 +30,17 @@
   let connection = $state(loadAiConnection());
   let connectionReady = $state(false);
   let connectionBusy = $state(true);
+  let canLoadModels = $state(false);
+  let connectionSettings: ReturnType<typeof AiConnectionSettings>;
   const provider = $derived(connection.provider);
   const destination = $derived(aiProvider(provider));
   const destinationHost = $derived(provider === 'custom' ? customAiUrl(connection.endpoint)?.host :
     'endpoint' in destination ? new URL(destination.endpoint).host : destination.host);
-  function updateConnection(value: AiConnection, ready: boolean, busy: boolean) {
+  function updateConnection(value: AiConnection, ready: boolean, busy: boolean, canList: boolean) {
     connection = value;
     connectionReady = ready;
     connectionBusy = busy;
+    canLoadModels = canList;
   }
 
   let scope = $state<SelectedAiScope>(untrack(() => {
@@ -511,7 +515,7 @@
   </div>
   <details>
     <summary>{connectionReady ? `Connection settings · ${destination.label}` : 'Connect AI'}</summary>
-    <AiConnectionSettings {host} guided disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
+    <AiConnectionSettings bind:this={connectionSettings} {host} guided disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
   </details>
   {#if utf8Size(draft) > aiQuestionBytes}<p class="modal-error" role="alert">Keep the question under 8 KiB.</p>{/if}
   <p class="muted">
@@ -526,6 +530,12 @@
     {/if}
   </p>
   <div class="ai-actions">
+    {#if canLoadModels}
+      {#key `${provider}:${connection.endpoint.trim()}`}
+        <AiModelPicker {host} {connection} disabled={connectionBusy || !!request || saving}
+          onpick={(model) => connectionSettings.pickModel(model)} />
+      {/key}
+    {/if}
     <button class="primary" disabled={!canSend} onclick={() => send()}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
     {#if batchMode && applyEdits}
       <button class="secondary" disabled={!canSend || !editPromptFits} onclick={() => send(true)}>Propose edits</button>

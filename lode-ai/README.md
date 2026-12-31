@@ -60,6 +60,8 @@ Under **AI writing**, turn on **Start Ask AI without note context** to start gen
 
 Lode remembers the model ID for each provider. Use **Load models** where the service exposes a model list, or enter an exact chat model ID yourself. If you already saved a token for the same URL under **Custom API**, the preset uses that token.
 
+In Ask AI, click **Choose a model** or the current model next to **Send** to search the models reported by the connected service. For Ollama or LM Studio, this lists the models exposed by the running local server. You can switch models for a follow-up without clearing your draft or conversation. The next request still goes to the same service and includes the recent chat history. Use **Connection settings** to change services or enter a model ID manually.
+
 With Ollama running, **Import GGUF file…** imports a single-file model from your computer into Ollama. **Use a Hugging Face link** downloads a compatible GGUF repository through Ollama. Both options select the resulting model for you. For already-installed GGUF models, enter the exact model ID Ollama reports.
 
 Windows stores saved keys in Credential Manager. Keys last for the app session on Linux and macOS. Cloud requests share the question and any previewed sources with the endpoint shown in Ask AI.

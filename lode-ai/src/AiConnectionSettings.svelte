@@ -11,7 +11,7 @@
     disabled?: boolean;
     setup?: boolean;
     guided?: boolean;
-    onchange?: (connection: AiConnection, ready: boolean, busy: boolean) => void;
+    onchange?: (connection: AiConnection, ready: boolean, busy: boolean, canLoadModels: boolean) => void;
   } = $props();
 
   let connection = $state(loadAiConnection());
@@ -59,7 +59,7 @@
   });
 
   $effect(() => {
-    onchange?.({ provider, model: connection.model, endpoint: connection.endpoint }, ready, busy);
+    onchange?.({ provider, model: connection.model, endpoint: connection.endpoint }, ready, busy, canLoadModels);
   });
 
   function remember() {
@@ -157,6 +157,12 @@
     connection.model = model;
     status = '';
     remember();
+  }
+
+  export function pickModel(model: string) {
+    saveAiConnection({ ...connection, model });
+    connection.model = model;
+    status = '';
   }
 
   async function run(action: 'models' | 'test' | 'import' | 'pull') {
