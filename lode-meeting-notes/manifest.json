@@ -2,7 +2,7 @@
   "id": "lode-tools.meeting-notes",
   "name": "Meeting Notes",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 15,
   "description": "Link notes to Google Calendar and Outlook events, edit meetings, or open local iCalendar exports.",
   "platforms": ["desktop"],
