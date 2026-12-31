@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { aiContextBytes, aiExcerpt, aiNoteLimit, aiQuestionBytes, aiRecentTurns, aiReplyParts, utf8Size, type AiCitation, type AiSource, type AiTurn, type SelectedAiScope } from './ai-context';
   import { approvedNotes, editQuestion, parseEdits, type ProposedEdit } from './ai-edits';
+  import { splitWorkflow } from './ai-workflow';
 
   import type { AiChatView } from './host';
   import AiConnectionSettings from './AiConnectionSettings.svelte';
@@ -11,6 +12,8 @@
     type AiConnection, type AiModelOptions, type AiModelPreferences } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
   type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
+  type WorkflowStep = { instruction: string; status: 'waiting' | 'running' | 'completed' | 'failed' | 'cancelled'; result?: string };
+  type WorkflowRun = { name: string; steps: WorkflowStep[] };
   const summarize: Prompt = { id: 'summarize', name: 'Summarize', text: 'Summarize the attached material and list any action items.' };
   const rewrite: Prompt = { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' };
   const actionItems: Prompt = { id: 'action-items', name: 'Find action items', text: 'List the action items in the attached material. Include owners and deadlines when stated.' };
@@ -48,7 +51,15 @@
   let savedOptions = $state.raw<AiModelPreferences>({});
   let loadingOptions = $state(false);
   let optionError = $state<'load' | 'save'>();
-  const t = (message: string) => host.t?.(message) ?? message;
+  const t = (message: string, values?: Record<string, string>) => host.t?.(message, values)
+    ?? message.replace(/\{(\w+)\}/g, (match, key) => values?.[key] ?? match);
+  const stepLabels = {
+    waiting: () => t('Waiting'),
+    running: () => t('Running'),
+    completed: () => t('Completed'),
+    failed: () => t('Failed'),
+    cancelled: () => t('Cancelled'),
+  };
   const levelLabels: Record<string, () => string> = {
     none: () => t('Off'),
     true: () => t('On'),
@@ -143,6 +154,7 @@
   let error = $state('');
   let loading = $state(false);
   let request = $state.raw<AbortController>();
+  let stopping = $state(false);
   let side = $state(false);
   let sideQuestion = $state('');
   let sideTurns = $state.raw<ConversationTurn[]>([]);
@@ -153,7 +165,13 @@
   let editStatus = $state('');
   let reads: AbortController | undefined;
   let workflowRead = $state.raw<AbortController>();
+  const workflowDrafts = $state<{ main?: string; side?: string }>({});
+  const workflowRuns = $state<{ main?: WorkflowRun; side?: WorkflowRun }>({});
   let mounted = true;
+  const conversation = $derived(side ? 'side' : 'main');
+  const workflowName = $derived(workflowDrafts[conversation]);
+  const workflowProgress = $derived(workflowRuns[conversation]);
+  const workflowRunning = $derived(workflowProgress?.steps.some(({ status }) => status === 'running'));
   const draft = $derived(side ? sideQuestion : question);
   const shownTurns = $derived(side ? sideTurns : turns);
   const totalTurns = $derived(turns.length + (side ? sideTurns.length : 0));
@@ -248,12 +266,15 @@
   }
 
   function cancel() {
+    stopping = true;
     request?.abort();
   }
 
   function newChat() {
     turns = [];
     setDraft('');
+    delete workflowDrafts.main;
+    delete workflowRuns.main;
     title = error = '';
     reviewingReplacement = false;
     clearEdits();
@@ -266,28 +287,31 @@
 
   function setDraft(text: string) {
     cancelWorkflowRead();
+    if (!text.trim() || /^\/[^\n]*$/.test(text)) delete workflowDrafts[conversation];
     if (side) sideQuestion = text;
     else question = text;
   }
 
   function usePrompt(prompt: Prompt) {
     actionsOpen = false;
+    delete workflowDrafts[conversation];
     setDraft(prompt.text);
     composer?.focus();
   }
 
-  async function useWorkflow(candidate: string) {
+  async function useWorkflow(workflow: { path: string; name: string }) {
     cancelWorkflowRead();
     if (!active()) return;
     const controller = workflowRead = new AbortController();
     error = '';
     try {
-      const instructions = (await read(candidate, controller.signal)).trim();
+      const instructions = (await read(workflow.path, controller.signal)).trim();
       if (controller.signal.aborted || !active()) return;
       if (!instructions) throw new Error('This workflow has no instructions.');
       if (utf8Size(instructions) > aiQuestionBytes) throw new Error('Keep workflow instructions under 8 KiB.');
       actionsOpen = false;
       setDraft(instructions);
+      workflowDrafts[conversation] = workflow.name;
       composer?.focus();
     } catch (err) {
       if (!controller.signal.aborted && active()) error = describe(err);
@@ -308,6 +332,8 @@
 
   async function toggleSide() {
     cancelWorkflowRead();
+    delete workflowDrafts.side;
+    delete workflowRuns.side;
     side = !side;
     sideQuestion = error = '';
     sideTurns = [];
@@ -335,6 +361,33 @@
     }
   }
 
+  async function runWorkflow(name: string, ask: Parameters<typeof host.ask>[0], signal: AbortSignal) {
+    const { preamble, steps } = splitWorkflow(ask.question);
+    workflowRuns[conversation] = { name, steps: steps.map((instruction) => ({ instruction, status: 'waiting' })) };
+    const run = workflowRuns[conversation]!;
+    const previous: AiTurn[] = [...(ask.history ?? [])];
+    let answer: string | undefined;
+    for (const step of run.steps) {
+      if (signal.aborted || !mounted || !active()) return;
+      step.status = 'running';
+      const question = preamble ? `${preamble}\n\n${step.instruction}` : step.instruction;
+      try {
+        answer = await host.ask({ ...ask, question, history: aiRecentTurns(previous) }, signal);
+        signal.throwIfAborted();
+        if (!mounted || !active()) return;
+        step.result = answer;
+        step.status = 'completed';
+        previous.push({ question, answer });
+      } catch (err) {
+        if (!mounted || !active()) return;
+        step.status = signal.aborted ? 'cancelled' : 'failed';
+        if (!signal.aborted) step.result = describe(err);
+        return;
+      }
+    }
+    return answer;
+  }
+
   async function send(propose = false) {
     if (!canSend || !active() || (propose && (!batchMode || !applyEdits || !editPromptFits))) return;
     const current = request = new AbortController();
@@ -344,10 +397,13 @@
     error = '';
     if (propose) clearEdits();
     try {
-      const answer = await host.ask({
+      const ask = {
         ...aiRequestConnection(connection, modelOptions), question: propose ? editQuestion(message) : message, history: propose ? [] : history,
         sources: included.map(({ label, markdown }) => ({ label: label ?? null, markdown })),
-      }, current.signal);
+      };
+      const answer = workflowName && !propose ? await runWorkflow(workflowName, ask, current.signal)
+        : await host.ask(ask, current.signal);
+      if (answer === undefined) return;
       if (mounted && active() && request === current && !current.signal.aborted) {
         if (propose) {
           proposed = parseEdits(answer, included);
@@ -366,7 +422,12 @@
         if (transcript) transcript.scrollTop = transcript.scrollHeight;
       }
     } catch (err) { if (mounted && active()) error = describe(err); }
-    finally { if (mounted && request === current) request = undefined; }
+    finally {
+      if (mounted && request === current) {
+        request = undefined;
+        stopping = false;
+      }
+    }
   }
 
   async function applyApproved() {
@@ -412,7 +473,7 @@
   onMount(() => {
     if (scope === 'note' || scope === 'selection') void preview();
   });
-  onDestroy(() => { mounted = false; reads?.abort(); cancelWorkflowRead(); cancel(); });
+  onDestroy(() => { mounted = false; reads?.abort(); cancelWorkflowRead(); request?.abort(); });
 </script>
 
 <div class="ai-panel">
@@ -489,7 +550,7 @@
           <p class="muted">Project workflows</p>
           <div class="ai-actions">
             {#each workflows as workflow (workflow.path)}
-              <button class="secondary" onclick={() => useWorkflow(workflow.path)}>{workflow.name}</button>
+              <button class="secondary" onclick={() => useWorkflow(workflow)}>{workflow.name}</button>
             {/each}
           </div>
         </div>
@@ -507,11 +568,17 @@
     {#if matchingWorkflows.length}
       <div class="ai-actions" role="group" aria-label="Matching project workflows">
         {#each matchingWorkflows as workflow (workflow.path)}
-          <button class="secondary" onclick={() => useWorkflow(workflow.path)}>{workflow.name}</button>
+          <button class="secondary" onclick={() => useWorkflow(workflow)}>{workflow.name}</button>
         {/each}
       </div>
     {/if}
     {#if workflowRead}<p class="muted" role="status">Loading workflow…</p>{/if}
+    {#if workflowName}
+      <div class="ai-actions">
+        <p class="muted">{t('Workflow: {name}. Numbered steps run in order.', { name: workflowName })}</p>
+        <button class="secondary" onclick={() => { delete workflowDrafts[conversation]; }}>{t('Use as one prompt')}</button>
+      </div>
+    {/if}
     {#if matchingPrompts.length}
       <div class="ai-actions" role="group" aria-label="Matching prompts">
         {#each matchingPrompts as prompt (prompt.id)}
@@ -642,8 +709,30 @@
     {#if batchMode && applyEdits}
       <button class="secondary" disabled={!canSend || !editPromptFits} onclick={() => send(true)}>Propose edits</button>
     {/if}
-    {#if request}<button class="secondary" onclick={cancel}>Cancel request</button>{/if}
+    {#if request}
+      <button class="secondary" disabled={stopping} onclick={cancel}>
+        {workflowRunning ? (stopping ? t('Stopping…') : t('Stop')) : 'Cancel request'}
+      </button>
+    {/if}
   </div>
+  {#if workflowProgress}
+    <section aria-label={t('Workflow progress')}>
+      <strong>{workflowProgress.name}</strong>
+      <ol aria-live="polite">
+        {#each workflowProgress.steps as step}
+          <li aria-current={step.status === 'running' ? 'step' : undefined}>
+            <span>{step.instruction.split('\n', 1)[0]}</span>
+            <strong> · {stepLabels[step.status]()}</strong>
+            {#if step.status === 'completed'}
+              <details><summary>{t('View step output')}</summary><pre>{step.result}</pre></details>
+            {:else if step.status === 'failed'}
+              <p class="modal-error">{step.result}</p>
+            {/if}
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
   {#if optionError === 'load'}
     <p class="muted" role="status">{t('Some saved model preferences are unavailable. Their defaults will be used.')}</p>
   {:else if optionError === 'save'}

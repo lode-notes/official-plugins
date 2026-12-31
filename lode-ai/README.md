@@ -30,7 +30,11 @@ Create a folder named `AI Workflows` at the root of your project. Save each proc
 3. Draft a short follow-up email with the decisions and next steps.
 ```
 
-Open **Ask AI…** from the meeting note or select the relevant text first. Choose **Meeting follow-up** under **Browse actions**, or type `/meeting` in the question box and choose the matching workflow. Review or edit the loaded instructions and the note context, then click **Send**. The provider receives the steps together in one request. Use the response as a draft: copy it, insert it, or save it as a new note.
+Open **Ask AI…** from the meeting note or select the relevant text first. Choose **Meeting follow-up** under **Browse actions**, or type `/meeting` in the question box and choose the matching workflow. Review or edit the loaded instructions and note context, then click **Send**.
+
+Use a top-level numbered list to run steps in order. Each step sends the reviewed sources and can use recent outputs as conversation history. **Workflow progress** shows which step is running and lets you expand completed outputs. If a step fails, it shows the error and leaves later steps waiting. **Stop** cancels the running request and preserves completed outputs. Sending again starts a new run from the first step. Choose **Use as one prompt** to send all the instructions in a single request.
+
+After a successful run the last step's response is available to copy, insert, or save as a new note.
 
 Workflow notes are regular project files, so you can edit them in Lode and share them along with the project. Instructions must fit in 8 KiB. Built-in actions and saved prompts are also available through **Browse actions** and the slash menu.
 

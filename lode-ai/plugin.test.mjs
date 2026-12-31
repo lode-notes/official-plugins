@@ -5,7 +5,23 @@ import { test } from 'node:test';
 import { aiHostConnection, aiProviders, aiRequestConnection } from './src/ai-connection.ts';
 import { aiExcerpt, aiReplyParts } from './src/ai-context.ts';
 import { approvedNotes, parseEdits } from './src/ai-edits.ts';
+import { splitWorkflow } from './src/ai-workflow.ts';
 import { mcpConfig } from './src/mcp-config.ts';
+
+test('numbered workflow steps retain shared instructions, nested lists, and fenced examples', () => {
+  const markdown = [
+    'Use the attached notes.', '',
+    '1. Summarize the notes.', '   1. Check the decisions.', '```text', '2. This is an example.', '```', '',
+    '2) Draft the email.', 'Include next steps.',
+  ].join('\r\n');
+  assert.deepEqual(splitWorkflow(markdown), {
+    preamble: 'Use the attached notes.',
+    steps: ['Summarize the notes.\n   1. Check the decisions.\n```text\n2. This is an example.\n```',
+      'Draft the email.\nInclude next steps.'],
+  });
+  const plain = 'Summarize the notes.\n\n- Include decisions.';
+  assert.deepEqual(splitWorkflow(plain), { preamble: '', steps: [plain] });
+});
 
 test('hosted presets use the same fixed HTTPS endpoint for credentials, models, and chat', () => {
   const endpoints = new Set();
