@@ -1,4 +1,5 @@
 import controlsCss from './controls.css';
+import spanish from './locales/es.json';
 import { defaultSpeed, maxSpeed, minSpeed, pixelsPerSecond, readingEffort, readingSpeed, speedStep } from './pace.js';
 
 const viewportSelector = '[data-lode-part="reading-pane"]';
@@ -36,7 +37,7 @@ function measureBlocks(viewport, article) {
   return blocks.sort((a, b) => a.end - b.end);
 }
 
-function startReading({ viewport, article }, preferences, settings, savePreferences, close) {
+function startReading({ viewport, article }, preferences, settings, savePreferences, close, t) {
   const document = viewport.ownerDocument;
   const window = document.defaultView;
   const listeners = new AbortController();
@@ -47,25 +48,25 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
   const toolbar = document.createElement('div');
   toolbar.className = 'lode-auto-scroll-controls';
   toolbar.setAttribute('role', 'group');
-  toolbar.setAttribute('aria-label', 'Auto-scroll controls');
+  toolbar.setAttribute('aria-label', t('Auto-scroll controls'));
   const button = (text) => {
     const element = document.createElement('button');
     element.type = 'button';
     element.textContent = text;
     return element;
   };
-  const play = button('Pause');
-  const mirror = button('Mirror');
-  mirror.title = 'Mirror the reading text for a teleprompter';
-  const stop = button('Stop');
+  const play = button(t('Pause'));
+  const mirror = button(t('Mirror'));
+  mirror.title = t('Mirror the reading text for a teleprompter');
+  const stop = button(t('Stop'));
   const pace = document.createElement('input');
   pace.type = 'number';
   pace.min = String(minSpeed);
   pace.max = String(maxSpeed);
   pace.value = String(preferences.speed);
-  pace.title = 'Reading pace in words per minute';
+  pace.title = t('Reading pace in words per minute');
   const label = document.createElement('label');
-  label.append('Words/min', pace);
+  label.append(t('Words/min'), pace);
   const status = document.createElement('span');
   status.className = 'lode-auto-scroll-status';
   status.setAttribute('role', 'status');
@@ -83,11 +84,11 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
   let blocks;
   const limit = () => viewport.scrollHeight - viewport.clientHeight;
 
-  function pause(message = '') {
+  function pause(message = '', ended = false) {
     running = false;
     if (frame !== undefined) window.cancelAnimationFrame(frame);
     frame = undefined;
-    play.textContent = message === 'End of note' ? 'Restart' : 'Resume';
+    play.textContent = ended ? t('Restart') : t('Resume');
     status.textContent = message;
   }
 
@@ -105,7 +106,7 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
     position = Math.min(end, position + velocity * elapsed);
     viewport.scrollTop = position;
     actualPosition = viewport.scrollTop;
-    if (position >= end || actualPosition >= end) { pause('End of note'); return; }
+    if (position >= end || actualPosition >= end) { pause(t('End of note'), true); return; }
     frame = window.requestAnimationFrame(tick);
   }
 
@@ -116,7 +117,7 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
     lastTime = undefined;
     velocity = 0;
     status.textContent = '';
-    play.textContent = 'Pause';
+    play.textContent = t('Pause');
     running = true;
     frame = window.requestAnimationFrame(tick);
   }
@@ -125,7 +126,7 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
     if (!viewport.isConnected || !viewport.clientHeight) { close(); return; }
     blocks = undefined;
     const fits = limit() <= 1;
-    if (fits) pause('This note fits in the reading pane.');
+    if (fits) pause(t('This note fits in the reading pane.'));
     else if (play.disabled) status.textContent = '';
     play.disabled = fits;
   }
@@ -199,6 +200,8 @@ function startReading({ viewport, article }, preferences, settings, savePreferen
 }
 
 export function activate(api) {
+  const messages = api.settings?.language === 'es' ? spanish : {};
+  const t = source => messages[source] || source;
   const key = 'lode.plugin.auto-scroll-reading.v1.' + JSON.stringify(api.project);
   const preferences = loadPreferences(key);
   const savePreferences = () => {
@@ -219,15 +222,15 @@ export function activate(api) {
     if (session.pane !== focusedPane || session.path !== pane?.active || !readingView(pane.view)) close();
   });
   api.commands.register('start', {
-    title: 'Start auto-scroll',
+    title: t('Start auto-scroll'),
     keywords: 'reading pace presentation teleprompter scroll wpm',
-    available: ({ kind, view }) => kind !== 'note' ? null : readingView(view) || 'Switch to Read or Split view first.',
+    available: ({ kind, view }) => kind !== 'note' ? null : readingView(view) || t('Switch to Read or Split view first.'),
     run({ kind, view, pane, path }) {
       if (kind !== 'note' || !readingView(view) || !path) return;
       const target = readingTarget(api.document, path);
-      if (!target) throw new Error('Open the full note in Read or Split view to start auto-scroll.');
+      if (!target) throw new Error(t('Open the full note in Read or Split view to start auto-scroll.'));
       close();
-      session = { pane, path, dispose: startReading(target, preferences, api.settings ?? {}, savePreferences, close) };
+      session = { pane, path, dispose: startReading(target, preferences, api.settings ?? {}, savePreferences, close, t) };
     },
   });
 }

@@ -8,6 +8,7 @@
   "platforms": ["desktop", "mobile"],
   "permissions": ["app:trusted"],
   "settings": [
+    { "id": "language", "type": "select", "label": "Plugin language", "options": ["en", "es"], "default": "en" },
     { "id": "start-paused", "label": "Start each auto-scroll session paused", "type": "toggle", "default": false },
     { "id": "pause-on-manual-scroll", "label": "Pause on mouse wheel or touch scrolling", "type": "toggle", "default": true }
   ]

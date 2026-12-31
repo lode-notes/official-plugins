@@ -104,7 +104,7 @@ async function withLode({ mobile = false, trusted = true, settings = {} } = {}, 
       await open.or(note).first().waitFor({ timeout: 45_000 });
       if (!await note.count()) {
         await open.click();
-        await page.getByRole('button', { name: mobile ? 'Reading fixture' : 'Open folder…', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: mobile ? 'Reading fixture' : 'Open folder…', exact: true }).click();
       }
       await note.waitFor();
       if (trusted) {

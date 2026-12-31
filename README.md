@@ -2,6 +2,10 @@
 
 Source code and the download catalog for plugins maintained by [Lode](https://github.com/lode-notes/lode).
 
+**Contributions welcome!** Help improve any official plugin with a bug fix, translation, test, documentation edit, or feature. [Get started](CONTRIBUTING.md) or [report an issue](https://github.com/lode-notes/official-plugins/issues/new).
+
+For plugin UI, wrap fixed text in `t('Pause')` and keep translations in that plugin’s own `src/locales/<language>.json`. See [how to contribute translations](CONTRIBUTING.md#translate-a-plugin).
+
 Install published plugins in **Settings → Official plugins → Browse official**. Lode 1.6.0 and later use the current catalog automatically once it’s published. The [legacy catalog](catalog.json) keeps the releases for older app versions. The descriptions below cover the source in this repository; check your app’s catalog for what you can install, or see the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1.
 
 - [Lode AI](lode-ai/) uses local or hosted models on desktop. Follow source citations, run Markdown workflows, or review proposed edits. Compatible builds also offer folder-scoped MCP access.
