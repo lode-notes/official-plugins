@@ -6,11 +6,12 @@
 
   import type { AiConnectionHost } from './host';
 
-  let { host, disabled = false, setup = false, onchange }: {
+  let { host, disabled = false, setup = false, guided = false, onchange }: {
     host: AiConnectionHost;
     disabled?: boolean;
     setup?: boolean;
-    onchange?: (connection: AiConnection, ready: boolean) => void;
+    guided?: boolean;
+    onchange?: (connection: AiConnection, ready: boolean, busy: boolean) => void;
   } = $props();
 
   let connection = $state(loadAiConnection());
@@ -43,6 +44,7 @@
   const slot = $derived(keyEndpoint === null ? provider : `${provider}:${keyEndpoint}`);
   const canLoadModels = $derived(endpointValid && checkedSlot === slot && !keyBusy && (!keyRequired || hasKey));
   const ready = $derived(!!connection.model.trim() && canLoadModels);
+  const busy = $derived(!!request || keyBusy || (endpointValid && checkedSlot !== slot && !keyError));
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
 
   $effect(() => {
@@ -57,7 +59,7 @@
   });
 
   $effect(() => {
-    onchange?.({ provider, model: connection.model, endpoint: connection.endpoint }, ready && !request);
+    onchange?.({ provider, model: connection.model, endpoint: connection.endpoint }, ready, busy);
   });
 
   function remember() {
@@ -95,6 +97,7 @@
     const current = slot;
     keyBusy = true;
     keyError = '';
+    if (action !== 'status') status = '';
     try {
       const value = await host.key(target.provider, keyEndpoint, action, action === 'save' ? key : undefined);
       if (alive && attempt === keyAttempt && current === slot) {
@@ -209,47 +212,15 @@
 </script>
 
 <fieldset class="connection" disabled={disabled || !!request}>
-  <legend>Model connection</legend>
-  <label>Provider
+  <legend>{guided ? 'Connect an AI service' : 'Model connection'}</legend>
+  <label>{guided ? 'AI service' : 'Provider'}
     <select value={provider} onchange={chooseProvider}>
       {#each aiProviders as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
     </select>
   </label>
-  {#if endpointRequired}
-    <label>{provider === 'local' ? 'Server URL' : 'API URL'}
-      <input value={connection.endpoint} oninput={editEndpoint} onchange={remember} type="url" spellcheck="false"
-        maxlength={provider === 'local' ? 300 : 1024} placeholder={provider === 'local' ? ollamaEndpoint : 'https://openrouter.ai/api/v1'} />
-    </label>
-    {#if provider === 'custom'}
-      <p class="muted">Enter the HTTPS base URL or full Chat Completions URL for an OpenAI-compatible API.</p>
-    {/if}
-  {:else if target.endpoint}
-    <p class="muted">{target.endpoint}</p>
+  {#if guided && keyRequired && !hasKey}
+    <p class="muted">Sign in to {aiProvider(provider).label} and create an API key in your account’s developer settings. Paste it here and save it.</p>
   {/if}
-  <label>{provider === 'hugging-face' ? 'Model ID or Hugging Face link' : 'Model ID'}
-    <input bind:value={connection.model} maxlength="200" spellcheck="false" onchange={remember}
-      placeholder={provider === 'hugging-face' ? 'https://huggingface.co/owner/model' : aiProvider(provider).model || 'Exact model ID'} />
-  </label>
-  <div class="actions">
-    <button class="secondary" type="button" disabled={!canLoadModels} onclick={() => run('models')}>
-      {models.length ? 'Refresh models' : 'Load models'}
-    </button>
-  </div>
-  {#if models.length}
-    <label>Available models
-      <select value={models.includes(connection.model) ? connection.model : ''}
-        onchange={(event) => selectModel(event.currentTarget.value)}>
-        <option value="" disabled>Choose a model</option>
-        {#each models as model (model)}<option value={model}>{model}</option>{/each}
-      </select>
-    </label>
-  {/if}
-  {#if provider === 'hugging-face'}
-    <p class="muted">Choose a Hub model with chat inference available and use a token with Inference Providers access.</p>
-  {:else if provider === 'local'}
-    <p class="muted">Start Ollama, LM Studio, or another local OpenAI-compatible server.</p>
-  {/if}
-
   {#if (keyRequired && !hasKey) || showKey}
     <label>{hasKey ? 'Replacement API key or token' : 'API key or token'}
       <input type="password" bind:value={key} maxlength="2048" autocomplete="off" spellcheck="false" disabled={!endpointValid} />
@@ -266,6 +237,22 @@
       </button>
     </div>
   {/if}
+  {#if guided && provider === 'local'}
+    <details>
+      <summary>Advanced server settings</summary>
+      {@render endpointSettings()}
+    </details>
+  {:else if !guided || provider === 'custom'}
+    {@render endpointSettings()}
+  {/if}
+  {#if guided && provider !== 'local' && provider !== 'custom' && aiProvider(provider).model}
+    <details>
+      <summary>Advanced model settings</summary>
+      {@render modelSettings()}
+    </details>
+  {:else}
+    {@render modelSettings()}
+  {/if}
   {#if keyError}<p class="modal-error" role="alert">{keyError}</p>{/if}
 
   {#if setup && provider === 'local'}
@@ -281,7 +268,7 @@
     {/if}
     <p class="muted">Ollama must be running to import a single-file GGUF or download a Hugging Face GGUF model.</p>
   {/if}
-  {#if setup}
+  {#if setup || guided}
     <div class="actions">
       <button class="primary" type="button" disabled={!ready} onclick={() => run('test')}>Test connection</button>
     </div>
@@ -319,9 +306,52 @@
   <div class="actions"><p role="status">{progress}</p><button class="secondary" type="button" onclick={cancel}>Cancel</button></div>
 {/if}
 
+{#snippet endpointSettings()}
+  {#if endpointRequired}
+    <label>{provider === 'local' ? 'Server URL' : 'API URL'}
+      <input value={connection.endpoint} oninput={editEndpoint} onchange={remember} type="url" spellcheck="false"
+        maxlength={provider === 'local' ? 300 : 1024} placeholder={provider === 'local' ? ollamaEndpoint : 'https://openrouter.ai/api/v1'} />
+    </label>
+    {#if provider === 'custom'}
+      <p class="muted">Enter the HTTPS base URL or full Chat Completions URL for an OpenAI-compatible API.</p>
+    {/if}
+  {:else if target.endpoint}
+    <p class="muted">{target.endpoint}</p>
+  {/if}
+{/snippet}
+
+{#snippet modelSettings()}
+  <label>{provider === 'hugging-face' ? 'Model ID or Hugging Face link' : 'Model ID'}
+    <input value={connection.model} maxlength="200" spellcheck="false"
+      oninput={(event) => { connection.model = event.currentTarget.value; status = ''; }} onchange={remember}
+      placeholder={provider === 'hugging-face' ? 'https://huggingface.co/owner/model' : aiProvider(provider).model || 'Exact model ID'} />
+  </label>
+  <div class="actions">
+    <button class="secondary" type="button" disabled={!canLoadModels} onclick={() => run('models')}>
+      {models.length ? 'Refresh models' : 'Load models'}
+    </button>
+  </div>
+  {#if models.length}
+    <label>Available models
+      <select value={models.includes(connection.model) ? connection.model : ''}
+        onchange={(event) => selectModel(event.currentTarget.value)}>
+        <option value="" disabled>Choose a model</option>
+        {#each models as model (model)}<option value={model}>{model}</option>{/each}
+      </select>
+    </label>
+  {/if}
+  {#if provider === 'hugging-face'}
+    <p class="muted">Choose a Hub model with chat inference available and use a token with Inference Providers access.</p>
+  {:else if provider === 'local'}
+    <p class="muted">Start Ollama, LM Studio, or another local OpenAI-compatible server.</p>
+  {/if}
+
+{/snippet}
+
 <style>
   .connection { display: grid; min-width: 0; gap: .55rem; border: 1px solid var(--line); border-radius: .45rem; }
   legend { font-weight: 600; }
+  details[open] > summary { margin-bottom: .55rem; }
   label { display: grid; gap: .2rem; min-width: 0; }
   input, select { min-width: 0; width: 100%; }
   .toggle { display: flex; align-items: center; }

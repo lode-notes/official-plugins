@@ -8,9 +8,11 @@
   import { aiProvider, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, loadStartWithoutContext, type AiConnection } from './ai-connection';
   type Prompt = { id: string; name: string; text: string };
   type ConversationTurn = AiTurn & { sources: readonly AiCitation[]; scope: SelectedAiScope };
+  const summarize: Prompt = { id: 'summarize', name: 'Summarize', text: 'Summarize the attached material and list any action items.' };
+  const rewrite: Prompt = { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' };
+  const actionItems: Prompt = { id: 'action-items', name: 'Find action items', text: 'List the action items in the attached material. Include owners and deadlines when stated.' };
   const presetPrompts: Prompt[] = [
-    { id: 'summarize', name: 'Summarize', text: 'Summarize the attached material and list any action items.' },
-    { id: 'rewrite', name: 'Rewrite for clarity', text: 'Rewrite the attached text for clarity while preserving its meaning and Markdown formatting. Return only the revised Markdown.' },
+    summarize, rewrite, actionItems,
     { id: 'outline', name: 'Create an outline', text: 'Organize the main points in the attached material into a Markdown outline.' },
   ];
   let { host, initialScope, path, folder, selection, selectionFrom, notes, checkNote, read, search, searchAttachments, active, copy, insert, reviewInEditor, applyEdits, save, openNote }: AiChatView = $props();
@@ -26,13 +28,15 @@
   }
   let connection = $state(loadAiConnection());
   let connectionReady = $state(false);
+  let connectionBusy = $state(true);
   const provider = $derived(connection.provider);
   const destination = $derived(aiProvider(provider));
   const destinationHost = $derived(provider === 'custom' ? customAiUrl(connection.endpoint)?.host :
     'endpoint' in destination ? new URL(destination.endpoint).host : destination.host);
-  function updateConnection(value: AiConnection, ready: boolean) {
+  function updateConnection(value: AiConnection, ready: boolean, busy: boolean) {
     connection = value;
     connectionReady = ready;
+    connectionBusy = busy;
   }
 
   let scope = $state<SelectedAiScope>(untrack(() => {
@@ -42,12 +46,19 @@
     return path ? 'note' : 'none';
   }));
   let chosen = $state.raw<string[]>([]);
+  let sourcesOpen = $state(untrack(() => !!folder || scope === 'selected-notes' || scope === 'project-search'));
+  let actionsOpen = $state(false);
+  const sourceLabel = $derived(
+    scope === 'selection' ? 'Selected text' :
+    scope === 'note' ? (path.split('/').at(-1) ?? path) :
+    scope === 'selected-notes' ? chosen.length === 1 ? chosen[0] : chosen.length ? chosen.join(', ') : 'Choose notes' :
+    scope === 'project-search' ? folder || 'Project search' : 'No notes added'
+  );
   let filter = $state('');
   let term = $state('');
   let includeAttachments = $state(false);
   let question = $state('');
   let savedPrompts = $state.raw(loadPrompts());
-  let promptId = $state('');
   let promptName = $state('');
   let namingPrompt = $state(false);
   let sources = $state.raw<AiSource[]>([]);
@@ -93,7 +104,7 @@
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
     : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(draft) <= aiQuestionBytes
-    && connectionReady && !loading && !workflowRead && !request && !saving);
+    && connectionReady && !connectionBusy && !loading && !workflowRead && !request && !saving);
   const batchMode = $derived(!side && scope === 'selected-notes');
   const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
   const describe = (err: unknown) => err instanceof Error ? err.message : String(err);
@@ -104,6 +115,11 @@
     sources = [];
     error = '';
     clearEdits();
+  }
+
+  function changeScope() {
+    invalidate();
+    if (scope === 'none') sourcesOpen = false;
   }
 
   function clearEdits() {
@@ -182,7 +198,7 @@
   }
 
   function usePrompt(prompt: Prompt) {
-    promptId = prompt.id;
+    actionsOpen = false;
     setDraft(prompt.text);
     composer?.focus();
   }
@@ -197,7 +213,7 @@
       if (controller.signal.aborted || !active()) return;
       if (!instructions) throw new Error('This workflow has no instructions.');
       if (utf8Size(instructions) > aiQuestionBytes) throw new Error('Keep workflow instructions under 8 KiB.');
-      promptId = '';
+      actionsOpen = false;
       setDraft(instructions);
       composer?.focus();
     } catch (err) {
@@ -212,6 +228,7 @@
     question = question.slice(0, mention.index + (mention[0].startsWith('\n') ? 1 : 0));
     if (scope !== 'selected-notes') chosen = [];
     scope = 'selected-notes';
+    sourcesOpen = true;
     toggle(note);
     composer?.focus();
   }
@@ -240,7 +257,6 @@
     if (!promptName.trim() || !draft.trim() || utf8Size(draft) > aiQuestionBytes || savedPrompts.length >= 30) return;
     const prompt = { id: crypto.randomUUID(), name: promptName.trim(), text: draft.trim() };
     if (storePrompts([...savedPrompts, prompt])) {
-      promptId = prompt.id;
       namingPrompt = false;
       promptName = '';
     }
@@ -335,52 +351,6 @@
       </button>
     </div>
   {/if}
-  <AiConnectionSettings {host} disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
-
-  <fieldset disabled={side || !!request || saving}>
-    <legend>{folder ? `Notes in ${folder}` : 'Context'}</legend>
-    {#if !folder}
-      <label>Include
-        <select bind:value={scope} onchange={invalidate}>
-          <option value="none">No notes</option>
-          <option value="selection" disabled={!selection.trim()}>Selection</option>
-          <option value="note" disabled={!path}>One note</option>
-          <option value="selected-notes">Selected notes</option>
-          <option value="project-search">Project search excerpts</option>
-        </select>
-      </label>
-    {/if}
-    {#if scope === 'note'}<p class="muted">{path}</p>{/if}
-    {#if scope === 'selected-notes'}
-      <label>Filter project notes <input placeholder="Filter by path or title" bind:value={filter} /></label>
-      {#if chosen.length}<p class="muted">Selected: {chosen.join(', ')}</p>{/if}
-      <div class="ai-notes">
-        {#each candidates as candidate (candidate)}
-          <label><input type="checkbox" checked={chosen.includes(candidate)} disabled={chosen.length >= aiNoteLimit && !chosen.includes(candidate)} onchange={() => toggle(candidate)} /> {candidate}</label>
-        {:else}<p class="muted">No matching notes.</p>{/each}
-      </div>
-    {:else if scope === 'project-search'}
-      <label>{folder && !includeAttachments ? 'Find notes (optional)' : 'Search words or phrase'}
-        <input bind:value={term} oninput={invalidate} placeholder="Enter a word or phrase" />
-      </label>
-      {#if searchAttachments}
-        <label class="ai-checkbox"><input type="checkbox" bind:checked={includeAttachments} onchange={invalidate} />
-          Also search PDFs and transcripts
-        </label>
-      {/if}
-      <p class="muted">{folder ? 'Review up to five excerpts from this folder and its subfolders.' : 'Review up to five matching excerpts before sending.'}</p>
-    {/if}
-    {#if scope !== 'none'}
-      <button class="secondary" disabled={!canPreview || loading} onclick={preview}>{loading ? 'Preparing…' : folder ? 'Review notes' : 'Preview context'}</button>
-    {/if}
-    {#each sources as source, index (source)}
-      <details>
-        <summary>[{index + 1}] {source.label ?? 'Selected text'}</summary>
-        <pre>{source.markdown}</pre>
-      </details>
-    {/each}
-  </fieldset>
-
   {#if shownTurns.length}
     <section class="ai-conversation" aria-label={side ? 'Side conversation' : 'Conversation'} aria-live="polite" bind:this={transcript}>
       {#each shownTurns as turn (turn)}
@@ -403,50 +373,63 @@
 
   <fieldset disabled={!!request || saving}>
     <legend>{side ? 'Side question' : turns.length ? 'Follow-up' : 'Question'}</legend>
-    <details>
-      <summary>Prompts</summary>
-      <div class="ai-prompts">
-        <label for="plugin-ai-prompt">Prompt</label>
-        <select id="plugin-ai-prompt" bind:value={promptId}>
-          <option value="">Choose a prompt</option>
-          {#each presetPrompts as prompt (prompt.id)}<option value={prompt.id}>{prompt.name}</option>{/each}
-          {#if savedPrompts.length}
-            <optgroup label="Saved on this device">
-              {#each savedPrompts as prompt (prompt.id)}<option value={prompt.id}>{prompt.name}</option>{/each}
-            </optgroup>
-          {/if}
-        </select>
-        <div class="ai-actions">
-          <button class="secondary" disabled={!promptId} onclick={() => {
-            const prompt = prompts.find((item) => item.id === promptId);
-            if (prompt) usePrompt(prompt);
-          }}>Use prompt</button>
-          {#if savedPrompts.some((item) => item.id === promptId)}
-            <button class="secondary" onclick={() => {
-              if (storePrompts(savedPrompts.filter((item) => item.id !== promptId))) promptId = '';
-            }}>Delete saved prompt</button>
-          {/if}
-          <button class="secondary" disabled={!draft.trim() || utf8Size(draft) > aiQuestionBytes || savedPrompts.length >= 30}
-            onclick={() => { namingPrompt = !namingPrompt; }}>{namingPrompt ? 'Cancel saving prompt' : 'Save question as prompt'}</button>
-        </div>
-        {#if namingPrompt}
-          <label>Prompt name <input maxlength="80" bind:value={promptName} /></label>
-          <button class="secondary" disabled={!promptName.trim() || !draft.trim() || utf8Size(draft) > aiQuestionBytes} onclick={savePrompt}>Save prompt</button>
-        {/if}
-      </div>
-    </details>
     <textarea aria-label={side ? 'Side question' : turns.length ? 'Follow-up question' : 'Question'} rows="3" maxlength="8192"
+      placeholder={turns.length ? 'Ask a follow-up question…' : 'What would you like help with?'}
       bind:this={composer} value={draft} oninput={(event) => setDraft(event.currentTarget.value)}
       aria-describedby="plugin-ai-shortcuts"></textarea>
-    <p class="muted" id="plugin-ai-shortcuts">
-      {#if side}
-        This temporary conversation uses the current context. Returning discards the side conversation.
-        {#if workflows.length}Type / to find a prompt or project workflow.{/if}
-      {:else if folder}
-        Type / to find a prompt.
-      {:else}
-        Type / to find a prompt or a project workflow from AI Workflows, or @ on a new line to choose notes for context.
+    {#if !draft && !turns.length && (scope === 'selection' || scope === 'note')}
+      <div class="ai-actions" role="group" aria-label="Suggested actions">
+        {#if scope === 'selection'}
+          <button class="secondary" onclick={() => usePrompt(rewrite)}>{rewrite.name}</button>
+        {/if}
+        <button class="secondary" onclick={() => usePrompt(summarize)}>{scope === 'selection' ? 'Summarize selection' : 'Summarize this note'}</button>
+        <button class="secondary" onclick={() => usePrompt(actionItems)}>{actionItems.name}</button>
+      </div>
+    {/if}
+    <div class="ai-actions">
+      <button class="secondary" aria-expanded={actionsOpen} aria-controls="plugin-ai-actions"
+        onclick={() => { actionsOpen = !actionsOpen; }}>Browse actions</button>
+      <button class="secondary" disabled={!draft.trim() || utf8Size(draft) > aiQuestionBytes || savedPrompts.length >= 30}
+        onclick={() => { namingPrompt = !namingPrompt; }}>{namingPrompt ? 'Cancel saving prompt' : 'Save question as prompt'}</button>
+    </div>
+    <div class="ai-prompts" id="plugin-ai-actions" hidden={!actionsOpen}>
+      <div class="ai-actions" role="group" aria-label="Built-in actions">
+        {#each presetPrompts as prompt (prompt.id)}
+          <button class="secondary" onclick={() => usePrompt(prompt)}>{prompt.name}</button>
+        {/each}
+      </div>
+      {#if savedPrompts.length}
+        <div role="group" aria-label="Saved prompts">
+          <p class="muted">Saved prompts</p>
+          {#each savedPrompts as prompt (prompt.id)}
+            <div class="ai-actions">
+              <button class="secondary" onclick={() => usePrompt(prompt)}>{prompt.name}</button>
+              <button class="secondary" aria-label={`Delete saved prompt: ${prompt.name}`} onclick={() => {
+                storePrompts(savedPrompts.filter((item) => item.id !== prompt.id));
+              }}>Delete</button>
+            </div>
+          {/each}
+        </div>
       {/if}
+      {#if workflows.length}
+        <div role="group" aria-label="Project workflows">
+          <p class="muted">Project workflows</p>
+          <div class="ai-actions">
+            {#each workflows as workflow (workflow.path)}
+              <button class="secondary" onclick={() => useWorkflow(workflow.path)}>{workflow.name}</button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+    </div>
+    {#if namingPrompt}
+      <label>Prompt name <input maxlength="80" bind:value={promptName} /></label>
+      <button class="secondary" disabled={!promptName.trim() || !draft.trim() || utf8Size(draft) > aiQuestionBytes} onclick={savePrompt}>Save prompt</button>
+    {/if}
+    <p class="muted" id="plugin-ai-shortcuts">
+      {#if side}Returning discards this side conversation. {/if}
+      {#if workflows.length}Type / for actions and project workflows.{:else}Type / for actions.{/if}
+      {#if !side && !folder} Type @ on a new line to add a note.{/if}
     </p>
     {#if matchingWorkflows.length}
       <div class="ai-actions" role="group" aria-label="Matching project workflows">
@@ -470,9 +453,73 @@
       </div>
     {/if}
   </fieldset>
+  <div class="ai-actions">
+    <p class="muted">{scope === 'none' ? sourceLabel : sources.length ? `Using: ${sourceLabel}` : `Sources to review: ${sourceLabel}`}</p>
+    <button class="secondary" aria-expanded={sourcesOpen} aria-controls="plugin-ai-sources"
+      disabled={side || !!request || saving} onclick={() => {
+        sourcesOpen = !sourcesOpen;
+        if (sourcesOpen && scope === 'none') {
+          scope = 'selected-notes';
+          invalidate();
+        }
+      }}>{scope === 'none' ? 'Add notes' : sourcesOpen ? 'Hide sources' : 'Review or change sources'}</button>
+  </div>
+  <div id="plugin-ai-sources" hidden={!sourcesOpen}>
+    <fieldset disabled={side || !!request || saving}>
+      <legend>{folder ? `Notes in ${folder}` : 'Sources'}</legend>
+      {#if !folder}
+        <label>Include
+          <select bind:value={scope} onchange={changeScope}>
+            <option value="none">No notes</option>
+            <option value="selection" disabled={!selection.trim()}>Selection</option>
+            <option value="note" disabled={!path}>One note</option>
+            <option value="selected-notes">Selected notes</option>
+            <option value="project-search">Project search excerpts</option>
+          </select>
+        </label>
+      {/if}
+      {#if scope === 'note'}<p class="muted">{path}</p>{/if}
+      {#if scope === 'selected-notes'}
+        <label>Filter project notes <input placeholder="Filter by path or title" bind:value={filter} /></label>
+        {#if chosen.length}<p class="muted">Selected: {chosen.join(', ')}</p>{/if}
+        <div class="ai-notes">
+          {#each candidates as candidate (candidate)}
+            <label><input type="checkbox" checked={chosen.includes(candidate)} disabled={chosen.length >= aiNoteLimit && !chosen.includes(candidate)} onchange={() => toggle(candidate)} /> {candidate}</label>
+          {:else}<p class="muted">No matching notes.</p>{/each}
+        </div>
+      {:else if scope === 'project-search'}
+        <label>{folder && !includeAttachments ? 'Find notes (optional)' : 'Search words or phrase'}
+          <input bind:value={term} oninput={invalidate} placeholder="Enter a word or phrase" />
+        </label>
+        {#if searchAttachments}
+          <label class="ai-checkbox"><input type="checkbox" bind:checked={includeAttachments} onchange={invalidate} />
+            Also search PDFs and transcripts
+          </label>
+        {/if}
+        <p class="muted">{folder ? 'Review up to five excerpts from this folder and its subfolders.' : 'Review up to five matching excerpts before sending.'}</p>
+      {/if}
+      {#if scope !== 'none'}
+        <button class="secondary" disabled={!canPreview || loading} onclick={preview}>{loading ? 'Preparing…' : folder ? 'Review notes' : 'Review notes to send'}</button>
+      {/if}
+      {#each sources as source, index (source)}
+        <details>
+          <summary>[{index + 1}] {source.label ?? 'Selected text'}</summary>
+          <pre>{source.markdown}</pre>
+        </details>
+      {/each}
+    </fieldset>
+  </div>
+  <details>
+    <summary>{connectionReady ? `Connection settings · ${destination.label}` : 'Connect AI'}</summary>
+    <AiConnectionSettings {host} guided disabled={!!request || saving || turns.length > 0} onchange={updateConnection} />
+  </details>
   {#if utf8Size(draft) > aiQuestionBytes}<p class="modal-error" role="alert">Keep the question under 8 KiB.</p>{/if}
   <p class="muted">
-    You’ll send your question{folder ? ' and the excerpts you review' : scope === 'none' ? '' : ' and the previewed context'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
+    {#if connectionReady}
+    You’ll send your question{scope === 'none' ? '' : ' and the reviewed sources'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
+    {:else if !connectionBusy}
+      Connect AI to send your question.
+    {/if}
     {#if totalTurns}
       {#if history.length}This request includes the last {history.length} question and reply {history.length === 1 ? 'pair' : 'pairs'}.{/if}
       {#if history.length < totalTurns}Earlier messages are outside the request limit.{/if}
@@ -558,8 +605,10 @@
   fieldset { min-width: 0; display: grid; gap: .55rem; border: 1px solid var(--line); border-radius: .45rem; }
   legend { font-weight: 600; }
   label { display: grid; gap: .2rem; min-width: 0; }
-  .ai-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+  .ai-actions p { min-width: 0; overflow-wrap: anywhere; }
   .ai-prompts, .ai-turn { display: grid; gap: .45rem; }
+  .ai-prompts[hidden] { display: none; }
   .ai-prompts { padding-block: .45rem; }
   .ai-conversation { display: grid; gap: .75rem; max-height: 22rem; overflow: auto; }
   .ai-turn + .ai-turn { border-top: 1px solid var(--line); padding-top: .75rem; }

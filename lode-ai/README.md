@@ -8,7 +8,7 @@ Ask a local or cloud AI provider about your notes in Lode Desktop. Requires Plug
 
 Install or update Lode AI from **Settings → Official plugins → Browse official**. Under **Installed → Project access**, enable it for your project and approve AI and trusted app access.
 
-Right-click a Markdown note in Files and choose **Ask AI…**, or open **Ask AI…** from the workspace toolbar or command palette to use the selection or current note. Run **Ask AI about selected notes** to open the note picker directly. The dialog also offers **Selected notes** and **Project search excerpts**. Review what will be sent before you ask your question. You can copy the response, insert it into an unchanged editor, or save it as a new note.
+Right-click a Markdown note in Files and choose **Ask AI…**, or open **Ask AI…** from the workspace toolbar or command palette to use the selection or current note. Run **Ask AI about selected notes** to open the note picker directly. Type a question or choose a suggested action to fill in an editable draft. Use **Add notes** or **Review or change sources** to choose what to share, including **Selected notes** and **Project search excerpts**. Review the sources and destination before sending. You can copy the response, insert it into an unchanged editor, or save it as a new note.
 
 To ask about a folder, right-click it in Files and choose **Ask AI about this folder…**. Use **Find notes** to narrow the results, then choose **Review notes** to see excerpts from up to five notes in the folder and its subfolders. If you save the response as a note, Lode saves it in that folder.
 
@@ -28,9 +28,9 @@ Create a folder named `AI Workflows` at the root of your project. Save each proc
 3. Draft a short follow-up email with the decisions and next steps.
 ```
 
-Open **Ask AI…** from the meeting note or select the relevant text first. Type `/meeting` in the question box and choose **Meeting follow-up** under the project workflow matches. Review or edit the loaded instructions and the note context, then click **Send**. The provider receives the steps together in one request. Use the response as a draft: copy it, insert it, or save it as a new note.
+Open **Ask AI…** from the meeting note or select the relevant text first. Choose **Meeting follow-up** under **Browse actions**, or type `/meeting` in the question box and choose the matching workflow. Review or edit the loaded instructions and the note context, then click **Send**. The provider receives the steps together in one request. Use the response as a draft: copy it, insert it, or save it as a new note.
 
-Workflow notes are regular project files, so you can edit them in Lode and share them along with the project. Instructions must fit in 8 KiB. Saved prompts remain available in the same slash menu.
+Workflow notes are regular project files, so you can edit them in Lode and share them along with the project. Instructions must fit in 8 KiB. Built-in actions and saved prompts are also available through **Browse actions** and the slash menu.
 
 ### Review a rewrite
 
@@ -40,13 +40,13 @@ On compatible versions of Lode, set **Replacement review** to **Inline in editor
 
 ### Review edits across notes
 
-In a compatible Lode Desktop build, grant Lode AI **Edit notes and manage project files** in **Project access**. In **Ask AI…**, choose **Selected notes**, pick up to five Markdown notes, and click **Preview context**. Enter what you want changed and click **Propose edits**. The request includes only those notes and the current instructions.
+In a compatible Lode Desktop build, grant Lode AI **Edit notes and manage project files** in **Project access**. In **Ask AI…**, choose **Selected notes**, pick up to five Markdown notes, and click **Review notes to send**. Enter what you want changed and click **Propose edits**. The request includes only those notes and the current instructions.
 
 Compare the original and proposed Markdown, then check the individual edits you want to keep and click **Apply selected edits**. If an approved note changed since the preview, review a fresh proposal before applying. Use **Undo last project change** from the command palette to undo the applied edits together.
 
 ### Connect a model
 
-Open **Settings → Official plugins → Installed → Lode AI → Settings**. You can configure a model before opening a project. Select a provider and save its API key or token if required. **Test connection** sends a short prompt without project notes. The same connection is available in **Ask AI…**.
+In Ask AI, open **Connect AI**, choose an AI service, and save its API key or token if required. Use **Test connection** to send a short prompt without project notes. Your question stays in the draft while you set up the connection. To change a configured connection, open **Connection settings**. You can also configure a model before opening a project in **Settings → Official plugins → Installed → Lode AI → Settings**.
 
 Under **AI writing**, turn on **Start Ask AI without note context** to start general chats with **No notes** selected. You can still add context in chat, and commands such as **Ask AI about this note** keep their explicit scope.
 
