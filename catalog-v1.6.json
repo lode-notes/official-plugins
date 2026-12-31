@@ -186,12 +186,12 @@
       "name": "Auto-scroll Reading",
       "author": "Lode",
       "description": "Auto-scroll rendered notes at a chosen reading pace, with keyboard controls and a teleprompter mirror.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-auto-scroll-reading-v0.1.1",
-      "asset": "lode-tools.auto-scroll-reading-0.1.1.lode-plugin",
-      "sha256": "82412b8b03c100d575acc6b2a22b424470bf98563779631dc0dbac9bbdc53690"
+      "tag": "lode-auto-scroll-reading-v0.1.2",
+      "asset": "lode-tools.auto-scroll-reading-0.1.2.lode-plugin",
+      "sha256": "3bc7346b44f4c1ede2d7986a710a9517e53078a4462f37cf513acc17398c9a12"
     },
     {
       "id": "lode-tools.recipes",
