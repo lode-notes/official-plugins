@@ -30,12 +30,12 @@
       "name": "Linked Glossaries",
       "author": "Lode",
       "description": "Look up definitions from linked Markdown glossary notes and automatically link terms in Reading view or with Project Publish.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-glossaries-v0.2.0",
-      "asset": "lode-tools.glossary-0.2.0.lode-plugin",
-      "sha256": "1c4e887d6729f3c41a4eb91f596776934684cc0fcff716f3d71344b2195a9eb4"
+      "tag": "lode-glossaries-v0.2.1",
+      "asset": "lode-tools.glossary-0.2.1.lode-plugin",
+      "sha256": "11746bd900f679c8dce63317a5fa843c3bc699c1f46fc7c1300026cdd3e39220"
     },
     {
       "id": "lode-tools.bases-map",
