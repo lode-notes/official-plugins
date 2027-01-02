@@ -293,13 +293,13 @@
       "id": "lode-tools.project-review",
       "name": "Project Review",
       "author": "Lode",
-      "description": "Review broken links, overdue tasks, and suggested note links in an offline queue.",
-      "version": "0.1.0",
+      "description": "See recent edits, open tasks, tags and attachment totals alongside broken links, overdue tasks and suggested links.",
+      "version": "0.4.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-project-review-v0.1.0",
-      "asset": "lode-tools.project-review-0.1.0.lode-plugin",
-      "sha256": "94e184b447b406ed2c43bb5f680005990cf077f53d9ac4a1471a8efeb963df33"
+      "tag": "lode-project-review-v0.4.0",
+      "asset": "lode-tools.project-review-0.4.0.lode-plugin",
+      "sha256": "108dfb5c893ae36ff8267650486bccd0eeb2daab77f55661a9ff5f04d48ce258"
     },
     {
       "id": "lode-tools.advanced-tables",
