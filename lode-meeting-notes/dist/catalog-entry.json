@@ -1,0 +1,12 @@
+{
+  "id": "lode-tools.meeting-notes",
+  "name": "Meeting Notes",
+  "author": "Lode",
+  "description": "Link notes to Google Calendar and Outlook events, edit meetings, or open local iCalendar exports.",
+  "version": "0.2.0",
+  "apiVersion": 15,
+  "repository": "lode-notes/official-plugins",
+  "tag": "lode-meeting-notes-v0.2.0",
+  "asset": "lode-tools.meeting-notes-0.2.0.lode-plugin",
+  "sha256": "7419d056dc458b469da651af5f88aec15449a54ad3b252dd583a21a2b9ee4328"
+}

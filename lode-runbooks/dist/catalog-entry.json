@@ -1,0 +1,12 @@
+{
+  "id": "lode-tools.runbooks",
+  "name": "Runbooks",
+  "author": "Lode",
+  "description": "Turn Markdown runbooks into reusable checklists and track when notes need review.",
+  "version": "0.1.2",
+  "apiVersion": 15,
+  "repository": "lode-notes/official-plugins",
+  "tag": "lode-runbooks-v0.1.2",
+  "asset": "lode-tools.runbooks-0.1.2.lode-plugin",
+  "sha256": "8868c70417b0f46329aeebf137000b355ca1e8cb2ed85411b968202ff884609d"
+}
