@@ -18,11 +18,17 @@ Use **Review and push…** to fetch the upstream and inspect outgoing commits, f
 
 For a new remote, choose **Publish to an empty remote…** and review the destination before publishing. To recover a remote copy, clone it into a separate folder from Lode’s desktop project picker. See [clone, recovery, and sync status in Lode Docs](https://docs.lodenotes.com/workflows/git/).
 
+## Commit after editing pauses
+
+On a compatible desktop build, open **Project Git** and enable **Commit saved notes after editing pauses**. With project write access, Lode groups saved editor changes into a local commit after 30 seconds without a save. It only commits tracked notes you edited while the project was open. Give new notes a first manual commit. Attachments, deletions, and changes made outside the editor are left for manual review.
+
+The setting is off by default and is saved on this device for the project and the branch where you turned it on. Automatic commits pause while files are staged, during another Git operation such as a merge, and on other branches. If an attempt pauses or fails, the panel shows why and lets you retry. Closing the project cancels the pending attempt; saved edits remain on disk. Use the separate backup schedule if you also want commits pushed to a remote.
+
 ## Schedule free Git backups
 
 Open **Project Git → Automatic sync** in a compatible Lode desktop build. Choose **Push only** to back up commits to your Git remote, **Pull only** to receive upstream commits, or **Two-way** to fast-forward either branch. Choose an interval, select **Enable schedule**, and confirm the branch, upstream, and remote URL. The panel shows the next run, last attempt, last successful run, last pushed commit, and last checked remote commit. **Run now** uses your saved direction.
 
-The free schedule runs on your device while the project is open and uses Git and credentials you provide. Stage and commit the files you want included. Runs skip uncommitted changes and pause on diverged branches or a changed destination. Reconcile divergent histories in Git before reviewing and resuming the schedule. Projects linked to Lode Sync use a separate folder for Git backups.
+The free schedule runs on your device while the project is open and uses Git and credentials you provide. Commit the files you want included, either manually or with automatic commits for tracked notes. Runs skip uncommitted changes and pause on diverged branches or a changed destination. Reconcile divergent histories in Git before reviewing and resuming the schedule. Projects linked to Lode Sync use a separate folder for Git backups.
 
 ## Build and verify
 

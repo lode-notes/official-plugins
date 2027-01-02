@@ -129,6 +129,27 @@ Lode offers **Summarize this folder** (`summarize_folder`), **Turn meeting notes
 
 Sharing starts with read-only access. Enable **Allow draft proposals** for new notes and daily notes, and **Allow edits to existing notes** for existing notes, tasks, and batches. Open a batch proposal, select individual diffs, and choose **Apply selected edits**. Lode checks saved revisions and dismisses unselected edits after applying the batch. Use **Undo latest MCP batch** while it is the latest project change. You can also use the project's normal undo history. Pending proposals expire when their client disconnects or sharing ends. Disabling Lode AI, revoking its trusted app grant, or switching projects stops sharing.
 
+### Use the command line
+
+The read-only CLI runs with Node.js 22.13 or later. It uses your running Lode Desktop share and does not require a model, an internet connection, or any extra Node packages.
+
+1. Start a folder share in **Lode AI → Settings → Local MCP sharing** and click **Download command-line script**.
+2. Under **Configuration format**, choose **Command line (text output)** or **Command line (JSON output)**. Click **Copy client configuration** and save it privately as `~/.lode-cli.json` (in your user home folder). The file contains the share's access token. For multiple shares, use a different file and pass `--config <file>` or set `LODE_CLI_CONFIG`.
+3. Run `node lode-cli.mjs connect` from the download folder and approve **Lode CLI** in Lode. Select **Remember** next to the approved client, then **Copy remembered configuration** and replace the original file. Start the same share with the same permissions to use that configuration in future sessions. Without a remembered credential, each invocation needs approval. Run commands sequentially with one credential; for concurrent jobs, approve and remember a separate client for each.
+
+```sh
+node lode-cli.mjs search "quarterly review" --folder "Work" --limit 10 --json
+node lode-cli.mjs query tasks --filters filters.json --json
+node lode-cli.mjs read "Work/Review.md" --text
+node lode-cli.mjs export query properties --output notes.json --json
+node lode-cli.mjs export read "Work/Review.md" --output review.html --text
+```
+
+- `search` uses the share's search settings; `--keyword-only` skips semantic ranking.
+- `query` accepts `tasks`, `properties`, or `changes` and a JSON object of filters either as the next argument or in a file via `--filters`. For example, use `{"status":"open","owner":"Ada"}` for tasks, or `{"since":"2026-12-01"}` for changes. The filters and pagination are the same as `query_tasks`, `query_properties`, and `what_changed` above. JSON includes `nextCursor`, incomplete-result indicators, and checkpoints where applicable.
+- `read` prints a static HTML fragment by default, or saved Markdown with `--raw`. It supports ordinary Markdown, including tables and task checkboxes. Lode-specific live views and embeds are not evaluated, images appear as alt text, and raw HTML is shown as text. `--json` wraps the content with its project-relative path, saved revision, and format.
+- `export` runs the same commands and writes their output to a new file; it refuses to overwrite an existing file. Use `--output -` for stdout. `--text` and `--json` override the configuration. Errors go to stderr and fail with a nonzero exit status.
+
 ## Package and publish
 
 Run these commands from this directory with Node 22.13 or newer.

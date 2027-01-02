@@ -56,8 +56,18 @@ The first run downloads about 2.3 GB for the model and its vision projector. Aft
 
 Indexing is manual by default and processes PNG, JPEG, and WebP attachments up to 32 MiB, one at a time. Settings let you turn photo and handwriting indexing on or off independently, give the model a handwriting-language hint, include or exclude project folders, and check for changes automatically while the search view is open. The local index stores recognized text and regions in the desktop WebView profile. Unchanged images are reused when updating the index. After changing the model, use **Clear index**, then **Update index** to rebuild. Turn automatic updates off if you want the index to stay empty.
 
+## Mark up an attachment
+
+Right-click a project PDF, PNG, JPEG or WebP in the file tree or tab menu and choose **Mark up attachment…**. Drag to draw ink, arrows, highlights or redaction rectangles. Enter a label and click to place text or a stamp. Use **Move** to drag an annotation from its starting point. In **Annotation summary**, click an entry to jump to it, change its style or label and apply the changes, or delete it.
+
+For PDFs, select a thumbnail to rotate or move the page. **Append PDF** adds all pages from another project PDF. **Extract current page** saves a separate single-page PDF. Plugin settings control initial color, stroke width, redaction fill and PDF export resolution.
+
+**Save editable markup** writes a neighboring `filename.ext.markup.json` file. Reopen the original with the same menu to resume editing. Save before closing. Keep all source files at their original project paths; changed contents prevent reopening the draft.
+
+**Export copy** creates a PNG or PDF. Marked pages are flattened, so their text is no longer searchable and their marks aren't individual PDF annotations. Extraction and any PDF containing redactions rebuild every exported page from pixels. Review the result and share only the exported copy: originals and editable drafts can still contain sensitive information.
+
 ## Development
 
 Run `npm ci`, `npm test`, and `npm run build` with Node.js 22.13 or newer. The build writes the installable package and catalog entry to `dist/`. See the [official release process](../README.md#release-a-plugin).
 
-To smoke-test the packaged grid and image editor, set `LODE_APP_DIR` to a Lode checkout with its dependencies installed and run `node --test browser.mjs` after building. The test uses Edge by default; set `LODE_TEST_BROWSER` to use another Chromium binary.
+To smoke-test the packaged grid, image editor and markup tools, set `LODE_APP_DIR` to a Lode checkout with its dependencies installed and run `node --test browser.mjs markup-browser.mjs` after building. The tests use Edge by default; set `LODE_TEST_BROWSER` to use another Chromium binary.
