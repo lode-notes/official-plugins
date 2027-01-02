@@ -182,18 +182,6 @@
       "sha256": "9f3867c136b2055b7fbcff17182790de3deafb6d13d253f9f823d3e969cf4ab1"
     },
     {
-      "id": "lode-tools.auto-scroll-reading",
-      "name": "Auto-scroll Reading",
-      "author": "Lode",
-      "description": "Auto-scroll rendered notes at a chosen reading pace, with keyboard controls and a teleprompter mirror.",
-      "version": "0.1.2",
-      "apiVersion": 15,
-      "repository": "lode-notes/official-plugins",
-      "tag": "lode-auto-scroll-reading-v0.1.2",
-      "asset": "lode-tools.auto-scroll-reading-0.1.2.lode-plugin",
-      "sha256": "3bc7346b44f4c1ede2d7986a710a9517e53078a4462f37cf513acc17398c9a12"
-    },
-    {
       "id": "lode-tools.recipes",
       "name": "Recipe Cards",
       "author": "Lode",
@@ -279,15 +267,15 @@
     },
     {
       "id": "lode-tools.ebook-reader",
-      "name": "Ebook Reader",
+      "name": "Lode Reader",
       "author": "Lode",
-      "description": "Read DRM-free EPUBs offline, resume where you stopped, and link to passages. Browse and import from Calibre on compatible desktop builds.",
-      "version": "0.1.0",
+      "description": "Read DRM-free EPUBs offline, resume and link to passages, or auto-scroll Markdown notes with teleprompter mirroring. Import from Calibre on compatible desktops.",
+      "version": "0.2.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-ebook-reader-v0.1.0",
-      "asset": "lode-tools.ebook-reader-0.1.0.lode-plugin",
-      "sha256": "29317225c9578396d344294884a2e24b171f1bcf4034dfee60bb0da5ade55ecf"
+      "tag": "lode-ebook-reader-v0.2.0",
+      "asset": "lode-tools.ebook-reader-0.2.0.lode-plugin",
+      "sha256": "6f87c5dade309abf395c799dfa66d791de35524e77ee6985e23ab0d407f8a274"
     },
     {
       "id": "lode-tools.image-grids",
