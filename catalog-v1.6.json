@@ -65,13 +65,13 @@
       "id": "lode-tools.import-inbox",
       "name": "Import & Capture",
       "author": "Lode",
-      "description": "Scan documents into PDFs and business cards into linked contact notes. Review watched files and import note exports.",
-      "version": "0.4.0",
+      "description": "Scan documents and business cards, review watched files, import note exports, and sync KOReader highlights into Markdown.",
+      "version": "0.6.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-import-inbox-v0.4.0",
-      "asset": "lode-tools.import-inbox-0.4.0.lode-plugin",
-      "sha256": "2c118db341b81bf1141b608a5cc25fcd7db5af637dd53871f5a779df8bf788f3"
+      "tag": "lode-import-inbox-v0.6.0",
+      "asset": "lode-tools.import-inbox-0.6.0.lode-plugin",
+      "sha256": "1c2e89b4f554e6e661f2ad4d0e08858fa29305a8dbeb9eb09c978a753366c469"
     },
     {
       "id": "lode-tools.offline-charts",
@@ -96,18 +96,6 @@
       "tag": "lode-project-publish-v0.4.0",
       "asset": "lode-tools.project-publish-0.4.0.lode-plugin",
       "sha256": "e1ccd95e841e500444308f8f2682b88808fdd275a1a65fab0f57336f4db55bda"
-    },
-    {
-      "id": "lode-tools.reading-highlight-sync",
-      "name": "Reading Highlight Sync",
-      "author": "Lode",
-      "description": "Watch a project folder for KOReader JSON exports and merge highlights into Markdown notes.",
-      "version": "0.1.1",
-      "apiVersion": 15,
-      "repository": "lode-notes/official-plugins",
-      "tag": "lode-reading-highlight-sync-v0.1.1",
-      "asset": "lode-tools.reading-highlight-sync-0.1.1.lode-plugin",
-      "sha256": "6ecfdf66370a1a05f746dfb83fe8068561bd20c545e03c9792bc6a83fe9a022d"
     },
     {
       "id": "lode-tools.visual-workspace",
