@@ -324,6 +324,18 @@
       "tag": "lode-advanced-tables-v0.1.0",
       "asset": "lode-tools.advanced-tables-0.1.0.lode-plugin",
       "sha256": "4271e8fa859c97c58bc98508bdc55c297b6db531d7cbabc5862f8ef8b1412a62"
+    },
+    {
+      "id": "lode-tools.browser-editor",
+      "name": "Browser Editor",
+      "author": "Lode",
+      "description": "Open a self-hosted Lode project in a browser and edit cached Markdown notes offline.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "tag": "lode-browser-editor-v0.1.0",
+      "asset": "lode-tools.browser-editor-0.1.0.lode-plugin",
+      "repository": "lode-notes/official-plugins",
+      "sha256": "6df8da2e6c183a0fdf4e7d4c717e8f1719f5bc683f76474046626f9a4ddb7727"
     }
   ],
   "blocked": []
