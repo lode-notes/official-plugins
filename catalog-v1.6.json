@@ -336,6 +336,18 @@
       "tag": "lode-encrypted-text-v0.1.0",
       "asset": "lode-tools.encrypted-text-0.1.0.lode-plugin",
       "sha256": "9c027e3fd73eac609bbcc628022e908a7a362569ef748846f77d14ef214f1d23"
+    },
+    {
+      "id": "lode-tools.note-remote",
+      "name": "Note Remote",
+      "author": "Lode",
+      "description": "Link individual notes to GitHub files and safely push, pull, or sync revisions on demand.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-note-remote-v0.1.0",
+      "asset": "lode-tools.note-remote-0.1.0.lode-plugin",
+      "sha256": "daf09f91057c3ecf87e0e2092cd5292e273acea04b5a81365f571e9db6fdca57"
     }
   ],
   "blocked": []
