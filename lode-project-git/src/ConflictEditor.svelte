@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import { untrack } from 'svelte';
   import type { Conflict, Resolution } from './git';
 
@@ -38,46 +39,46 @@
   }
 </script>
 
-<form class="merge-editor" onsubmit={save} aria-label="Resolve Markdown conflict">
+<form class="merge-editor" onsubmit={save} aria-label={t('Resolve Markdown conflict')}>
   <h3>{conflict.path}</h3>
   <div class="merge-panes">
-    {#each [{ label: 'Ours', text: conflict.ours }, { label: 'Theirs', text: conflict.theirs }] as side (side.label)}
+    {#each [{ id: 'ours', label: t('Ours'), useLabel: t('Use ours'), text: conflict.ours }, { id: 'theirs', label: t('Theirs'), useLabel: t('Use theirs'), text: conflict.theirs }] as side (side.id)}
       <div class="version">
         {#if side.text === null}
           <strong>{side.label}</strong>
-          <p class="muted">Deleted on this side.</p>
+          <p class="muted">{t('Deleted on this side.')}</p>
         {:else}
           <label><strong>{side.label}</strong><textarea readonly spellcheck="false" value={side.text}></textarea></label>
         {/if}
         {#if writable}
           <button type="button" class="secondary" disabled={busy} onclick={() => useVersion(side.text)}>
-            {side.text === null ? 'Use deletion' : `Use ${side.label.toLowerCase()}`}
+            {side.text === null ? t('Use deletion') : side.useLabel}
           </button>
         {/if}
       </div>
     {/each}
     <div class="version">
       {#if deletion}
-        <strong>Result</strong>
-        <p>The resolution will delete this note.</p>
-        <button type="button" class="secondary" disabled={blocked} onclick={() => deletion = false}>Edit result</button>
+        <strong>{t('Result')}</strong>
+        <p>{t('The resolution will delete this note.')}</p>
+        <button type="button" class="secondary" disabled={blocked} onclick={() => deletion = false}>{t('Edit result')}</button>
       {:else}
-        <label><strong>Result</strong><textarea readonly={blocked} spellcheck="false" bind:value={result}></textarea></label>
-        {#if hasMarkers && writable}<p class="muted">Remove the remaining conflict markers before saving.</p>{/if}
+        <label><strong>{t('Result')}</strong><textarea readonly={blocked} spellcheck="false" bind:value={result}></textarea></label>
+        {#if hasMarkers && writable}<p class="muted">{t('Remove the remaining conflict markers before saving.')}</p>{/if}
       {/if}
     </div>
   </div>
   {#if conflict.base !== null}
     <details>
-      <summary>Common ancestor</summary>
-      <textarea aria-label="Common ancestor" readonly spellcheck="false" value={conflict.base}></textarea>
+      <summary>{t('Common ancestor')}</summary>
+      <textarea aria-label={t('Common ancestor')} readonly spellcheck="false" value={conflict.base}></textarea>
     </details>
   {/if}
   <div class="merge-actions">
-    <button type="button" class="secondary" disabled={busy} onclick={oncancel}>Cancel</button>
+    <button type="button" class="secondary" disabled={busy} onclick={oncancel}>{t('Cancel')}</button>
     {#if writable}
       <button type="submit" class="primary" disabled={busy || (!deletion && hasMarkers)}>
-        {deletion ? 'Stage deletion' : 'Save and stage resolution'}
+        {deletion ? t('Stage deletion') : t('Save and stage resolution')}
       </button>
     {/if}
   </div>

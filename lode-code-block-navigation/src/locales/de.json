@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(anonym)",
+  "(lambda)": "(Lambda)",
+  "Close": "Schließen",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "Für die Codeblock-Navigation ist ein Lode-Build mit Vim-Code-Navigationsunterstützung erforderlich.",
+  "Code breadcrumbs": "Code-Navigationspfad",
+  "Code outline": "Code-Übersicht",
+  "Expand Selection by Syntax": "Erweitern Sie die Auswahl nach Syntax",
+  "Expected {token}": "Erwartet {token}",
+  "Jump to Function": "Springe zu Funktion",
+  "Line {line}": "Zeile {line}",
+  "No functions in supported code blocks": "Keine Funktionen in unterstützten Codeblöcken",
+  "No functions or classes in supported code blocks.": "Keine Funktionen oder Klassen in unterstützten Codeblöcken.",
+  "Search functions": "Funktionen suchen",
+  "Syntax error": "Syntaxfehler",
+  "Toggle Code Outline": "Codegliederung umschalten",
+  "Toggle Function or Class Fold": "Funktion umschalten oder Klasse falten",
+  "class · line {line}": "Klasse · Zeile {line}",
+  "code symbol method outline": "Codesymbol-Methodenübersicht",
+  "function · line {line}": "Funktion · Zeile {line}",
+  "{scope} · Line {line}": "{scope} · Linie {line}"
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate';
   import { noteTitle, shiftDay, templateDate } from './markdown';
   import type { PlanningState } from './state.svelte';
   import { parseTaskQuery } from './query';
@@ -58,38 +59,38 @@
   }
 </script>
 
-<section class="task-query" aria-label="Task query">
+<section class="task-query" aria-label={t('Task query')}>
   {#if query.error}
     <p class="modal-error" role="alert">{query.error}</p>
   {:else}
     <p class="muted count" role="status">
-      {planning.snapshot.indexing ? 'Indexing notes…' : count ? count + (count === 1 ? ' task' : ' tasks') : 'No matching tasks.'}
+      {planning.snapshot.indexing ? t('Indexing notes…') : count === 1 ? t('1 task') : count ? t('{count} tasks', { count }) : t('No matching tasks.')}
     </p>
     {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
     {#each visible as group}
       {#if group.label}<p class="group-label">{group.label}</p>{/if}
-      <ul aria-label={group.label || 'Matching tasks'}>
+      <ul aria-label={group.label || t('Matching tasks')}>
         {#each group.tasks as task (taskKey(task))}
-          {@const title = task.title || 'Untitled task'}
+          {@const title = task.title || t('Untitled task')}
           <li class:completed={task.checked}>
-            <input type="checkbox" aria-label={(task.checked ? 'Reopen ' : 'Complete ') + title} checked={task.checked}
+            <input type="checkbox" aria-label={task.checked ? t('Reopen {title}', { title }) : t('Complete {title}', { title })} checked={task.checked}
               disabled={pending} onchange={(event) => toggle(task, event.currentTarget)} />
             <div class="task-text">
               <span class="task-title">{title}</span>
               <div class="task-details muted">
-                <button type="button" title={task.path} aria-label={'Open note for ' + title} disabled={pending}
+                <button type="button" title={task.path} aria-label={t('Open note for {title}', { title })} disabled={pending}
                   onclick={() => act(() => planning.openTask(task))}>{noteTitle(task.path)}</button>
-                {#if task.due}<span class:overdue={!task.checked && task.due < today}>Due <time datetime={task.due}>{task.due}</time></span>{/if}
-                {#if task.scheduled}<span>Scheduled <time datetime={task.scheduled}>{task.scheduled}</time></span>{/if}
-                {#if task.start}<span>Starts <time datetime={task.start}>{task.start}</time></span>{/if}
-                {#if blocked.has(task)}<span class="blocked">Blocked · {blocked.get(task)}</span>{/if}
+                {#if task.due}<span class:overdue={!task.checked && task.due < today}>{t('Due')} <time datetime={task.due}>{task.due}</time></span>{/if}
+                {#if task.scheduled}<span>{t('Scheduled')} <time datetime={task.scheduled}>{task.scheduled}</time></span>{/if}
+                {#if task.start}<span>{t('Starts')} <time datetime={task.start}>{task.start}</time></span>{/if}
+                {#if blocked.has(task)}<span class="blocked">{t('Blocked ·')} {blocked.get(task)}</span>{/if}
               </div>
             </div>
           </li>
         {/each}
       </ul>
     {/each}
-    {#if count > shown}<button type="button" class="secondary more" onclick={() => shown += pageSize}>Show more tasks</button>{/if}
+    {#if count > shown}<button type="button" class="secondary more" onclick={() => shown += pageSize}>{t('Show more tasks')}</button>{/if}
   {/if}
 </section>
 

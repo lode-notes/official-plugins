@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { createCodeNavigation } from './navigation.js';
 import { registerCodeTools } from './code-tools.js';
 
@@ -9,7 +10,7 @@ async function unpack(archive) {
 
 export async function activate(api) {
   if (!api.codeMirror.registerCodeNavigation) {
-    throw new Error('Code Block Navigation requires a Lode build with Vim code navigation support.');
+    throw new Error(t('Code Block Navigation requires a Lode build with Vim code navigation support.'));
   }
   const [runtime, ...entries] = await Promise.all([
     unpack(TREE_SITTER_RUNTIME),

@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 export interface PublishProfile {
   name: string;
   title: string;
@@ -31,7 +32,7 @@ export function saveProfiles(project: string, profiles: PublishProfile[]) {
 export function updateProfile(profiles: PublishProfile[], editing: string, profile: PublishProfile) {
   const name = profile.name.trim();
   if (!name || profiles.some((item) => item.name !== editing && item.name.toLowerCase() === name.toLowerCase())) {
-    throw new Error('Enter a unique name.');
+    throw new Error(t('Enter a unique name.'));
   }
   return [...profiles.filter((item) => item.name !== editing), {
     name, title: profile.title.trim(), images: profile.images, notes: [...profile.notes],

@@ -2,9 +2,9 @@
   "id": "lode-tools.visual-workspace",
   "name": "Visual Workspace",
   "author": "Lode",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "apiVersion": 15,
-  "description": "Explore note graphs and session branches. Edit JSON Canvas boards with note and media cards, and export them as PNG.",
+  "description": "Plot notes from Bases on an offline world map. Explore note graphs and session branches. Edit JSON Canvas boards with note and media cards, and export them as PNG.",
   "platforms": [
     "desktop",
     "mobile"

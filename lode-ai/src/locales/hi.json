@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "कमांड लाइन (पाठ आउटपुट)",
+  "Command line (JSON output)": "कमांड लाइन (JSON आउटपुट)",
+  "Download command-line script": "कमांड-लाइन स्क्रिप्ट डाउनलोड करें",
   "AI search answer": "एआई खोज उत्तर",
   "Action": "कार्रवाई",
   "After": "बाद में",
@@ -98,5 +101,15 @@
   "Waiting": "इंतज़ार कर रहा हूँ",
   "Workflow progress": "कार्यप्रवाह प्रगति",
   "Workflow: {name}. Numbered steps run in order.": "वर्कफ़्लो: {name}। क्रमांकित चरण क्रम में चलते हैं।",
-  "{path}, line {line}": "{path}, पंक्ति {line}"
+  "{path}, line {line}": "{path}, पंक्ति {line}",
+  "Entire project": "संपूर्ण परियोजना",
+  "New note and edit proposals are allowed.": "नए नोट और संपादन प्रस्तावों की अनुमति है।",
+  "New note proposals are allowed.": "नए नोट प्रस्तावों की अनुमति है.",
+  "Read-only access.": "केवल पढ़ने योग्य पहुंच।",
+  "Daily note for {date}": "{date} के लिए दैनिक नोट",
+  "Batch · Notes: {count}": "बैच · नोट्स: {count}",
+  "Edits and drafts": "संपादन और ड्राफ्ट",
+  "Drafts": "ड्राफ्ट",
+  "Read only": "केवल पढ़ें",
+  "PDF attachments": "पीडीएफ संलग्नक"
 }

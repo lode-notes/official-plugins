@@ -47,6 +47,7 @@ export interface CanvasMountContext {
 }
 
 export interface VisualWorkspaceHost {
+  t?(message: string, values?: Record<string, string | number>): string;
   supportsUnresolvedLinks?: boolean;
   onNoteLink?(listener: (from: string, to: string) => void): Stop;
   watchGraph(listener: (snapshot: GraphIndex) => void): Stop;

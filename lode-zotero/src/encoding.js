@@ -1,3 +1,5 @@
+import { t as defaultTranslate } from './translate.js';
+
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const sextets = new Map([...alphabet].map((value, index) => [value, index]));
 
@@ -21,12 +23,12 @@ export function decodeBase64(data) {
   return parts.join('');
 }
 
-export function decodeUtf8(binary) {
+export function decodeUtf8(binary, t = defaultTranslate) {
   try {
     return binary.replace(/[\x80-\xff]+/g, (run) => decodeURIComponent(run.replace(/./g,
       (byte) => '%' + byte.charCodeAt(0).toString(16))));
   } catch {
-    throw new Error('Save the Zotero CSL JSON export as UTF-8.');
+    throw new Error(t('Save the Zotero CSL JSON export as UTF-8.'));
   }
 }
 

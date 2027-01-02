@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 const pageSize = 100;
 const previewLimit = 256 * 1024;
 const imageTypes = new Map([
@@ -32,35 +33,35 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
   }
 
   const panel = element('section', undefined, 'lode-loose-files');
-  panel.setAttribute('aria-label', 'Loose Files');
+  panel.setAttribute('aria-label', t('Loose Files'));
   const toolbar = element('div', undefined, 'loose-files-toolbar');
-  const heading = element('h2', 'Saved folders');
+  const heading = element('h2', t('Saved folders'));
   heading.tabIndex = -1;
   const pins = element('nav', undefined, 'loose-files-pins');
-  pins.setAttribute('aria-label', 'Pinned locations');
+  pins.setAttribute('aria-label', t('Pinned locations'));
   const preview = element('section', undefined, 'loose-files-preview');
   preview.hidden = true;
   const status = element('p', undefined, 'loose-files-status');
   status.setAttribute('role', 'status');
   const list = element('ul', undefined, 'loose-files-list');
-  const back = button('Back', () => run(() => go(history.index - 1)));
-  const forward = button('Forward', () => run(() => go(history.index + 1)));
-  const up = button('Up', () => run(() => {
+  const back = button(t('Back'), () => run(() => go(history.index - 1)));
+  const forward = button(t('Forward'), () => run(() => go(history.index + 1)));
+  const up = button(t('Up'), () => run(() => {
     const { id, folder } = current();
     return navigate(folder ? { id, folder: folder.split('/').slice(0, -1).join('/') } : null);
   }));
-  const choose = button('Choose folder…', () => run(async () => {
+  const choose = button(t('Choose folder…'), () => run(async () => {
     const grant = await mounts.request('read');
     if (!grant || signal.aborted) return;
     await refreshGrants();
     if (!signal.aborted) await navigate({ id: grant.id, folder: '' });
   }));
-  const refresh = button('Refresh', () => run(async () => {
+  const refresh = button(t('Refresh'), () => run(async () => {
     await refreshGrants();
     if (!signal.aborted) await load();
   }));
-  const pin = button('Pin location', togglePin);
-  const more = button('Load more', () => run(() => loadPage()));
+  const pin = button(t('Pin location'), togglePin);
+  const more = button(t('Load more'), () => run(() => loadPage()));
   more.hidden = true;
   toolbar.append(back, forward, up, choose, refresh, pin);
   panel.append(toolbar, pins, heading, status, preview, list, more);
@@ -87,17 +88,17 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
     preview.hidden = true;
   }
 
-  const label = ({ id, folder }) => join(grants.find((entry) => entry.id === id)?.name ?? 'Unavailable folder', folder);
+  const label = ({ id, folder }) => join(grants.find((entry) => entry.id === id)?.name ?? t('Unavailable folder'), folder);
   const isPinned = () => preferences.pins.some((location) => sameLocation(location, current()));
 
   function renderNavigation() {
     const location = current();
-    heading.textContent = location ? label(location) : 'Saved folders';
+    heading.textContent = location ? label(location) : t('Saved folders');
     back.disabled = history.index === 0;
     forward.disabled = history.index === history.entries.length - 1;
     up.disabled = !location;
     pin.disabled = !location;
-    pin.textContent = isPinned() ? 'Unpin location' : 'Pin location';
+    pin.textContent = isPinned() ? t('Unpin location') : t('Pin location');
     pins.replaceChildren(...preferences.pins.map((entry) =>
       button(label(entry), () => run(() => navigate(entry)))));
     pins.hidden = !preferences.pins.length;
@@ -143,7 +144,7 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
       try { await navigate(location); }
       finally { if (!signal.aborted) heading.focus(); }
     }));
-    child.setAttribute('aria-label', `Open folder ${name}`);
+    child.setAttribute('aria-label', t('Open folder {name}', { name }));
     row.append(child);
     return row;
   };
@@ -152,11 +153,11 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
     const path = join(location.folder, name);
     if (kind === 'folder') return folderRow(name, { id: location.id, folder: path });
     const row = element('li');
-    const open = button('Open', () => run(() => openFile(location.id, path, name)));
-    open.setAttribute('aria-label', `Open ${name}`);
-    const copy = button('Import a Copy', () => run(() => importCopy(location.id, path, name)));
-    copy.setAttribute('aria-label', `Import a copy of ${name}`);
-    copy.title = 'Copy into the project root';
+    const open = button(t('Open'), () => run(() => openFile(location.id, path, name)));
+    open.setAttribute('aria-label', t('Open {name}', { name }));
+    const copy = button(t('Import a Copy'), () => run(() => importCopy(location.id, path, name)));
+    copy.setAttribute('aria-label', t('Import a copy of {name}', { name }));
+    copy.title = t('Copy into the project root');
     copy.disabled = !api.projectFiles;
     row.append(element('span', name, 'loose-files-name'), open, copy);
     return row;
@@ -168,7 +169,7 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
     if (signal.aborted) return;
     list.append(...entries.map((entry) => entryRow(location, entry)));
     more.hidden = entries.length < pageSize;
-    if (!offset && !entries.length) status.textContent = 'This folder is empty.';
+    if (!offset && !entries.length) status.textContent = t('This folder is empty.');
     offset += entries.length;
   }
 
@@ -180,7 +181,7 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
     more.hidden = true;
     if (current()) return loadPage();
     list.append(...grants.map(({ id, name }) => folderRow(name, { id, folder: '' })));
-    if (!grants.length) status.textContent = 'Choose a folder to browse beside this project.';
+    if (!grants.length) status.textContent = t('Choose a folder to browse beside this project.');
   }
 
   async function openFile(id, path, name) {
@@ -189,18 +190,18 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
     if (signal.aborted) return;
     const mime = imageTypes.get(name.split('.').at(-1).toLowerCase());
     const title = element('h3', name);
-    const close = button('Close preview', closePreview);
+    const close = button(t('Close preview'), closePreview);
     preview.append(title, close);
     if (mime) {
       const image = element('img');
       image.alt = name;
       previewUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
       image.src = previewUrl;
-      image.addEventListener('error', () => image.replaceWith(element('p', 'This image could not be opened.')));
+      image.addEventListener('error', () => image.replaceWith(element('p', t('This image could not be opened.'))));
       preview.append(image);
     } else {
       const text = previewText(bytes);
-      preview.append(text === null ? element('p', 'No preview for this file type. You can still import a copy.')
+      preview.append(text === null ? element('p', t('No preview for this file type. You can still import a copy.'))
         : element('pre', text));
     }
     preview.hidden = false;
@@ -211,7 +212,7 @@ export function mountBrowser(root, { api, signal, history, preferences, save }) 
     const bytes = await withMount(id, (handle) => handle.read(path));
     signal.throwIfAborted();
     const imported = await api.projectFiles.importFile('', new File([bytes], name));
-    if (!signal.aborted) status.textContent = `Imported ${imported}`;
+    if (!signal.aborted) status.textContent = t('Imported {path}', { path: imported });
   }
 
   renderNavigation();

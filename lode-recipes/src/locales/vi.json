@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 mục nội dung",
+  "Directions": "Hướng dẫn",
+  "One fewer serving": "Giảm một phần",
+  "One more serving": "Thêm một phần",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "Công thức nấu ăn cần có tiêu đề, dòng bắt đầu bằng «Servings:» (1–{max}) và ít nhất một thành phần.",
+  "Reset servings": "Đặt lại số lượt học",
+  "{count} fewer servings": "{count} ít phần hơn",
+  "{count} more servings": "{count} thêm phần",
+  "{count} servings": "{count} các phần"
+}

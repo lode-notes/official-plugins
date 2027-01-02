@@ -3,21 +3,20 @@ export function splitWorkflow(markdown: string) {
   const items: string[][] = [];
   let lines = preamble;
   let fence: string | undefined;
-  for (const line of markdown.trim().split(/\r?\n/)) {
-    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+  for (const line of markdown.trim().split(/\r\n?|\n/)) {
+    const step = !fence && /^\d{1,9}[.)][ \t]+(\S.*)$/.exec(line);
+    const content = step ? step[1] : line;
+    if (step) {
+      lines = [];
+      items.push(lines);
+    }
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(content);
     if (fence) {
       if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
-    } else if (marker) {
+    } else if (marker && !(marker[1][0] === '`' && marker[2].includes('`'))) {
       fence = marker[1];
-    } else {
-      const step = /^\d{1,9}[.)][ \t]+(\S.*)$/.exec(line);
-      if (step) {
-        lines = [step[1]];
-        items.push(lines);
-        continue;
-      }
     }
-    lines.push(line);
+    lines.push(content);
   }
   // A single instruction keeps its original Markdown, including any numbering.
   if (items.length < 2) return { preamble: '', steps: [markdown.trim()] };

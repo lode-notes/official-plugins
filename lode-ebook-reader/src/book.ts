@@ -1,6 +1,7 @@
 import { Uint8ArrayReader, ZipReader } from '@zip.js/zip.js/index-native.js';
 import { EPUB } from '../vendor/epub.js';
 import * as CFI from '../vendor/epubcfi.js';
+import { t } from './translate.js';
 
 export const bookLimit = 64 * 1024 * 1024;
 const resourceLimit = 8 * 1024 * 1024;
@@ -19,28 +20,28 @@ export function archiveLink(href: string, base: string) {
 
 export async function readBook(bytes: Uint8Array, signal: AbortSignal) {
   signal.throwIfAborted();
-  if (bytes.byteLength > bookLimit) throw new Error('This EPUB exceeds the 64 MiB reader limit.');
+  if (bytes.byteLength > bookLimit) throw new Error(t('This EPUB exceeds the 64 MiB reader limit.'));
   const zip = new ZipReader(new Uint8ArrayReader(bytes), { useWebWorkers: false });
   try {
     const entries = new Map();
     let count = 0;
     for await (const entry of zip.getEntriesGenerator()) {
       signal.throwIfAborted();
-      if (++count > 10_000) throw new Error('This EPUB contains too many files.');
+      if (++count > 10_000) throw new Error(t('This EPUB contains too many files.'));
       if (!entry.directory && !entries.has(entry.filename)) entries.set(entry.filename, entry);
     }
     async function read(path: string) {
       signal.throwIfAborted();
       const entry = entries.get(path);
       if (!entry) return null;
-      if (entry.encrypted) throw new Error('This EPUB contains encrypted content.');
-      if (entry.uncompressedSize > resourceLimit) throw new Error('An EPUB resource exceeds the 8 MiB limit.');
+      if (entry.encrypted) throw new Error(t('This EPUB contains encrypted content.'));
+      if (entry.uncompressedSize > resourceLimit) throw new Error(t('An EPUB resource exceeds the 8 MiB limit.'));
       const parts: Uint8Array<ArrayBuffer>[] = [];
       let size = 0;
       await entry.getData(new WritableStream<Uint8Array>({
         write(chunk) {
           size += chunk.length;
-          if (size > resourceLimit) throw new Error('An EPUB resource exceeds the 8 MiB limit.');
+          if (size > resourceLimit) throw new Error(t('An EPUB resource exceeds the 8 MiB limit.'));
           parts.push(new Uint8Array(chunk));
         },
       }), { signal, checkSignature: true });
@@ -56,7 +57,7 @@ export async function readBook(bytes: Uint8Array, signal: AbortSignal) {
       const methods = [...xml.getElementsByTagNameNS('*', 'EncryptionMethod')];
       if (xml.querySelector('parsererror') || !methods.length || methods.some((node) =>
         !['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'].includes(node.getAttribute('Algorithm') ?? ''))) {
-        throw new Error('This EPUB is protected. The reader supports DRM-free books.');
+        throw new Error(t('This EPUB is protected. The reader supports DRM-free books.'));
       }
     }
     const book = new EPUB({
@@ -67,7 +68,7 @@ export async function readBook(bytes: Uint8Array, signal: AbortSignal) {
     });
     await book.init();
     signal.throwIfAborted();
-    if (!book.sections.length) throw new Error('This EPUB has no readable chapters.');
+    if (!book.sections.length) throw new Error(t('This EPUB has no readable chapters.'));
     const sections = book.sections as { id: string; cfi: string }[];
     return {
       book, sections, loadText,
@@ -101,7 +102,7 @@ export function contents(book: OpenBook) {
   }
   visit(book.book.toc ?? [], 0);
   return rows.length ? rows : book.sections.map(({ id }, index) => ({
-    label: `Chapter ${index + 1}`, path: id, fragment: '', depth: 0,
+    label: t('Chapter {number}', { number: index + 1 }), path: id, fragment: '', depth: 0,
   }));
 }
 

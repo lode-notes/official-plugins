@@ -1,3 +1,5 @@
+import { t as defaultTranslate } from './translate.js';
+
 export const libraryLimit = 2 * 1024 * 1024;
 
 // Pandoc permits single internal punctuation in unbraced keys.
@@ -5,11 +7,11 @@ export const bareKeyPattern = String.raw`[\p{L}\p{N}_]+(?:[.:#$%&+?<>~/\-][\p{L}
 const bareKey = new RegExp(`^${bareKeyPattern}$`, 'u');
 const usableKey = /^[^\s{}\\\p{Cc}]{1,256}$/u;
 
-export function libraryPath(settings) {
+export function libraryPath(settings, t = defaultTranslate) {
   const path = typeof settings['library-path'] === 'string' ? settings['library-path'].trim() : '';
   if (!/\.json$/iu.test(path) || /[\\:*?"<>|\p{Cc}]/u.test(path)
     || path.split('/').some((part) => !part || part === '.' || part === '..')) {
-    throw new Error('Set Zotero library path to a project-relative .json file, such as zotero.json.');
+    throw new Error(t('Set Zotero library path to a project-relative .json file, such as zotero.json.'));
   }
   return path;
 }
@@ -18,23 +20,23 @@ const field = (value) => typeof value === 'string' || typeof value === 'number' 
 const clean = (value) => field(value).replace(/<\/?(?:i|b|em|strong|sup|sub|span|smallcaps|sc)(?:\s[^<>]*)?>/giu, '')
   .replace(/\s+/gu, ' ');
 
-export function parseLibrary(text) {
+export function parseLibrary(text, t = defaultTranslate) {
   let input;
   try {
     input = JSON.parse(text.replace(/^\uFEFF/u, ''));
   } catch {
-    throw new Error('The Zotero library is not valid UTF-8 CSL JSON.');
+    throw new Error(t('The Zotero library is not valid UTF-8 CSL JSON.'));
   }
-  if (!Array.isArray(input)) throw new Error('Export your Zotero library as CSL JSON or Better CSL JSON.');
+  if (!Array.isArray(input)) throw new Error(t('Export your Zotero library as CSL JSON or Better CSL JSON.'));
 
   const references = new Map();
   for (const item of input) {
     if (!item || typeof item !== 'object' || typeof item.type !== 'string') {
-      throw new Error('Every item in the Zotero export must have a CSL type.');
+      throw new Error(t('Every item in the Zotero export must have a CSL type.'));
     }
     const key = field(item['citation-key']) || field(item.id);
-    if (!usableKey.test(key)) throw new Error('A Zotero item is missing a usable citation key. Set its Citation Key in Zotero and export again.');
-    if (references.has(key)) throw new Error(`Duplicate Zotero citation key “${key.slice(0, 80)}”. Fix the duplicates in Zotero and export again.`);
+    if (!usableKey.test(key)) throw new Error(t('A Zotero item is missing a usable citation key. Set its Citation Key in Zotero and export again.'));
+    if (references.has(key)) throw new Error(t('Duplicate Zotero citation key “{key}”. Fix the duplicates in Zotero and export again.', { key: key.slice(0, 80) }));
     references.set(key, item);
   }
   return references;
@@ -48,11 +50,11 @@ function creators(item) {
 }
 
 const year = (item) => clean(item.issued?.['date-parts']?.[0]?.[0]) || clean(item.issued?.literal);
-const title = (item) => clean(item.title) || 'Untitled reference';
+const title = (item, t) => clean(item.title) || t('Untitled reference');
 
-export function searchIndex(references) {
+export function searchIndex(references, t = defaultTranslate) {
   return [...references].map(([key, item]) => ({
-    key, title: title(item), authors: creators(item).join(', '), year: year(item),
+    key, title: title(item, t), authors: creators(item).join(', '), year: year(item),
   }));
 }
 
@@ -85,10 +87,10 @@ export function suggestions(index, query, braced) {
 const markdownText = (value) => value.replace(/[\\\x60*_{}\[\]()<>#|~$!&]/gu, '\\$&');
 const sentence = (value) => /[.?!]$/u.test(value) ? value : `${value}.`;
 
-export function markdownBibliography(references) {
+export function markdownBibliography(references, t = defaultTranslate) {
   const entries = [...references.values()].map((item) => {
     const author = creators(item).join('; ');
-    const date = year(item) || 'n.d.';
+    const date = year(item) || t('n.d.');
     const volume = clean(item.volume);
     const issue = clean(item.issue);
     const periodical = [clean(item['container-title']), volume, issue ? `(${issue})` : '', clean(item.page)]
@@ -98,10 +100,10 @@ export function markdownBibliography(references) {
     const source = [periodical, clean(item.publisher)].filter(Boolean).join('. ');
     const heading = author ? `${markdownText(author)} (${markdownText(date)})` : `(${markdownText(date)})`;
     const identifier = /^https?:\/\/[^\s<>\\]+$/iu.test(url) ? ` <${url}>` : '';
-    return [sentence(heading), sentence(markdownText(title(item))), source && sentence(markdownText(source))]
+    return [sentence(heading), sentence(markdownText(title(item, t))), source && sentence(markdownText(source))]
       .filter(Boolean).join(' ') + identifier;
   });
-  return `# Bibliography\n\n${entries.join('\n\n')}\n`;
+  return `# ${markdownText(t('Bibliography'))}\n\n${entries.join('\n\n')}\n`;
 }
 
 export function cslBibliography(references) {

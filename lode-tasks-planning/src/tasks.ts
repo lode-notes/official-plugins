@@ -1,4 +1,5 @@
 import { frontmatter, inlineTagAt, isMarkdown, markdownParser, tagKey, templateDate } from './markdown';
+import { t } from './translate.js';
 import { taskDependencyIds, taskParts, updateTaskParts, validTaskId } from './metadata';
 import type { TaskFieldUpdates, TaskPriority, TaskStatus } from './metadata';
 import { nextOccurrence, parseRepeat, taskDate } from './recurrence';
@@ -45,7 +46,7 @@ export function scanTasks(path: string, source: string) {
     const marker = start + node.from + 1;
     const from = source.lastIndexOf('\n', marker - 1) + 1;
     const end = source.indexOf('\n', marker);
-    const to = end < 0 ? source.length : end;
+    const to = end < 0 ? source.length : source[end - 1] === '\r' ? end - 1 : end;
     const line = source.slice(from, to);
     const afterMarker = source.slice(marker + 2, to);
     const content = marker + 2 + /^[ \t]*/u.exec(afterMarker)![0].length;
@@ -69,7 +70,7 @@ export function scanTasks(path: string, source: string) {
     const checked = source[marker] !== ' ';
     const { assignee, due, scheduled, start: earliest, repeat, completion } = parts.fields;
     results.push({ path, source, line, from, to, marker, content, itemEnd: start + parent.to,
-      title: parts.title, checked, status: checked ? 'done' : parts.fields.status === 'doing' ? 'doing' : 'todo',
+      title: parts.title, checked, status: checked ? 'done' : (parts.fields.status as TaskStatus) ?? 'todo',
       priority: parts.priority, assignee, due, scheduled, start: earliest, repeat, completed: completion, tags: [...tags], parts });
   } });
   return results;
@@ -108,11 +109,11 @@ export interface TaskEdit { from: number; to: number; insert: string }
 const mark = (status: TaskStatus) => status === 'done' ? 'x' : ' ';
 
 function cardFields({ priority, due, assignee }: CardDetails, previous?: PlannedTask): TaskFieldUpdates {
-  if (due && !taskDate(due)) throw new Error('Use a valid due date.');
+  if (due && !taskDate(due)) throw new Error(t('Use a valid due date.'));
   const next = assignee?.trim();
   const fields: TaskFieldUpdates = { priority, due: due || null };
   if (next !== undefined && next !== (previous?.assignee ?? '')) {
-    if (/[\r\n[\]]/u.test(next)) throw new Error('Enter an assignee on one line without square brackets.');
+    if (/[\r\n[\]]/u.test(next)) throw new Error(t('Enter an assignee on one line without square brackets.'));
     fields.assignee = next || null;
   }
   return fields;
@@ -120,10 +121,10 @@ function cardFields({ priority, due, assignee }: CardDetails, previous?: Planned
 
 function detailsFields(details: TaskDetails, previous?: PlannedTask) {
   const { title, scheduled, start, repeat, id, dependencies } = details;
-  if (!title.trim() || /[\r\n]/u.test(title)) throw new Error('Enter a task title on one line.');
-  if ([scheduled, start].some((value) => value && !taskDate(value))) throw new Error('Use valid task dates.');
+  if (!title.trim() || /[\r\n]/u.test(title)) throw new Error(t('Enter a task title on one line.'));
+  if ([scheduled, start].some((value) => value && !taskDate(value))) throw new Error(t('Use valid task dates.'));
   if (repeat && repeat.trim() !== previous?.repeat?.trim() && !parseRepeat(repeat)) {
-    throw new Error('Use a supported repeat rule, such as “every week” or “every 2 months”.');
+    throw new Error(t('Use a supported repeat rule, such as “every week” or “every 2 months”.'));
   }
   const fields: TaskFieldUpdates = { ...cardFields(details, previous), scheduled: scheduled || null, start: start || null, repeat: repeat?.trim() || null };
   const nextId = id?.trim();
@@ -131,18 +132,18 @@ function detailsFields(details: TaskDetails, previous?: PlannedTask) {
   const previousId = previous?.parts.fields.id ?? '';
   const previousDependencies = previous?.parts.fields.dependencies ?? '';
   if (nextId !== undefined && nextId !== previousId) {
-    if (nextId && !validTaskId(nextId)) throw new Error('Use letters, numbers, hyphens, or underscores in a task ID.');
+    if (nextId && !validTaskId(nextId)) throw new Error(t('Use letters, numbers, hyphens, or underscores in a task ID.'));
     fields.id = nextId || null;
   }
   if (nextDependencies !== undefined && nextDependencies !== previousDependencies) {
     const ids = nextDependencies ? taskDependencyIds(nextDependencies) : [];
-    if (ids.some((value) => !validTaskId(value))) throw new Error('Enter prerequisite task IDs separated by commas.');
+    if (ids.some((value) => !validTaskId(value))) throw new Error(t('Enter prerequisite task IDs separated by commas.'));
     fields.dependencies = [...new Set(ids)].join(', ') || null;
   }
   if ('id' in fields || 'dependencies' in fields) {
     const effectiveId = nextId ?? previousId;
     if (effectiveId && taskDependencyIds(nextDependencies ?? previousDependencies).includes(effectiveId)) {
-      throw new Error('A task cannot depend on itself.');
+      throw new Error(t('A task cannot depend on itself.'));
     }
   }
   return fields;
@@ -202,20 +203,33 @@ export function newTaskLine(details: TaskDetails) {
 export function changeTaskStatus(task: PlannedTask, status: TaskStatus, today = templateDate(new Date())): TaskEdit[] {
   if (task.status === status) return [];
   const done = status === 'done';
-  const updates: TaskFieldUpdates = { completion: done ? today : null, status: status === 'doing' ? 'doing' : null };
+  const updates: TaskFieldUpdates = { completion: done ? today : null, status: done || status === 'todo' ? null : status };
   const repeat = done && task.repeat && !task.parts.fields.spawned ? nextOccurrence(task, task.repeat, today) : undefined;
   if (repeat) updates.spawned = 'yes';
   const edits = lineEdit(task, buildLine(task, status, updates));
   if (repeat) {
     const line = buildLine(task, 'todo', { ...repeat, completion: null, cancelled: null, status: null, spawned: null, id: null }, undefined, true);
     const afterLine = task.source.indexOf('\n', Math.max(task.to, task.itemEnd));
-    const insertAt = afterLine < 0 ? task.source.length : afterLine;
-    edits.push({ from: insertAt, to: insertAt, insert: '\n' + line });
+    const crlf = afterLine < 0 ? task.source.includes('\r\n') : task.source[afterLine - 1] === '\r';
+    const insertAt = afterLine < 0 ? task.source.length : afterLine - (crlf ? 1 : 0);
+    edits.push({ from: insertAt, to: insertAt, insert: (crlf ? '\r\n' : '\n') + line });
   }
   return edits;
 }
 
-export function planTaskEdit(source: string, offset: number, status: TaskStatus) {
+export function planTaskEdit(source: string, offset: number, status: TaskStatus, cycle?: { label?: string }, names: string[] = [], doneLabel = 'Done') {
   const task = scanTasks('', source).find((item) => item.marker === offset);
-  return task ? changeTaskStatus(task, status) : undefined;
+  if (!task) return;
+  if (cycle && (task.status === 'doing' || task.status.startsWith('custom:'))) {
+    const current = names.indexOf(task.status.slice(7));
+    const next = task.status === 'doing' ? names[0] : current >= 0 ? names[current + 1] : undefined;
+    if (next) {
+      status = `custom:${next}`;
+      cycle.label = next;
+    } else if (task.status !== 'doing') {
+      status = 'done';
+      cycle.label = doneLabel;
+    }
+  }
+  return changeTaskStatus(task, status);
 }

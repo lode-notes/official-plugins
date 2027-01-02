@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 सर्विंग",
+  "Directions": "निर्देश",
+  "One fewer serving": "एक सर्विंग कम करें",
+  "One more serving": "एक सर्विंग और बढ़ाएं",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "एक रेसिपी के लिए एक शीर्षक, «Servings:» (1-{max}) से शुरू होने वाली एक पंक्ति और कम से कम एक सामग्री की आवश्यकता होती है।",
+  "Reset servings": "सर्विंग्स रीसेट करें",
+  "{count} fewer servings": "{count} - कम सर्विंग",
+  "{count} more servings": "{count} - और सर्विंग",
+  "{count} servings": "{count} - सर्विंग"
+}

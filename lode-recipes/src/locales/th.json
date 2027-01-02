@@ -1,0 +1,11 @@
+{
+  "1 serving": "ส่วนแบ่ง 1 ส่วน",
+  "Directions": "คำแนะนำ",
+  "One fewer serving": "ลดจำนวนหน่วยบริโภคลงหนึ่งหน่วย",
+  "One more serving": "เพิ่มจำนวนหน่วยบริโภคขึ้นอีกหนึ่งหน่วย",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "สูตรอาหารต้องมีชื่อ บรรทัดที่ขึ้นต้นด้วย «Servings:» (1–{max}) และส่วนผสมอย่างน้อยหนึ่งอย่าง",
+  "Reset servings": "รีเซ็ตจำนวนหน่วยบริโภค",
+  "{count} fewer servings": "{count} จำนวนรอบที่น้อยลง",
+  "{count} more servings": "{count} จำนวนรอบที่มากขึ้น",
+  "{count} servings": "{count} รอบ"
+}

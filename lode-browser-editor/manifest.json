@@ -1,0 +1,15 @@
+{
+  "id": "lode-tools.browser-editor",
+  "name": "Browser Editor",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Open a self-hosted Lode project in a browser and edit cached Markdown notes offline.",
+  "platforms": ["desktop"],
+  "permissions": [],
+  "settings": [
+    { "id": "server", "label": "Server address", "type": "text", "default": "" },
+    { "id": "language", "label": "Browser Editor language", "description": "Enter a language code such as en, es, or zh-TW.", "type": "text", "default": "en" }
+  ],
+  "panels": [{ "id": "browser-editor", "title": "Browser Editor", "dock": "tab" }]
+}

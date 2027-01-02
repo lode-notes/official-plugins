@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { readPublishNote, readSiteImage } from './export';
 import type { ProjectPublishApi } from './host';
 import reloadScript from './live-preview.js?raw';
@@ -11,10 +12,12 @@ export async function previewSnapshot(site: Pick<PublishedSite, 'files' | 'image
   const encoder = new TextEncoder();
   const body: Uint8Array<ArrayBuffer>[] = [];
   const manifest: [string, number][] = [];
+  const stopped = t('Live preview stopped').replace(/[&"<>]/g, (character) =>
+    ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[character]!);
   let size = 0;
   function add(path: string, bytes: Uint8Array<ArrayBuffer>) {
     size += bytes.byteLength;
-    if (size > maxSnapshotBytes) throw new Error('The live preview exceeds 64 MiB. Select fewer notes or turn off images.');
+    if (size > maxSnapshotBytes) throw new Error(t('The live preview exceeds 64 MiB. Select fewer notes or turn off images.'));
     body.push(bytes);
     manifest.push([path, bytes.byteLength]);
   }
@@ -23,7 +26,7 @@ export async function previewSnapshot(site: Pick<PublishedSite, 'files' | 'image
     const prefix = path.startsWith('notes/') ? '../' : './';
     add(path, encoder.encode(path.endsWith('.html') ? content
       .replace("default-src 'none';", "default-src 'none'; connect-src 'self';")
-      .replace('</head>', `<script defer src="${prefix}live-preview.js?${revision}"></script>\n</head>`) : content));
+      .replace('</head>', () => `<script defer src="${prefix}live-preview.js?${revision}" data-stopped="${stopped}"></script>\n</head>`) : content));
   }
   add('live-preview.js', encoder.encode(reloadScript));
   add('preview-revision', encoder.encode(revision));
@@ -36,8 +39,8 @@ function unavailableSite(message: string, escape: (value: string) => string) {
   return { files: new Map([['index.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'">
-<title>Live preview unavailable</title></head><body>
-<h1>Live preview unavailable</h1><p>${escape(message)}</p></body></html>`]]), images: new Map<string, string>() };
+<title>${escape(t('Live preview unavailable'))}</title></head><body>
+<h1>${escape(t('Live preview unavailable'))}</h1><p>${escape(message)}</p></body></html>`]]), images: new Map<string, string>() };
 }
 
 export function browserPreview(api: ProjectPublishApi) {
@@ -120,7 +123,7 @@ export function browserPreview(api: ProjectPublishApi) {
           });
         }, 350);
       });
-      transport.notify('Live preview is open in your browser.');
+      transport.notify(t('Live preview is open in your browser.'));
     },
   };
 }

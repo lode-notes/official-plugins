@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { PluginProjectFiles, TrustedPluginContextV15 } from '@lode/plugin-sdk';
 import { registerOfficeSearch } from './office-search';
 import { renderRtf } from './rtf';
@@ -24,17 +25,17 @@ export function activate(api: TrustedPluginContextV15) {
     title.dir = 'auto';
     title.textContent = path.split('/').at(-1) ?? path;
     const badge = document.createElement('span');
-    badge.textContent = 'RTF · Read only';
+    badge.textContent = t('RTF · Read only');
     toolbar.append(title, badge);
 
     const scroll = document.createElement('div');
     scroll.className = 'lode-document-preview-scroll';
     scroll.tabIndex = 0;
     scroll.setAttribute('role', 'region');
-    scroll.setAttribute('aria-label', 'Document preview');
+    scroll.setAttribute('aria-label', t('Document preview'));
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
-    status.textContent = 'Opening rich text…';
+    status.textContent = t('Opening rich text…');
     scroll.append(status);
     reader.append(toolbar, scroll);
     root.replaceChildren(reader);
@@ -51,12 +52,12 @@ async function showDocument(files: PluginProjectFiles, path: string, signal: Abo
     const file = await files.stat(path);
     signal.throwIfAborted();
     if (file.size > fileLimit) {
-      status.textContent = 'This file is larger than the 4 MiB preview limit.';
+      status.textContent = t('This file is larger than the 4 MiB preview limit.');
       return;
     }
     bytes = await files.read(file, fileLimit, signal);
   } catch {
-    if (!signal.aborted) status.textContent = 'Could not read this file. Check that it exists and the plugin has attachment read access.';
+    if (!signal.aborted) status.textContent = t('Could not read this file. Check that it exists and the plugin has attachment read access.');
     return;
   }
 
@@ -65,11 +66,11 @@ async function showDocument(files: PluginProjectFiles, path: string, signal: Abo
     const page = await renderRtf(bytes);
     if (signal.aborted) return;
     if (!page.textContent?.trim() && !page.querySelector('img')) {
-      status.textContent = 'This document has no content that can be previewed.';
+      status.textContent = t('This document has no content that can be previewed.');
       return;
     }
     scroll.replaceChildren(page);
   } catch {
-    if (!signal.aborted) status.textContent = 'Could not preview this RTF. It may be damaged or use unsupported formatting.';
+    if (!signal.aborted) status.textContent = t('Could not preview this RTF. It may be damaged or use unsupported formatting.');
   }
 }

@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { prose } from './markdown.js';
 
 const word = String.raw`[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:[-_'’][\p{L}\p{N}\p{M}]+)*`;
@@ -46,7 +47,7 @@ export function parseDictionary(markdown) {
       ? entry.slice(separator + 4).replace(/\\([n\\])/gu, (_, escape) => escape === 'n' ? '\n' : '\\')
       : label;
     if (!insert.trim() || insert.length > 4096) continue;
-    entries.set(key(label), { label, insert, detail: snippet ? 'Snippet' : 'Project dictionary' });
+    entries.set(key(label), { label, insert, detail: snippet ? t('Snippet') : t('Project dictionary') });
     if (entries.size >= 2000) break;
   }
   return entries;
@@ -79,7 +80,7 @@ export function completionItems(range, dictionary, includeNoteWords) {
     });
   }
   for (const { label } of [...matches.values()].sort((a, b) => b.count - a.count || a.distance - b.distance)) {
-    items.push({ label, detail: 'Current note' });
+    items.push({ label, detail: t('Current note') });
     if (items.length === maxResults) break;
   }
   return items;

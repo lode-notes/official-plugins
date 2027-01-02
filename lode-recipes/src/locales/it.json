@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 elemento",
+  "Directions": "Istruzioni",
+  "One fewer serving": "Una porzione in meno",
+  "One more serving": "Una porzione in più",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "Una ricetta necessita di un titolo, una riga che inizia con «Servings:» (1–{max}) e almeno un ingrediente.",
+  "Reset servings": "Reimposta porzioni",
+  "{count} fewer servings": "{count} meno porzioni",
+  "{count} more servings": "{count} più porzioni",
+  "{count} servings": "{count} porzioni"
+}

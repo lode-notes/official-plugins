@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
-import { TextReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js/index-native.js';
+import { fixture } from './fixture.mjs';
 import { build } from 'esbuild';
 
 const dom = new JSDOM('', { url: 'https://lode.test' });
@@ -14,36 +14,9 @@ const compiled = await build({ stdin: { contents: `
   export * from './src/book.ts';
   export * from './src/chapter.ts';
   export * from './src/plugin.ts';
-`, resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false });
+`, resolveDir: process.cwd() }, loader: { '.css': 'text' }, bundle: true, format: 'esm', write: false });
 const { activate, readBook, contents, chapter, resolveCfi, displayRange, matchRange, searchText } =
   await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].contents).toString('base64')}`);
-
-const xhtml = (content) => `<html xmlns="http://www.w3.org/1999/xhtml"><body>${content}</body></html>`;
-async function fixture(extra = {}) {
-  const zip = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false, level: 0 });
-  const files = {
-    'META-INF/container.xml': `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>
-      <rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
-    'OPS/book.opf': `<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="3.0">
-      <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">fixture</dc:identifier>
-      <dc:title>Fixture</dc:title></metadata><manifest>
-      <item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>
-      <item id="one" href="one.xhtml" media-type="application/xhtml+xml"/>
-      <item id="two" href="two.xhtml" media-type="application/xhtml+xml"/></manifest>
-      <spine><itemref idref="one"/><itemref idref="two"/></spine></package>`,
-    'OPS/nav.xhtml': xhtml(`<nav xmlns:epub="http://www.idpf.org/2007/ops" epub:type="toc"><ol>
-      <li><a href="one.xhtml">First chapter</a><ol><li><a href="two.xhtml#topic">Second chapter</a></li></ol></li></ol></nav>`),
-    'OPS/one.xhtml': xhtml('<p>Start here.</p>'),
-    'OPS/two.xhtml': xhtml(`<h1 id="topic">Second chapter</h1>
-      <p>A <em>searchable</em> passage.</p><p>A searchable passage.</p>
-      <script>DO_NOT_INDEX</script><iframe src="https://outside.invalid/"/><svg/>
-      <p style="background:url(https://outside.invalid)" onclick="alert(1)"><a href="https://outside.invalid">External</a>
-      <a href="one.xhtml">Back</a><img src="https://outside.invalid/a.jpg" alt="Remote"/></p>`),
-    ...extra,
-  };
-  for (const [path, text] of Object.entries(files)) await zip.add(path, new TextReader(text));
-  return zip.close();
-}
 
 test('uses the same passages for EPUB search, exact highlights and CFI links', async () => {
   const signal = new AbortController().signal;
@@ -114,8 +87,10 @@ test('connects a Calibre folder, filters its catalog, and reopens the same proje
         return bookPath;
       },
     },
-    commands: { register(id, entry) { assert.equal(id, 'calibre-library'); command = entry; } },
+    onDispose() {},
+    commands: { register(id, entry) { if (id === 'calibre-library') command = entry; } },
     workspace: {
+      onPaneChange() {},
       registerView(id, _title, mountView) { assert.equal(id, 'calibre-library'); view = mountView; },
       registerFileViewer() {},
       async openView(id) { assert.equal(id, 'calibre-library'); view(root, { signal: new AbortController().signal }); return true; },
@@ -147,19 +122,21 @@ test('connects a Calibre folder, filters its catalog, and reopens the same proje
   assert.equal(imports, 1);
 });
 
-test('registers a desktop file viewer and uses only scoped attachment reads', async () => {
+for (const platform of ['desktop', 'mobile']) test(`${platform}: reads scoped EPUBs and registers auto-scroll`, async () => {
   const bytes = await fixture();
   let viewer;
   const api = {
-    platform: 'desktop', project: '/test', addStyle() {},
+    platform, project: `/test-${platform}`, addStyle() {}, onDispose() {},
+    commands: { register(id) { assert.equal(id, 'start'); } },
+    calibreLibrary: platform === 'mobile' ? {} : undefined,
     settings: {},
     projectFiles: {
       async stat(path) { assert.equal(path, 'Guide.epub'); return { path, size: bytes.length, stamp: 'fixture' }; },
       async read(file, limit, signal) { assert.equal(file.path, 'Guide.epub'); assert.ok(limit >= bytes.length); assert.ok(signal); return bytes; },
     },
-    workspace: { registerFileViewer(extension, mount, options) { assert.equal(extension, 'epub'); viewer = { mount, options }; } },
+    workspace: { onPaneChange() {}, registerFileViewer(extension, mount, options) { assert.equal(extension, 'epub'); viewer = { mount, options }; } },
   };
-  activate({ ...api, platform: 'mobile' });
+  activate({ ...api, projectFiles: undefined });
   assert.equal(viewer, undefined);
   activate(api);
   const signal = new AbortController().signal;
@@ -172,11 +149,19 @@ test('registers a desktop file viewer and uses only scoped attachment reads', as
       for (let i = 0; i < 125 && root.querySelector('[role=status]')?.textContent !== text; i++) await setTimeout(8);
       assert.equal(root.querySelector('[role=status]')?.textContent, text);
     }
+    const abandoned = viewer.mount(root, { path: 'Guide.epub', signal });
+    abandoned();
+    root.textContent = 'New view';
+    await setTimeout(30);
+    assert.equal(root.textContent, 'New view');
     const close = viewer.mount(root, { path: 'Guide.epub', signal });
     await waitFor('Chapter 1 of 2');
     [...root.querySelectorAll('button')].find(({ textContent }) => textContent === 'Next chapter').click();
     await waitFor('Chapter 2 of 2');
     close();
+    const positionKey = `lode.ebook.position.${JSON.stringify([api.project, 'Guide.epub'])}`;
+    assert.equal(JSON.parse(localStorage.getItem(positionKey)).locator,
+      results.find(({ text }) => text === 'Second chapter').locator);
     const closeAgain = viewer.mount(root, { path: 'Guide.epub', signal });
     await waitFor('Chapter 2 of 2');
     closeAgain();
@@ -194,7 +179,16 @@ test('registers a desktop file viewer and uses only scoped attachment reads', as
     const closeWithPosition = viewer.mount(root, { path: 'Guide.epub', signal });
     await waitFor('Chapter 2 of 2');
     closeWithPosition();
+    const incomplete = await fixture({ 'OPS/one.xhtml': null });
+    api.projectFiles.read = async () => incomplete;
+    api.settings = { 'remember-position': false };
+    const closeIncomplete = viewer.mount(root, { path: 'Guide.epub', signal });
+    await waitFor('Chapter file is missing.');
+    [...root.querySelectorAll('button')].find(({ textContent }) => textContent === 'Next chapter').click();
+    await waitFor('Chapter 2 of 2');
+    closeIncomplete();
     api.projectFiles.read = async () => { throw new Error('Attachment access denied'); };
     await assert.rejects(viewer.options.searchText('Guide.epub', signal), /access denied/);
-  } finally { dom.window.close(); }
+  } finally { document.body.replaceChildren(); }
 });
+test.after(() => dom.window.close());

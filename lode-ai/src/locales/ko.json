@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "명령줄(텍스트 출력)",
+  "Command line (JSON output)": "명령줄(JSON 출력)",
+  "Download command-line script": "명령줄 스크립트 다운로드",
   "AI search answer": "AI 검색 답변",
   "Action": "액션",
   "After": "이후",
@@ -98,5 +101,15 @@
   "Waiting": "대기 중",
   "Workflow progress": "워크플로우 진행",
   "Workflow: {name}. Numbered steps run in order.": "작업 흐름: {name}. 번호가 매겨진 단계는 순서대로 실행됩니다.",
-  "{path}, line {line}": "{path}, 라인 {line}"
+  "{path}, line {line}": "{path}, 라인 {line}",
+  "Entire project": "전체 프로젝트",
+  "New note and edit proposals are allowed.": "새로운 메모 및 수정 제안이 허용됩니다.",
+  "New note proposals are allowed.": "새로운 메모 제안이 허용됩니다.",
+  "Read-only access.": "읽기 전용 액세스입니다.",
+  "Daily note for {date}": "{date} 일일 메모",
+  "Batch · Notes: {count}": "배치 · 메모: {count}",
+  "Edits and drafts": "편집 및 초안",
+  "Drafts": "초안",
+  "Read only": "읽기 전용",
+  "PDF attachments": "PDF 첨부"
 }

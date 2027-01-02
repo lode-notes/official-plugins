@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(ไม่ระบุชื่อ)",
+  "(lambda)": "(แลมบ์ดา)",
+  "Close": "ปิด",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "Code Block Navigation ต้องใช้ Lode build พร้อมการสนับสนุนการนำทางโค้ด Vim",
+  "Code breadcrumbs": "เส้นทางการนำทางในโค้ด",
+  "Code outline": "โครงร่างโค้ด",
+  "Expand Selection by Syntax": "ขยายการเลือกตามไวยากรณ์",
+  "Expected {token}": "คาดว่า {token}",
+  "Jump to Function": "ข้ามไปที่ฟังก์ชั่น",
+  "Line {line}": "สาย {line}",
+  "No functions in supported code blocks": "ไม่มีฟังก์ชันในบล็อคโค้ดที่รองรับ",
+  "No functions or classes in supported code blocks.": "No functions or classes in supported code blocks.",
+  "Search functions": "ค้นหาฟังก์ชัน",
+  "Syntax error": "ข้อผิดพลาดทางไวยากรณ์",
+  "Toggle Code Outline": "สลับโครงร่างโค้ด",
+  "Toggle Function or Class Fold": "สลับฟังก์ชันหรือคลาสพับ",
+  "class · line {line}": "คลาส·บรรทัด {line}",
+  "code symbol method outline": "โครงร่างวิธีสัญลักษณ์รหัส",
+  "function · line {line}": "ฟังก์ชัน · บรรทัด {line}",
+  "{scope} · Line {line}": "{scope} · สาย {line}"
+}

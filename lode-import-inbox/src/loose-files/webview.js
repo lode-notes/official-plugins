@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 import { mountBrowser } from './browser.js';
 import { readPreferences, writePreferences } from './preferences.js';
 import { styles } from './styles.js';
@@ -16,7 +17,7 @@ export function activate(api) {
 
   api.addStyle(styles);
   workspace.registerViewType(viewId, {
-    title: 'Loose Files',
+    title: t('Loose Files'),
     create: () => ({
       mount: (root, signal) => mountBrowser(root, { api, signal, history, preferences, save }),
     }),
@@ -58,10 +59,10 @@ export function activate(api) {
     }
   });
   api.commands.register('browse-folder', {
-    title: 'Browse folder beside editor',
+    title: t('Browse folder beside editor'),
     keywords: 'loose files external directory mounts',
     async run() {
-      if (!await open()) throw new Error('Could not open the Loose Files pane. Try closing an unused pane.');
+      if (!await open()) throw new Error(t('Could not open the Loose Files pane. Try closing an unused pane.'));
     },
   });
 }

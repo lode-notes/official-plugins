@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import { onMount } from 'svelte';
   import { flashcardEdit, flashcardFieldLimit } from './cards';
   import type { FlashcardDraft } from './cards';
@@ -19,16 +20,16 @@
     event.preventDefault();
     error = '';
     try {
-      if (!onapply(flashcardEdit(draft, { question, answer }))) error = 'The note changed. Reopen the flashcard editor and try again.';
+      if (!onapply(flashcardEdit(draft, { question, answer }))) error = t('The note changed. Reopen the flashcard editor and try again.');
     } catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
   }
 </script>
 
 <form class="card-form" onsubmit={submit}>
-  <label>Question <input bind:this={questionInput} bind:value={question} maxlength={flashcardFieldLimit} required /></label>
-  <label>Answer <input bind:this={answerInput} bind:value={answer} maxlength={flashcardFieldLimit} required /></label>
+  <label>{t('Question')} <input bind:this={questionInput} bind:value={question} maxlength={flashcardFieldLimit} required /></label>
+  <label>{t('Answer')} <input bind:this={answerInput} bind:value={answer} maxlength={flashcardFieldLimit} required /></label>
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
-  <button class="primary" type="submit" disabled={!question.trim() || !answer.trim()}>Save flashcard</button>
+  <button class="primary" type="submit" disabled={!question.trim() || !answer.trim()}>{t('Save flashcard')}</button>
 </form>
 
 <style>

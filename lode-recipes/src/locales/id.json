@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 sajian",
+  "Directions": "Petunjuk",
+  "One fewer serving": "Kurangi satu porsi",
+  "One more serving": "Tambah satu porsi",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "Sebuah resep memerlukan judul, baris yang dimulai dengan «Servings:» (1–{max}), dan setidaknya satu bahan.",
+  "Reset servings": "Atur ulang porsi",
+  "{count} fewer servings": "{count} lebih sedikit sesi latihan",
+  "{count} more servings": "{count} lebih banyak sesi latihan",
+  "{count} servings": "{count} sesi latihan"
+}

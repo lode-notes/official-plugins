@@ -1,0 +1,18 @@
+{
+  "Check template commands in library.json.": "Check template commands in library.json.",
+  "Choose a read-only shared folder.": "Choose a read-only shared folder.",
+  "Choose shared folder": "Choose shared folder",
+  "Disconnect folder": "Disconnect folder",
+  "Empty library: {folder}": "Empty library: {folder}",
+  "Install or update with dependencies · {id}": "Install or update with dependencies · {id}",
+  "Invalid library path: {path}": "Invalid library path: {path}",
+  "Kept local edits: {paths}": "Kept local edits: {paths}",
+  "Library exceeds 8 MiB.": "Library exceeds 8 MiB.",
+  "Manage shared library": "Manage shared library",
+  "Missing, invalid or circular library dependency: {id}": "Missing, invalid or circular library dependency: {id}",
+  "Notes installed or updated: {count}": "Notes installed or updated: {count}",
+  "Reload {name}": "Reload {name}",
+  "Shared library": "Shared library",
+  "Templates loaded: {count}": "Templates loaded: {count}",
+  "Too many library files.": "Too many library files."
+}

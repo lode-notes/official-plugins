@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { PluginProjectFiles, PluginSavedMountInfo, TrustedPluginDesktop } from '@lode/plugin-sdk';
 import { readBook } from './book';
 
@@ -36,12 +37,12 @@ const styles = `
 
 export function registerCalibre(api: TrustedPluginDesktop, files: PluginProjectFiles, library: CalibreLibrary) {
   api.addStyle(styles);
-  api.workspace.registerView(view, 'Calibre Library', (root, { signal }) => {
+  api.workspace.registerView(view, t('Calibre Library'), (root, { signal }) => {
     mountLibrary(root, signal, api, files, library);
   });
   const open = () => api.workspace.openView(view);
   api.commands.register(view, {
-    title: 'Ebook Reader: Calibre Library',
+    title: t('Lode Reader: Calibre Library'),
     keywords: 'connect browse import books epub',
     async run() { await open(); },
   });
@@ -61,7 +62,7 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
   const section = document.createElement('section');
   section.className = 'lode-calibre';
   const heading = document.createElement('h2');
-  heading.textContent = 'Calibre Library';
+  heading.textContent = t('Calibre Library');
   const controls = document.createElement('div');
   controls.className = 'lode-calibre-controls';
   const status = document.createElement('p');
@@ -73,7 +74,7 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
   const count = document.createElement('span');
   const filter = document.createElement('input');
   filter.type = 'search';
-  filter.placeholder = 'Filter by title, author, series, or tag';
+  filter.placeholder = t('Filter by title, author, series, or tag');
   filter.setAttribute('aria-label', filter.placeholder);
   const mounts = api.files.mounts;
   const key = `lode.ebook.calibre.mount.${api.project}`;
@@ -105,37 +106,39 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
   }
 
   async function connect(mount: PluginSavedMountInfo) {
-    status.textContent = 'Reading Calibre catalog…';
+    status.textContent = t('Reading Calibre catalog…');
     let result: Catalog;
     try { result = await library.books(mount.id); }
     catch (error) {
-      throw new Error(`${mount.name}: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(t('{library}: {error}', { library: mount.name, error: error instanceof Error ? error.message : String(error) }));
     }
     signal.throwIfAborted();
     active = mount;
     catalog = result;
     remember(key, mount.id);
-    status.textContent = `Connected to ${mount.name}.` +
-      (result.truncated ? ' Showing the first 50,000 books by title.' : '') +
-      (library.canImport ? '' : ' Allow attachment and folder writes for Ebook Reader to import books.');
+    status.textContent = [
+      t('Connected to {library}.', { library: mount.name }),
+      result.truncated ? t('Showing the first 50,000 books by title.') : '',
+      library.canImport ? '' : t('Allow attachment and folder writes for Lode Reader to import books.'),
+    ].filter(Boolean).join(' ');
     updateMatches();
   }
 
-  const choose = button(controls, 'Connect Calibre library', () => run(async () => {
+  const choose = button(controls, t('Connect Calibre library'), () => run(async () => {
     const selected = await mounts.request('read');
     if (selected && !signal.aborted) await connect(selected);
   }));
-  const refresh = button(controls, 'Refresh', () => {
+  const refresh = button(controls, t('Refresh'), () => {
     const mount = active;
     if (mount) run(() => connect(mount));
   });
   controls.append(filter);
-  const previous = button(pages, 'Previous page', () => { page--; draw(); });
+  const previous = button(pages, t('Previous page'), () => { page--; draw(); });
   pages.append(count);
-  const next = button(pages, 'Next page', () => { page++; draw(); });
+  const next = button(pages, t('Next page'), () => { page++; draw(); });
   section.append(heading, controls, status, list, pages);
   root.replaceChildren(section);
-  status.textContent = 'Choose the Calibre library folder containing metadata.db.';
+  status.textContent = t('Choose the Calibre library folder containing metadata.db.');
   filter.addEventListener('input', updateMatches);
 
   function updateMatches() {
@@ -150,7 +153,7 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
 
   function draw() {
     choose.disabled = busy;
-    choose.textContent = active ? 'Change Calibre library' : 'Connect Calibre library';
+    choose.textContent = active ? t('Change Calibre library') : t('Connect Calibre library');
     refresh.disabled = busy;
     refresh.hidden = !active;
     filter.hidden = !active;
@@ -159,7 +162,9 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
     next.disabled = (page + 1) * pageSize >= matches.length;
     const start = page * pageSize;
     const end = Math.min(start + pageSize, matches.length);
-    count.textContent = matches.length ? `${start + 1}–${end} of ${matches.length}` : 'No matching books.';
+    count.textContent = matches.length
+      ? t('{start}–{end} of {total}', { start: start + 1, end, total: matches.length })
+      : t('No matching books.');
     list.replaceChildren();
     for (const book of matches.slice(start, end)) {
       const row = document.createElement('li');
@@ -170,7 +175,7 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
       details.textContent = [book.authors, book.series, book.tags].filter(Boolean).join(' · ');
       description.append(title, details);
       row.append(description);
-      const action = button(row, book.hasEpub ? 'Import and read' : 'No EPUB', () => run(() => openBook(book)));
+      const action = button(row, book.hasEpub ? t('Import and read') : t('No EPUB'), () => run(() => openBook(book)));
       action.disabled = busy || !book.hasEpub || !library.canImport;
       list.append(row);
     }
@@ -180,7 +185,7 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
     if (!active || !book.hasEpub || !library.canImport) return;
     const mount = active.id;
     const importKey = `lode.ebook.calibre.import.${JSON.stringify([api.project, book.uuid ?? [mount, book.id]])}`;
-    status.textContent = `Opening ${book.title}…`;
+    status.textContent = t('Opening {title}…', { title: book.title });
     const importBook = async () => {
       signal.throwIfAborted();
       const prior = load(importKey);
@@ -200,9 +205,9 @@ function mountLibrary(root: HTMLElement, signal: AbortSignal, api: TrustedPlugin
       ? await navigator.locks.request(importKey, { signal }, importBook)
       : await importBook();
     signal.throwIfAborted();
-    status.textContent = `Project copy: ${path}`;
+    status.textContent = t('Project copy: {path}', { path });
     if (!await api.workspace.openFile(path)) {
-      throw new Error(`The book is in the project at ${path}. Open it from the file tree.`);
+      throw new Error(t('The book is in the project at {path}. Open it from the file tree.', { path }));
     }
   }
 

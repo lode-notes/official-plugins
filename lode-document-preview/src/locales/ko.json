@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "문단 {number}",
+  "Slide {number}": "프레젠테이션 슬라이드 {number}",
+  "Office file exceeds the scan limit": "Office 파일이 검사 제한을 초과했습니다.",
+  "Search match · Read only": "검색 일치 · 읽기 전용",
+  "Opening Office search match…": "Microsoft Office 문서에서 검색결과를 여는 중…",
+  "This location has changed. Search again to find it.": "위치가 변경되었습니다. 찾으려면 다시 검색하세요.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "이 위치를 열 수 없습니다. 파일이 아직 존재하는지, 플러그인에 첨부 파일 읽기 액세스 권한이 있는지 확인하세요.",
+  "Document preview": "문서 미리보기",
+  "RTF · Read only": "RTF · 읽기 전용",
+  "Opening rich text…": "서식 있는 텍스트를 여는 중…",
+  "This file is larger than the 4 MiB preview limit.": "이 파일은 4MiB 미리보기 제한보다 큽니다.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "이 파일을 읽을 수 없습니다. 플러그인이 존재하는지, 플러그인에 첨부 파일 읽기 액세스 권한이 있는지 확인하세요.",
+  "This document has no content that can be previewed.": "이 문서에는 미리 볼 수 있는 콘텐츠가 없습니다.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "이 RTF를 미리 볼 수 없습니다. 손상되었거나 지원되지 않는 형식을 사용하고 있을 수 있습니다.",
+  "Embedded image": "삽입된 이미지"
+}

@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 import { byteSize } from './encoding.js';
 
 export const nameOf = (path) => path.split('/').at(-1);
@@ -11,7 +12,7 @@ export function projectPath(value) {
   const path = String(value ?? '').trim().replace(/\/$/u, '');
   if (!path || path.length > 400 || byteSize(path) > 1024 || unsafe.test(path) || path.split('/').some((part) =>
     !part || part.startsWith('.') || /[. ]$/u.test(part) || reserved.test(part))) {
-    throw new Error('Use a project-relative path, for example Exports/Notes.zip.');
+    throw new Error(t('Use a project-relative path, for example Exports/Notes.zip.'));
   }
   return path;
 }

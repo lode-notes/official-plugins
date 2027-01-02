@@ -92,9 +92,17 @@ export function withListing(catalog, entry) {
   const retireCompletions = entry.id === 'lode-tools.spell-check' && compareVersions(entry.version, '0.2.0') >= 0;
   const retireImportPlugins = entry.id === 'lode-tools.import-inbox' && compareVersions(entry.version, '0.3.0') >= 0;
   const retiredIds = [];
+  if (entry.id === 'lode-tools.visual-workspace' && compareVersions(entry.version, '0.7.0') >= 0) {
+    retiredIds.push('lode-tools.bases-map');
+  }
+  if (entry.id === 'lode-tools.ebook-reader' && compareVersions(entry.version, '0.2.0') >= 0) {
+    retiredIds.push('lode-tools.auto-scroll-reading');
+  }
+  if (retireKanban && compareVersions(entry.version, '0.6.0') >= 0) retiredIds.push('lode-tools.runbooks', 'lode-tools.meeting-notes');
   if (retireKanban) retiredIds.push('lode-tools.kanban');
   if (retireCompletions) retiredIds.push('lode-tools.completions');
   if (retireImportPlugins) retiredIds.push('lode-tools.importer', 'lode-tools.loose-files');
+  if (retireImportPlugins && compareVersions(entry.version, '0.5.0') >= 0) retiredIds.push('lode-tools.reading-highlight-sync');
   return { ...catalog, plugins: plugins.filter(({ id, repository }) => !retiredIds.includes(id) || repository !== entry.repository) };
 }
 

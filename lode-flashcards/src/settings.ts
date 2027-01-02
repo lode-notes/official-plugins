@@ -1,5 +1,6 @@
-export const reviewPresets = { frequent: 'Frequent', balanced: 'Balanced', relaxed: 'Relaxed' } as const;
-export const reviewOrders = { due: 'Oldest due first', new: 'New cards first', note: 'Note order' } as const;
+import { t } from './translate.js';
+export const reviewPresets = { frequent: t('Frequent'), balanced: t('Balanced'), relaxed: t('Relaxed') } as const;
+export const reviewOrders = { due: t('Oldest due first'), new: t('New cards first'), note: t('Note order') } as const;
 export interface FlashcardSettings {
   newLimit: number;
   reviewLimit: number;
@@ -19,10 +20,10 @@ const key = (project: string) => 'lode.built-in-settings.v1.' + JSON.stringify([
 function validate({ newLimit, reviewLimit, dailyMinutes = 0, preset, order, showIntervals }: FlashcardSettings): FlashcardSettings {
   const valid = (limit: number) => Number.isInteger(limit) && limit >= 0 && limit <= 10_000;
   if (!valid(newLimit) || !valid(reviewLimit) || !Object.hasOwn(reviewPresets, preset)) {
-    throw new Error('Choose a preset and daily limits between 0 and 10,000.');
+    throw new Error(t('Choose a preset and daily limits between 0 and 10,000.'));
   }
   if (!Number.isInteger(dailyMinutes) || dailyMinutes < 0 || dailyMinutes > 1440) {
-    throw new Error('Choose a daily time budget between 0 and 1,440 minutes.');
+    throw new Error(t('Choose a daily time budget between 0 and 1,440 minutes.'));
   }
   return {
     newLimit, reviewLimit, dailyMinutes, preset,

@@ -14,7 +14,7 @@
 
   function run(action: () => void) {
     status = error = '';
-    try { action(); status = 'Settings saved.'; }
+    try { action(); status = t('Settings saved.'); }
     catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
   }
 
@@ -28,7 +28,7 @@
   function uniqueName(name: string, items: { name: string }[]) {
     const trimmed = name.trim();
     if (!trimmed || items.some((item) => item.name !== editing && item.name.toLowerCase() === trimmed.toLowerCase())) {
-      throw new Error('Enter a unique name.');
+      throw new Error(t('Enter a unique name.'));
     }
     return trimmed;
   }
@@ -62,16 +62,16 @@
 </script>
 
 {#snippet graphFields(filters: GraphFilters)}
-  <label>Filter by name or path <input bind:value={filters.query} maxlength="200" /></label>
-  <label><input type="checkbox" bind:checked={filters.tags} /> Show tags</label>
-  <label><input type="checkbox" bind:checked={filters.attachments} /> Show attachments</label>
+  <label>{t('Filter by name or path')} <input bind:value={filters.query} maxlength="200" /></label>
+  <label><input type="checkbox" bind:checked={filters.tags} /> {t('Show tags')}</label>
+  <label><input type="checkbox" bind:checked={filters.attachments} /> {t('Show attachments')}</label>
   {#if host.supportsUnresolvedLinks}
     <label><input type="checkbox" bind:checked={filters.unresolved} /> {t('Show unresolved links')}</label>
   {/if}
-  <label>Orphan notes <select bind:value={filters.orphans}>
-    <option value="all">Show all nodes</option><option value="hide">Hide orphans</option><option value="only">Only orphans</option>
+  <label>{t('Orphan notes')} <select bind:value={filters.orphans}>
+    <option value="all">{t('Show all nodes')}</option><option value="hide">{t('Hide orphans')}</option><option value="only">{t('Only orphans')}</option>
   </select></label>
-  <label>Local graph hops <input type="number" bind:value={filters.hops} min="1" max="5" step="1" required /></label>
+  <label>{t('Local graph hops')} <input type="number" bind:value={filters.hops} min="1" max="5" step="1" required /></label>
   <details>
     <summary>{t('Display and forces')}</summary>
     <GraphDisplayControls bind:value={filters.display} {t} />
@@ -79,22 +79,22 @@
 {/snippet}
 
 <form class="plugin-fields" onsubmit={save}>
-  <label>Property board grouping <input bind:value={visual.grouping} maxlength="120" required /></label>
+  <label>{t('Property board grouping')} <input bind:value={visual.grouping} maxlength="120" required /></label>
   <label><input type="checkbox" bind:checked={visual.editCanvasOnOpen} /> {t('Open Canvas tabs in edit mode')}</label>
-  <fieldset class="plugin-fields"><legend>Default graph filters</legend>{@render graphFields(visual.filters)}</fieldset>
-  <button class="primary" type="submit">Save settings</button>
+  <fieldset class="plugin-fields"><legend>{t('Default graph filters')}</legend>{@render graphFields(visual.filters)}</fieldset>
+  <button class="primary" type="submit">{t('Save settings')}</button>
 </form>
 
 <form class="plugin-fields saved-views" onsubmit={saveView}>
-    <label>Saved graph view <select value={editing} onchange={(event) => editView(visual.views.find(({ name }) => name === event.currentTarget.value))}>
-      <option value="">New view</option>
+    <label>{t('Saved graph view')} <select value={editing} onchange={(event) => editView(visual.views.find(({ name }) => name === event.currentTarget.value))}>
+      <option value="">{t('New view')}</option>
       {#each visual.views as item (item.name)}<option value={item.name}>{item.name}</option>{/each}
     </select></label>
-    <label>View name <input bind:value={graphView.name} maxlength="80" required /></label>
+    <label>{t('View name')} <input bind:value={graphView.name} maxlength="80" required /></label>
     {@render graphFields(graphView)}
     <div class="actions">
-      <button type="submit" class="primary">Save view</button>
-      {#if editing}<button type="button" class="secondary" onclick={removeView}>Remove view</button>{/if}
+      <button type="submit" class="primary">{t('Save view')}</button>
+      {#if editing}<button type="button" class="secondary" onclick={removeView}>{t('Remove view')}</button>{/if}
     </div>
   </form>
 

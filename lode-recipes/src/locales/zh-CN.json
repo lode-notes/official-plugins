@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 个交付项",
+  "Directions": "说明",
+  "One fewer serving": "减少一份",
+  "One more serving": "增加一份",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "菜谱需要标题、以 «Servings:» (1–{max}) 开头的行以及至少一种成分。",
+  "Reset servings": "重置份数",
+  "{count} fewer servings": "{count} 较少的份数",
+  "{count} more servings": "{count} 更多的份数",
+  "{count} servings": "{count} 份数"
+}

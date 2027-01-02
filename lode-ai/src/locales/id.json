@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Baris perintah (keluaran teks)",
+  "Command line (JSON output)": "Baris perintah (keluaran JSON)",
+  "Download command-line script": "Unduh skrip baris perintah",
   "AI search answer": "Jawaban pencarian AI",
   "Action": "Tindakan",
   "After": "Setelah",
@@ -98,5 +101,15 @@
   "Waiting": "Menunggu",
   "Workflow progress": "Kemajuan alur kerja",
   "Workflow: {name}. Numbered steps run in order.": "Alur Kerja: {name}. Langkah-langkah bernomor dijalankan secara berurutan.",
-  "{path}, line {line}": "{path}, baris {line}"
+  "{path}, line {line}": "{path}, baris {line}",
+  "Entire project": "Seluruh proyek",
+  "New note and edit proposals are allowed.": "Catatan baru dan proposal edit diperbolehkan.",
+  "New note proposals are allowed.": "Proposal catatan baru diperbolehkan.",
+  "Read-only access.": "Akses hanya baca.",
+  "Daily note for {date}": "Catatan harian untuk {date}",
+  "Batch · Notes: {count}": "Kelompok · Catatan: {count}",
+  "Edits and drafts": "Pengeditan dan draf",
+  "Drafts": "Draf",
+  "Read only": "Hanya baca",
+  "PDF attachments": "Lampiran PDF"
 }

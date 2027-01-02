@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import { untrack } from 'svelte';
   import PdfProgress from './PdfProgress.svelte';
   import InboxReview from './InboxReview.svelte';
@@ -32,8 +33,8 @@
     ?? session.settings.rules.find(({ id }) => id === item?.rule?.id));
   const locked = $derived(session.busy || Boolean(session.activePath) || session.batch || configuring);
   const labels: Record<InboxItem['state'], string> = {
-    settling: 'Waiting for file', ready: 'Ready', unmatched: 'Choose a rule', preparing: 'Preparing',
-    review: 'Needs review', failed: 'Failed', paused: 'Paused', duplicate: 'Duplicate', imported: 'Imported',
+    settling: t('Waiting for file'), ready: t('Ready'), unmatched: t('Choose a rule'), preparing: t('Preparing'),
+    review: t('Needs review'), failed: t('Failed'), paused: t('Paused'), duplicate: t('Duplicate'), imported: t('Imported'),
   };
 
   const basename = (path: string) => path.split('/').pop() ?? path;
@@ -54,7 +55,8 @@
     status = '';
     return run(async () => {
       const { added, skipped } = await session.stage(Array.from(files));
-      status = 'Added ' + added + (added === 1 ? ' file.' : ' files.') + (skipped ? ' Skipped ' + skipped + ' unsupported or oversized.' : '');
+      status = added === 1 ? t('Added one file.') : t('Added {count} files.', { count: added });
+      if (skipped) status += ' ' + t('Skipped {count} unsupported or oversized files.', { count: skipped });
     });
   }
 
@@ -70,15 +72,15 @@
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if status}<p class="muted" role="status">{status}</p>{/if}
   {#if session.watchedFolder}
-    <div class="inbox-tools" class:drop-zone={session.projectFolder} role="group" aria-label="Inbox actions" ondragover={handleDrag}
+    <div class="inbox-tools" class:drop-zone={session.projectFolder} role="group" aria-label={t('Inbox actions')} ondragover={handleDrag}
       ondrop={(event) => {
         if (!event.dataTransfer?.types.includes('Files')) return;
         event.preventDefault();
         if (!locked && session.projectFolder) void add(event.dataTransfer.files);
       }}>
       {#if session.projectFolder}
-        <p class="muted">{platform === 'desktop' ? 'Drop files here or into' : 'Copy files into'} <strong>{session.projectFolder}</strong>.</p>
-        <label class="file-picker">Choose files
+        <p class="muted">{platform === 'desktop' ? t('Drop files here or into') : t('Copy files into')} <strong>{session.projectFolder}</strong>.</p>
+        <label class="file-picker">{t('Choose files')}
           <input type="file" multiple disabled={locked} onchange={(event) => {
             const input = event.currentTarget;
             void add(input.files);
@@ -87,23 +89,23 @@
         </label>
       {/if}
       <button type="button" class="secondary" disabled={session.scanning || configuring} onclick={() => session.scan()}>
-        {session.scanning ? 'Scanning…' : 'Scan now'}
+        {session.scanning ? t('Scanning…') : t('Scan now')}
       </button>
       <button type="button" class="secondary" disabled={locked || !session.items.some(({ state }) => state === 'ready')}
-        onclick={() => session.preparePending()}>Prepare pending</button>
-      {#if session.activePath || session.batch}<button type="button" class="secondary" onclick={() => session.cancel()}>Cancel preparation</button>{/if}
+        onclick={() => session.preparePending()}>{t('Prepare pending')}</button>
+      {#if session.activePath || session.batch}<button type="button" class="secondary" onclick={() => session.cancel()}>{t('Cancel preparation')}</button>{/if}
     </div>
     {#if session.activePath}
       <div class="progress" role="status">
         <strong>{basename(session.activePath)}</strong>
-        {#if session.progress === 'image-ocr'}<label>Recognizing image text… <progress></progress></label>
+        {#if session.progress === 'image-ocr'}<label>{t('Recognizing image text…')} <progress></progress></label>
         {:else if session.progress}<PdfProgress progress={session.progress} />
-        {:else}<span>Preparing…</span>{/if}
+        {:else}<span>{t('Preparing…')}</span>{/if}
       </div>
     {/if}
     <div class="inbox-content">
-      <nav aria-label="Import queue">
-        <label class="queue-filter">Queue filter
+      <nav aria-label={t('Import queue')}>
+        <label class="queue-filter">{t('Queue filter')}
           <select bind:value={filter} onchange={() => { limit = pageSize; select(''); }}>
             {#each Object.entries(queueFilters) as [id, label] (id)}<option value={id}>{label}</option>{/each}
           </select>
@@ -117,20 +119,20 @@
                 </button></li>
               {/each}
             </ul>
-            {#if queue.length > limit}<button type="button" class="secondary" onclick={() => limit += pageSize}>Show more files</button>{/if}
+            {#if queue.length > limit}<button type="button" class="secondary" onclick={() => limit += pageSize}>{t('Show more files')}</button>{/if}
           </div>
         {:else if filter === 'review'}
-          <p class="muted">No files need review.</p>
+          <p class="muted">{t('No files need review.')}</p>
         {:else if filter === 'failed'}
-          <p class="muted">No failed files.</p>
+          <p class="muted">{t('No failed files.')}</p>
         {:else if filter === 'unfinished'}
-          <p class="muted">No unfinished files.</p>
+          <p class="muted">{t('No unfinished files.')}</p>
         {:else}
-          <p class="muted">{session.scanning ? 'Looking for files…' : 'No supported files in the watched folder.'}</p>
+          <p class="muted">{session.scanning ? t('Looking for files…') : t('No supported files in the watched folder.')}</p>
         {/if}
       </nav>
       {#if item}
-        <section class="details" aria-label="Selected import">
+        <section class="details" aria-label={t('Selected import')}>
           <div>
             <h3>{basename(item.file.path)}</h3>
             <p class="muted">{inboxFormats.find(({ value }) => value === item?.format)?.label} · {labels[item.state]}</p>
@@ -139,25 +141,25 @@
             {@const selected = item}
             <InboxReview {session} {item} oncommit={() => run(() => session.commit(selected))} />
           {:else if item.output}
-            <p class="muted">{item.state === 'duplicate' ? 'Already imported as' : 'Imported to'} <strong>{item.output}</strong></p>
-            <button type="button" class="secondary" onclick={() => { if (item?.output) onopen(item.output); }}>Open imported note</button>
+            <p class="muted">{item.state === 'duplicate' ? t('Already imported as') : t('Imported to')} <strong>{item.output}</strong></p>
+            <button type="button" class="secondary" onclick={() => { if (item?.output) onopen(item.output); }}>{t('Open imported note')}</button>
           {:else if item.duplicate}
-            <p class="muted">Duplicate of {basename(item.duplicate)}, which is awaiting review.</p>
-            <button type="button" class="secondary" onclick={() => { if (item?.duplicate) select(item.duplicate); }}>Review matching file</button>
+            <p class="muted">{t('Duplicate of {file}, which is awaiting review.', { file: basename(item.duplicate) })}</p>
+            <button type="button" class="secondary" onclick={() => { if (item?.duplicate) select(item.duplicate); }}>{t('Review matching file')}</button>
           {:else if item.state === 'settling'}
-            <p class="muted">Waiting for the file’s size and timestamp to match across two scans.</p>
+            <p class="muted">{t('Waiting for the file’s size and timestamp to match across two scans.')}</p>
           {:else if item.state !== 'preparing'}
             {#if item.error}<p class="modal-error" role="alert">{item.error}</p>{/if}
             <div class="inbox-tools">
-              <label>Conversion rule <select value={rule?.id ?? ''} disabled={locked} onchange={(event) => {
+              <label>{t('Conversion rule')} <select value={rule?.id ?? ''} disabled={locked} onchange={(event) => {
                 if (item) choice = { path: item.file.path, ruleId: event.currentTarget.value };
               }}>
-                <option value="" disabled>Choose a rule</option>
+                <option value="" disabled>{t('Choose a rule')}</option>
                 {#each session.settings.rules as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
               </select></label>
               <button type="button" class="primary" disabled={locked || !rule}
                 onclick={() => { if (item && rule) { error = ''; void session.prepare(item, rule); } }}>
-                {item.state === 'failed' || item.state === 'paused' ? 'Retry this file' : 'Prepare for review'}
+                {item.state === 'failed' || item.state === 'paused' ? t('Retry this file') : t('Prepare for review')}
               </button>
             </div>
           {/if}
@@ -165,7 +167,7 @@
       {/if}
     </div>
   {:else}
-    <p class="muted">Watch a folder for PDFs, web pages, text, tables, and images.</p>
+    <p class="muted">{t('Watch a folder for PDFs, web pages, text, tables, and images.')}</p>
   {/if}
 </div>
 

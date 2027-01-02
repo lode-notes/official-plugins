@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { t } from './src/translate.js';
 
 const source = await readFile(new URL('./grids.js', import.meta.url), 'utf8');
-const plugin = new Function(`${source}\nreturn ImageGrids;`)();
+const plugin = new Function('t', `${source}\nreturn ImageGrids;`)(t);
 
 test('registers a block serializer and only offers editing on compatible hosts', () => {
   const registered = [];

@@ -5,7 +5,7 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "test": "node --experimental-strip-types --test plugin.test.mjs",
+    "test": "node --experimental-strip-types --test *.test.mjs",
     "build": "node build.mjs"
   },
   "dependencies": {
@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "marked": "18.4.5",
     "vite": "6.4.6"
   },
   "engines": {

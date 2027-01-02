@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::{
     env,
     fs::{self, File},
-    io::{self, Read, Seek},
+    io::{self, Read, Seek, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
@@ -64,6 +64,10 @@ pub enum Action {
         message: String,
         index_key: String,
     },
+    AutoCommit {
+        branch: String,
+        notes: Vec<SavedNote>,
+    },
     RemoteBranches,
     ConnectUpstream { branch: String, tracking_ref: String },
     ReviewBranches,
@@ -82,6 +86,13 @@ pub enum Action {
         target: SyncTarget,
         direction: Direction,
     },
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedNote {
+    path: String,
+    digest: String,
 }
 
 #[derive(Deserialize)]
@@ -231,6 +242,7 @@ fn dispatch(root: &Path, action: Action) -> Result<serde_json::Value> {
         Action::Commit { message, index_key } => {
             serde_json::to_value(repo.commit(&message, &index_key)?)
         }
+        Action::AutoCommit { branch, notes } => serde_json::to_value(repo.auto_commit(&branch, &notes)?),
         Action::RemoteBranches => serde_json::to_value(repo.remote_branches()?),
         Action::ConnectUpstream { branch, tracking_ref } => serde_json::to_value(repo.connect_upstream(&branch, &tracking_ref)?),
         Action::FirstPublishPreview { url } => serde_json::to_value(repo.first_publish_preview(&url)?),
@@ -649,6 +661,54 @@ impl<'a> Repo<'a> {
             .into())
     }
 
+    fn auto_commit(&self, branch: &str, notes: &[SavedNote]) -> Result<Option<String>> {
+        let status = self.status()?;
+        check_writable(&status)?;
+        if status.branch != branch {
+            return Err("Switch back to the branch selected for automatic commits.".into());
+        }
+        if status.changes.iter().any(|file| file.index != '.') {
+            return Err("Automatic commits are paused while changes are staged.".into());
+        }
+        let mut paths = Vec::new();
+        for SavedNote { path, digest } in notes {
+            check_path(path)?;
+            if !status.changes.iter().any(|file| {
+                file.path == *path && !file.submodule && file.worktree == 'M'
+            }) {
+                continue;
+            }
+            let file = self.root.join(path);
+            if !file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
+                || dunce::canonicalize(&file).ok().as_ref() != Some(&file)
+                || !file.is_file()
+            {
+                continue;
+            }
+            let mut hash = Sha256::new();
+            io::copy(&mut File::open(&file).map_err(|error| error.to_string())?, &mut hash)
+                .map_err(|error| error.to_string())?;
+            if format!("{:x}", hash.finalize()) == *digest {
+                paths.push(path.as_str());
+            }
+        }
+        if paths.is_empty() {
+            return Ok(None);
+        }
+        // Use a path-limited commit so unrelated changes never enter the commit.
+        let mut list = tempfile::NamedTempFile::new().map_err(|error| error.to_string())?;
+        for path in paths {
+            list.write_all(path.as_bytes()).and_then(|_| list.write_all(b"\0"))
+                .map_err(|error| error.to_string())?;
+        }
+        let list_path = list.path().to_str().ok_or("Could not open the Git path list.")?;
+        self.read(&[
+            "commit", "--only", "--no-verify", "--no-gpg-sign", "-m", "Save notes in Lode",
+            "--pathspec-from-file", list_path, "--pathspec-file-nul",
+        ])?;
+        Ok(Some(utf8(self.read(&["rev-parse", "--short", "HEAD"])?)?.trim().into()))
+    }
+
     fn commit_files(&self, id: &str) -> Result<Vec<CommitFile>> {
         check_oid(id)?;
         let text = utf8(self.read(&[
@@ -911,6 +971,48 @@ mod tests {
         )
         .unwrap()
         .0
+    }
+
+    #[test]
+    fn git_integration_automatically_commits_only_recent_tracked_saves() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(folder.path()).unwrap();
+        dispatch(&root, Action::Init).unwrap();
+        git(&root, &["config", "user.name", "Lode Test"]);
+        git(&root, &["config", "user.email", "lode@example.test"]);
+        let repo = Repo::open(&root).unwrap().unwrap();
+        let tracked = ["Daily ü.md", "Outdated.md", "Other.md"];
+        for path in tracked {
+            fs::write(root.join(path), "Original\n").unwrap();
+            repo.stage(path, true).unwrap();
+        }
+        let initial = repo.status().unwrap();
+        repo.commit("Initial notes", &initial.index_key).unwrap();
+        let saved = "Edited in Lode\n";
+        for path in ["Daily ü.md", "New.md", "Other.md"] {
+            fs::write(root.join(path), saved).unwrap();
+        }
+        fs::write(root.join("Outdated.md"), "External edit\n").unwrap();
+        let notes = ["Daily ü.md", "Outdated.md", "New.md"].map(|path| SavedNote {
+            path: path.into(),
+            digest: format!("{:x}", Sha256::digest(saved)),
+        });
+
+        assert!(repo.auto_commit("another-branch", &notes).is_err());
+        repo.stage("Other.md", true).unwrap();
+        let staged = repo.status().unwrap();
+        assert!(repo.auto_commit(&initial.branch, &notes).unwrap_err().contains("staged"));
+        assert_eq!(repo.status().unwrap().index_key, staged.index_key);
+        repo.stage("Other.md", false).unwrap();
+
+        assert!(repo.auto_commit(&initial.branch, &notes).unwrap().is_some());
+        let after = repo.status().unwrap();
+        let files = repo.commit_files(after.head.as_deref().unwrap()).unwrap();
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].path, "Daily ü.md");
+        assert_eq!(after.changes.len(), 3);
+        assert!(after.changes.iter().all(|file| file.index == '.'));
+        assert!(repo.auto_commit(&initial.branch, &notes).unwrap().is_none());
     }
 
     #[test]

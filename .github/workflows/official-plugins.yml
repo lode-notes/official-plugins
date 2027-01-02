@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: write
     secrets:
-      LODE_GOOGLE_DESKTOP_SECRET: ${{ matrix.folder == 'lode-meeting-notes' && secrets.LODE_GOOGLE_DESKTOP_SECRET || '' }}
+      LODE_GOOGLE_DESKTOP_SECRET: ${{ matrix.folder == 'lode-tasks-planning' && secrets.LODE_GOOGLE_DESKTOP_SECRET || '' }}
     with:
       folder: ${{ matrix.folder }}
       native: ${{ matrix.native }}

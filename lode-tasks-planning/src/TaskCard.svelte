@@ -1,13 +1,15 @@
 <script lang="ts">
+  import { t } from './translate';
   import type { Snippet } from 'svelte';
   import { noteTitle } from './markdown';
-  import { taskPriorities, taskStatuses } from './metadata';
+  import { taskPriorities } from './metadata';
   import type { TaskStatus } from './metadata';
   import type { CardDetails, PlannedTask } from './tasks';
   import { taskKey } from './timeline';
 
-  let { task, today, busy, blocked, eventLabel, boardActions, dropEdge, draggable = false,
+  let { taskStatuses, task, today, busy, blocked, eventLabel, boardActions, dropEdge, draggable = false,
     onstatus, onedit, onopen, ondragstart, ondragend, onsavedetails }: {
+    taskStatuses: { id: TaskStatus; label: string }[];
     task: PlannedTask; today: string; busy: boolean; blocked?: string; eventLabel?: Snippet; draggable?: boolean;
     boardActions?: Snippet; dropEdge?: 'before' | 'after';
     onstatus: (task: PlannedTask, status: TaskStatus) => void;
@@ -16,7 +18,7 @@
     onsavedetails?: (task: PlannedTask, details: CardDetails) => Promise<boolean>;
   } = $props();
   const priority = $derived(taskPriorities.find(({ id }) => id === task.priority));
-  const title = $derived(task.title || 'Untitled task');
+  const title = $derived(task.title || t('Untitled task'));
   let editing = $state.raw<PlannedTask>();
   let details = $state<CardDetails>({ priority: 'normal' });
 
@@ -39,41 +41,41 @@
   data-task-key={taskKey(task)} class:drop-before={dropEdge === 'before'} class:drop-after={dropEdge === 'after'}
   ondragstart={(event) => ondragstart?.(event, task)} ondragend={() => ondragend?.()}>
   <div class="task-main">
-    <input type="checkbox" aria-label={task.checked ? 'Reopen ' + title : 'Complete ' + title} checked={task.checked}
+    <input type="checkbox" aria-label={task.checked ? t('Reopen {title}', { title }) : t('Complete {title}', { title })} checked={task.checked}
       disabled={busy} onchange={(event) => { event.currentTarget.checked = task.checked; onstatus(task, task.checked ? 'todo' : 'done'); }} />
-    <button type="button" class="task-title" title={title} aria-label={'Edit ' + title} disabled={busy} onclick={() => onedit(task)}>{title}</button>
+    <button type="button" class="task-title" title={title} aria-label={t('Edit {title}', { title })} disabled={busy} onclick={() => onedit(task)}>{title}</button>
   </div>
   <div class="task-detail">
-    <button class="task-link" type="button" title={task.path} aria-label={'Open note for ' + title} disabled={busy} onclick={() => onopen(task)}>{noteTitle(task.path)}</button>
+    <button class="task-link" type="button" title={task.path} aria-label={t('Open note for {title}', { title })} disabled={busy} onclick={() => onopen(task)}>{noteTitle(task.path)}</button>
     {@render eventLabel?.()}
-    {#if task.due}<span class:overdue={!task.checked && task.due < today}>Due <time datetime={task.due}>{task.due}</time></span>{/if}
-    {#if task.scheduled}<span>Scheduled <time datetime={task.scheduled}>{task.scheduled}</time></span>{/if}
-    {#if task.start}<span>Starts <time datetime={task.start}>{task.start}</time></span>{/if}
-    {#if task.completed && task.checked}<span>Done <time datetime={task.completed}>{task.completed}</time></span>{/if}
-    {#if priority?.symbol}<span class="priority" data-priority={priority.id}>{priority.label} priority</span>{/if}
-    {#if task.assignee}<span>Assigned to {task.assignee}</span>{/if}
+    {#if task.due}<span class:overdue={!task.checked && task.due < today}>{t('Due')} <time datetime={task.due}>{task.due}</time></span>{/if}
+    {#if task.scheduled}<span>{t('Scheduled')} <time datetime={task.scheduled}>{task.scheduled}</time></span>{/if}
+    {#if task.start}<span>{t('Starts')} <time datetime={task.start}>{task.start}</time></span>{/if}
+    {#if task.completed && task.checked}<span>{t('Done')} <time datetime={task.completed}>{task.completed}</time></span>{/if}
+    {#if priority?.symbol}<span class="priority" data-priority={priority.id}>{priority.label} {t('priority')}</span>{/if}
+    {#if task.assignee}<span>{t('Assigned to')} {task.assignee}</span>{/if}
     {#if task.repeat}<span title={task.repeat}>↻ {task.repeat}</span>{/if}
-    {#if blocked}<span class="blocked">Blocked · {blocked}</span>{/if}
+    {#if blocked}<span class="blocked">{t('Blocked ·')} {blocked}</span>{/if}
   </div>
-  <select aria-label={'Status for ' + title} value={task.status} disabled={busy}
+  <select aria-label={t('Status for {title}', { title })} value={task.status} disabled={busy}
     onchange={(event) => { const next = event.currentTarget.value as TaskStatus; event.currentTarget.value = task.status; onstatus(task, next); }}>
     {#each taskStatuses as status (status.id)}<option value={status.id}>{status.label}</option>{/each}
   </select>
   {#if onsavedetails}
     <div class="card-actions">
-      <button type="button" class="secondary" aria-expanded={Boolean(editing)} aria-label={'Edit card details for ' + title}
-        disabled={busy} onclick={toggleDetails}>Card details</button>
+      <button type="button" class="secondary" aria-expanded={Boolean(editing)} aria-label={t('Edit card details for {title}', { title })}
+        disabled={busy} onclick={toggleDetails}>{t('Card details')}</button>
       {@render boardActions?.()}
     </div>
     {#if editing}
       <form class="card-fields" onsubmit={saveDetails}>
         <fieldset disabled={busy}>
-          <label>Priority <select aria-label="Priority" bind:value={details.priority}>
+          <label>{t('Priority')} <select aria-label={t('Priority')} bind:value={details.priority}>
             {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
           </select></label>
-          <label>Due date <input type="date" min="0001-01-01" max="9999-12-31" bind:value={details.due} /></label>
-          <label>Assignee <input bind:value={details.assignee} /></label>
-          <button type="submit" class="primary">Save details</button>
+          <label>{t('Due date')} <input type="date" min="0001-01-01" max="9999-12-31" bind:value={details.due} /></label>
+          <label>{t('Assignee')} <input bind:value={details.assignee} /></label>
+          <button type="submit" class="primary">{t('Save details')}</button>
         </fieldset>
       </form>
     {/if}

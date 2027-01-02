@@ -1,4 +1,5 @@
 import { noteTitle } from './markdown';
+import { ObjectIndex, objectGraph } from './objects';
 import { applyTaskEdits, blockedTasks, TaskIndex, type PlannedTask, type TaskEdit } from './tasks';
 
 interface NoteIndex {
@@ -9,6 +10,8 @@ interface NoteIndex {
 }
 
 export interface NoteAccess {
+  watchTags?(listener: (tags: readonly { key: string; paths: readonly string[] }[]) => void): () => void;
+  open?(path: string): Promise<boolean>;
   watchIndex(listener: (index: NoteIndex) => void): () => void;
   refresh(): Promise<void>;
   openAt(path: string, range: { from: number; to: number; anchor: string; anchorOffset: number }): Promise<void>;
@@ -22,6 +25,9 @@ const pathKey = (path: string) => path.normalize('NFC').toLowerCase();
 
 export class PlanningState {
   private index = new TaskIndex();
+  private objectIndex = new ObjectIndex();
+  objects = $derived(this.objectIndex.read(this.snapshot.documents));
+  edges = $derived(objectGraph(this.objects, this.snapshot.notes));
   private stop?: () => void;
   private consumers = 0;
   snapshot = $state.raw(empty);
@@ -39,6 +45,7 @@ export class PlanningState {
       this.stop = undefined;
       this.snapshot = empty;
       this.index.read([]);
+      this.objectIndex.read([]);
     };
   }
 

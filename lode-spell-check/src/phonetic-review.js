@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { opaque } from './pronunciation-editor.js';
 
 const encoder = new TextEncoder();
@@ -30,7 +31,7 @@ function showReview(api, context) {
   const target = annotationTarget(api, context);
   const { settings } = api;
   return api.dialogs.open({
-    title: 'Phonetic reading',
+    title: t('Phonetic reading'),
     mount(root, { close, signal }) {
       const { ownerDocument: document } = root;
       const voice = document.createElement('input');
@@ -46,7 +47,7 @@ function showReview(api, context) {
       controls.className = 'actions';
       const fields = document.createElement('div');
       fields.className = 'lode-pronunciation-fields';
-      for (const [label, field] of [['eSpeak NG voice code', voice], ['Phonetic reading (IPA)', ipa]]) {
+      for (const [label, field] of [[t('eSpeak NG voice code'), voice], [t('Phonetic reading (IPA)'), ipa]]) {
         const row = document.createElement('label');
         row.append(label, field);
         fields.append(row);
@@ -65,21 +66,22 @@ function showReview(api, context) {
       let url;
       let generation = 0;
       let playerGeneration = 0;
+      let playbackRequested = false;
       let ready = false;
-      const refreshButton = button('Generate IPA', refresh);
-      const play = settings['espeak-playback'] === false ? undefined : button('Play', togglePlayback);
-      const copy = button('Copy IPA', async () => {
+      const refreshButton = button(t('Generate IPA'), refresh);
+      const play = settings['espeak-playback'] === false ? undefined : button(t('Play'), togglePlayback);
+      const copy = button(t('Copy IPA'), async () => {
         try { await document.defaultView.navigator.clipboard.writeText(ipa.value); }
-        catch { ipa.select(); status.textContent = 'Use your copy shortcut to copy the selected IPA.'; }
+        catch { ipa.select(); status.textContent = t('Use your copy shortcut to copy the selected IPA.'); }
       });
-      const insert = target && button('Insert annotation', () => {
+      const insert = target && button(t('Insert annotation'), () => {
         const reading = ipa.value.trim().replace(/\s+/gu, ' ');
         if (!reading) return;
         const annotated = selection.replace(text, () => `{${escapeRuby(text)}|${escapeRuby(reading)}}`);
         if (target.capture.apply([{ from: target.from, to: target.to, insert: annotated }])) close();
-        else status.textContent = 'The note or selection changed. Reopen phonetic reading to insert the annotation.';
+        else status.textContent = t('The note or selection changed. Reopen phonetic reading to insert the annotation.');
       });
-      button('Close', () => close());
+      button(t('Close'), () => close());
       root.append(fields, status, controls);
 
       function update() {
@@ -89,11 +91,12 @@ function showReview(api, context) {
       }
       function stop() {
         playerGeneration++;
+        playbackRequested = false;
         player.pause();
         player.removeAttribute('src');
         if (url) URL.revokeObjectURL(url);
         url = undefined;
-        if (play) play.textContent = 'Play';
+        if (play) play.textContent = t('Play');
       }
       function request(audio) {
         return api.espeak.run(text, voice.value.trim(), Number(settings['espeak-rate'] ?? 175), audio);
@@ -105,15 +108,17 @@ function showReview(api, context) {
         ipa.value = '';
         update();
         refreshButton.disabled = true;
-        status.textContent = 'Generating IPA…';
+        status.textContent = t('Generating IPA…');
         try {
           const bytes = await request(false);
           if (signal.aborted || current !== generation) return;
           ipa.value = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
           ready = Boolean(ipa.value);
-          status.textContent = ready ? 'Check or edit the reading before inserting it.' : 'No phonetic reading was returned.';
+          status.textContent = ready ? t('Check or edit the reading before inserting it.') : t('No phonetic reading was returned.');
         } catch (error) {
-          if (!signal.aborted && current === generation) status.textContent = error?.message ?? String(error);
+          if (!signal.aborted && current === generation) {
+            status.textContent = t('Could not generate IPA: {detail}', { detail: error?.message ?? String(error) });
+          }
         } finally {
           if (!signal.aborted && current === generation) {
             refreshButton.disabled = false;
@@ -122,28 +127,29 @@ function showReview(api, context) {
         }
       }
       async function togglePlayback() {
-        if (play.textContent === 'Stop') {
+        if (playbackRequested) {
           stop();
-          status.textContent = 'Playback stopped.';
+          status.textContent = t('Playback stopped.');
           return;
         }
         const current = ++playerGeneration;
-        play.textContent = 'Stop';
-        status.textContent = 'Preparing playback…';
+        playbackRequested = true;
+        play.textContent = t('Stop');
+        status.textContent = t('Preparing playback…');
         try {
           const bytes = await request(true);
           if (signal.aborted || current !== playerGeneration) return;
           url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
           player.src = url;
           await player.play();
-          if (!signal.aborted && current === playerGeneration) status.textContent = 'Playing selection.';
+          if (!signal.aborted && current === playerGeneration) status.textContent = t('Playing selection.');
         } catch (error) {
           if (signal.aborted || current !== playerGeneration) return;
           stop();
-          status.textContent = error?.message ?? String(error);
+          status.textContent = t('Could not play the selection: {detail}', { detail: error?.message ?? String(error) });
         }
       }
-      player.onended = () => { stop(); status.textContent = 'Playback finished.'; };
+      player.onended = () => { stop(); status.textContent = t('Playback finished.'); };
       voice.onchange = refresh;
       ipa.oninput = update;
       signal.addEventListener('abort', stop, { once: true });
@@ -155,12 +161,12 @@ function showReview(api, context) {
 export function activatePhoneticReview(api) {
   if (!api.espeak) return;
   api.commands.register('phonetic-reading', {
-    title: 'Show phonetic reading',
-    keywords: 'IPA pronunciation eSpeak speak listen',
+    title: t('Show phonetic reading'),
+    keywords: t('IPA pronunciation eSpeak speak listen'),
     available({ selection }) {
       if (api.settings['espeak-enabled'] !== true) return null;
-      if (!selection.trim()) return 'Select text to review its pronunciation.';
-      return encoder.encode(selection.trim()).length <= 1024 || 'Select a shorter passage.';
+      if (!selection.trim()) return t('Select text to review its pronunciation.');
+      return encoder.encode(selection.trim()).length <= 1024 || t('Select a shorter passage.');
     },
     async run(context) { await showReview(api, context); },
   });

@@ -1,4 +1,5 @@
 import { Language, Parser } from 'web-tree-sitter';
+import { t } from './translate.js';
 
 const aliases = new Map([
   ['js', 'javascript'], ['javascript', 'javascript'], ['jsx', 'javascript'],
@@ -54,7 +55,7 @@ function symbol(node, kind) {
     (node.parent?.type === 'variable_declarator' ? node.parent.childForFieldName('name') : null) ??
     (node.type === 'impl_item' ? node.childForFieldName('type') : null);
   return {
-    kind, name: name?.text.slice(0, 100) || (node.type === 'lambda' ? '(lambda)' : '(anonymous)'),
+    kind, name: name?.text.slice(0, 100) || (node.type === 'lambda' ? t('(lambda)') : t('(anonymous)')),
     outer, inner: body ? innerBlock(body) : undefined,
   };
 }
@@ -105,7 +106,10 @@ function inspectTree(tree, source) {
     while (stack.length && errors.length < 200) {
       const node = stack.pop();
       if (node.isMissing || node.isError) {
-        errors.push({ ...range(node), message: node.isMissing ? 'Expected ' + node.type : 'Syntax error' });
+        errors.push({
+          ...range(node),
+          message: node.isMissing ? t('Expected {token}', { token: node.type }) : t('Syntax error'),
+        });
       }
       for (let i = node.childCount - 1; i >= 0; i--) {
         const child = node.child(i);

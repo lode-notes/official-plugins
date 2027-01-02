@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "命令列（文字輸出）",
+  "Command line (JSON output)": "命令列（JSON 輸出）",
+  "Download command-line script": "下載命令列腳本",
   "AI search answer": "AI搜尋答案",
   "Action": "行動",
   "After": "之後",
@@ -98,5 +101,15 @@
   "Waiting": "等待",
   "Workflow progress": "工作流程進度",
   "Workflow: {name}. Numbered steps run in order.": "工作流程：{name}。編號的步驟依序運行。",
-  "{path}, line {line}": "{path}，第 {line} 行"
+  "{path}, line {line}": "{path}，第 {line} 行",
+  "Entire project": "整個專案",
+  "New note and edit proposals are allowed.": "允許新的註釋和編輯提案。",
+  "New note proposals are allowed.": "允許新的註釋提案。",
+  "Read-only access.": "只讀訪問。",
+  "Daily note for {date}": "{date} 每日筆記",
+  "Batch · Notes: {count}": "批次·備註：{count}",
+  "Edits and drafts": "編輯和草稿",
+  "Drafts": "草稿",
+  "Read only": "只讀",
+  "PDF attachments": "PDF 附件"
 }

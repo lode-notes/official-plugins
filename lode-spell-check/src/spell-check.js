@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { Hunspell } from 'hunspell-wasm';
 import initializeHunspell from 'hunspell-wasm/wasm/hunspell.js';
 import { misspellings, parsePersonalWords } from './spelling.js';
@@ -91,11 +92,18 @@ export function activateSpellCheck(api) {
     clearDictionary();
     const data = Object.hasOwn(DICTIONARIES, language) ? DICTIONARIES[language] : undefined;
     if (!data) {
-      showStatus('Using the system spell checker.');
+      showStatus(t('Using the system spell checker.'));
       return;
     }
 
-    showStatus(`Loading ${language}…`);
+    const dictionaryNames = {
+      'English (US)': t('English (US)'),
+      'English (UK)': t('English (UK)'),
+      Español: t('Español'),
+      Français: t('Français'),
+    };
+    const displayLanguage = dictionaryNames[language] ?? language;
+    showStatus(t('Loading {language}…', { language: displayLanguage }));
     try {
       engine ??= decompress(HUNSPELL_WASM).then((wasmBinary) => initializeHunspell({ wasmBinary, locateFile: (file) => file }))
         .catch((error) => { engine = undefined; throw error; });
@@ -104,16 +112,16 @@ export function activateSpellCheck(api) {
       const [affixes, words] = JSON.parse(new TextDecoder().decode(bytes));
       dictionary = { checker: new Hunspell(module, affixes, words), locale: data.locale };
       refreshSpelling();
-      showStatus(`Checking spelling in ${language}.`);
+      showStatus(t('Checking spelling in {language}.', { language: displayLanguage }));
     } catch {
       if (api.signal.aborted || request !== generation) return;
       clearDictionary();
       selected = undefined;
-      showStatus(`Could not load ${language}. Using the system spell checker.`);
+      showStatus(t('Could not load {language}. Using the system spell checker.', { language: displayLanguage }));
     }
   }
 
-  api.settingsPages.register('dictionary-status', { title: 'Active dictionary', mount(root, context) {
+  api.settingsPages.register('dictionary-status', { title: t('Active dictionary'), mount(root, context) {
     const element = root.ownerDocument.createElement('p');
     element.setAttribute('role', 'status');
     element.textContent = status;
@@ -139,7 +147,7 @@ export function activateSpellCheck(api) {
     }
     .lode-personal-words p { margin: 0; }
   `);
-  api.settingsPages.register('personal-words', { title: 'Personal word list', mount(root) {
+  api.settingsPages.register('personal-words', { title: t('Personal word list'), mount(root) {
     const document = root.ownerDocument;
     const form = document.createElement('form');
     form.className = 'lode-personal-words';
@@ -148,12 +156,12 @@ export function activateSpellCheck(api) {
     field.rows = 6;
     field.spellcheck = false;
     field.value = [...personalWords.values()].join('\n');
-    label.append('Words to accept (one per line)', field);
+    label.append(t('Words to accept (one per line)'), field);
 
     const save = document.createElement('button');
     save.className = 'primary';
     save.type = 'submit';
-    save.textContent = 'Save word list';
+    save.textContent = t('Save word list');
     const actions = document.createElement('div');
     actions.className = 'actions';
     const result = document.createElement('p');
@@ -169,9 +177,9 @@ export function activateSpellCheck(api) {
         personalWords = words;
         field.value = value;
         refreshSpelling();
-        result.textContent = 'Word list saved.';
+        result.textContent = t('Word list saved.');
       } catch (error) {
-        result.textContent = error instanceof Error ? error.message : 'Could not save the word list.';
+        result.textContent = error instanceof Error ? error.message : t('Could not save the word list.');
       }
     };
     form.append(label, actions);

@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "段落{number}",
+  "Slide {number}": "プレゼンテーション スライド {number}",
+  "Office file exceeds the scan limit": "Office ファイルがスキャン制限を超えています",
+  "Search match · Read only": "検索一致 · 読み取り専用",
+  "Opening Office search match…": "Microsoft Office ドキュメントで検索結果を開いています…",
+  "This location has changed. Search again to find it.": "この場所は変更されました。もう一度検索して見つけてください。",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "この場所を開けませんでした。ファイルがまだ存在し、プラグインに添付ファイルの読み取りアクセスがあることを確認してください。",
+  "Document preview": "ドキュメントのプレビュー",
+  "RTF · Read only": "RTF · 読み取り専用",
+  "Opening rich text…": "リッチテキストを開いています…",
+  "This file is larger than the 4 MiB preview limit.": "このファイルは 4 MiB のプレビュー制限を超えています。",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "このファイルを読み取れませんでした。存在すること、およびプラグインに添付ファイルの読み取りアクセス権があることを確認してください。",
+  "This document has no content that can be previewed.": "このドキュメントにはプレビューできるコンテンツがありません。",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "この RTF をプレビューできませんでした。破損しているか、サポートされていないフォーマットが使用されている可能性があります。",
+  "Embedded image": "埋め込み画像"
+}

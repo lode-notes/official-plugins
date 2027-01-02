@@ -1,5 +1,6 @@
 import { taskDependencyIds, validTaskId } from './metadata';
 import type { PlannedTask } from './tasks';
+import { t } from './translate.js';
 
 export function blockedTasks(tasks: readonly PlannedTask[]) {
   const byId = new Map<string, PlannedTask | null>();
@@ -14,8 +15,8 @@ export function blockedTasks(tasks: readonly PlannedTask[]) {
     const problems: string[] = [];
     for (const id of new Set(taskDependencyIds(dependencies))) {
       const prerequisite = byId.get(id);
-      if (prerequisite === undefined) problems.push('Missing task ID: ' + id);
-      else if (prerequisite === null) problems.push('Duplicate task ID: ' + id);
+      if (prerequisite === undefined) problems.push(t('Missing task ID: {id}', { id }));
+      else if (prerequisite === null) problems.push(t('Duplicate task ID: {id}', { id }));
       else if (!prerequisite.checked) problems.push(prerequisite.title || id);
     }
     if (problems.length) blocked.set(task, problems.join(', '));

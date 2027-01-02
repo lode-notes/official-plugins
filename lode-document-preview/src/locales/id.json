@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "Paragraf {number}",
+  "Slide {number}": "Slide presentasi {number}",
+  "Office file exceeds the scan limit": "File Office melebihi batas pemindaian",
+  "Search match · Read only": "Pencarian cocok · Baca saja",
+  "Opening Office search match…": "Membuka hasil pencarian di dokumen Microsoft Office…",
+  "This location has changed. Search again to find it.": "Lokasi ini telah berubah. Cari lagi untuk menemukannya.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "Tidak dapat membuka lokasi ini. Periksa apakah file tersebut masih ada dan plugin memiliki akses baca lampiran.",
+  "Document preview": "Pratinjau dokumen",
+  "RTF · Read only": "RTF · Baca saja",
+  "Opening rich text…": "Membuka teks kaya…",
+  "This file is larger than the 4 MiB preview limit.": "File ini lebih besar dari batas pratinjau 4 MiB.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "Tidak dapat membaca file ini. Periksa apakah itu ada dan plugin memiliki akses baca lampiran.",
+  "This document has no content that can be previewed.": "Dokumen ini tidak memiliki konten yang dapat dipratinjau.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "Tidak dapat melihat pratinjau RTF ini. Mungkin rusak atau menggunakan format yang tidak didukung.",
+  "Embedded image": "Gambar tertanam"
+}

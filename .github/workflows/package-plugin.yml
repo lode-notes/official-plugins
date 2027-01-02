@@ -38,9 +38,9 @@ jobs:
       - run: cargo test --manifest-path native/Cargo.toml --locked
       - run: cargo build --manifest-path native/Cargo.toml --release --locked
         env:
-          LODE_GOOGLE_CLIENT_ID: ${{ inputs.folder == 'lode-meeting-notes' && vars.LODE_GOOGLE_CLIENT_ID || '' }}
-          LODE_GOOGLE_DESKTOP_SECRET: ${{ inputs.folder == 'lode-meeting-notes' && secrets.LODE_GOOGLE_DESKTOP_SECRET || '' }}
-          LODE_MICROSOFT_CLIENT_ID: ${{ inputs.folder == 'lode-meeting-notes' && vars.LODE_MICROSOFT_CLIENT_ID || '' }}
+          LODE_GOOGLE_CLIENT_ID: ${{ inputs.folder == 'lode-tasks-planning' && vars.LODE_GOOGLE_CLIENT_ID || '' }}
+          LODE_GOOGLE_DESKTOP_SECRET: ${{ inputs.folder == 'lode-tasks-planning' && secrets.LODE_GOOGLE_DESKTOP_SECRET || '' }}
+          LODE_MICROSOFT_CLIENT_ID: ${{ inputs.folder == 'lode-tasks-planning' && vars.LODE_MICROSOFT_CLIENT_ID || '' }}
       - name: Collect platform helper
         shell: bash
         env:
@@ -115,7 +115,7 @@ jobs:
       - name: Publish plugin release
         shell: bash
         run: |
-          if [[ "$PLUGIN_FOLDER" == "lode-meeting-notes" && ( -z "$LODE_GOOGLE_CLIENT_ID" || -z "$LODE_GOOGLE_DESKTOP_SECRET" || -z "$LODE_MICROSOFT_CLIENT_ID" ) ]]; then
+          if [[ "$PLUGIN_FOLDER" == "lode-tasks-planning" && ( -z "$LODE_GOOGLE_CLIENT_ID" || -z "$LODE_GOOGLE_DESKTOP_SECRET" || -z "$LODE_MICROSOFT_CLIENT_ID" ) ]]; then
             echo "::notice::Skipping Meeting Notes publication until its Google and Microsoft OAuth settings are configured."
             exit 0
           fi

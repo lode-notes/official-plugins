@@ -2,9 +2,9 @@
   "id": "lode-tools.import-inbox",
   "name": "Import & Capture",
   "author": "Lode",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "apiVersion": 15,
-  "description": "Scan documents into PDFs and business cards into linked contact notes. Review watched files and import note exports.",
+  "description": "Scan documents and business cards, review watched files, import note exports, and sync KOReader highlights into Markdown.",
   "platforms": [
     "desktop",
     "mobile"
@@ -13,6 +13,8 @@
     "app:trusted",
     "vault:read",
     "vault:write",
+    "vault:modify",
+    "vault:background-write",
     "folders:write",
     "attachments:read",
     "attachments:write",
@@ -20,6 +22,9 @@
     "editor:write"
   ],
   "settings": [
+    { "id": "library-start", "type": "toggle", "label": "Load shared library when opening a desktop project", "default": true },
+    { "id": "library-commands", "type": "toggle", "label": "Include shared template commands", "default": true },
+    { "id": "library-settings", "type": "toggle", "label": "Use shared project settings when there is no .lode file", "default": false },
     { "id": "scan-cleanup", "type": "select", "label": "Default scan cleanup", "options": ["Color", "Grayscale", "High contrast"], "default": "Color" },
     { "id": "scan-resolution", "type": "select", "label": "Scan resolution (long edge, pixels)", "options": ["1600", "2400", "3200"], "default": "2400" },
     { "id": "card-ocr-language", "type": "select", "label": "Business card recognition language", "options": ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Japanese", "Chinese (Simplified)"], "default": "English" }

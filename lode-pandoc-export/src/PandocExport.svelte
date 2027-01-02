@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../shared/translate.js';
   import type { PandocSession } from './session.svelte';
   import { acceptsReference, errorMessage } from './session.svelte';
 
@@ -45,48 +46,48 @@
   <p class="muted" role="status">{session.checking ? 'Checking for Pandoc…' : session.info?.version ?? (ebook ? 'Install Pandoc to convert ebooks.' : 'Install Pandoc to export to Word, EPUB, PowerPoint, and more.')}</p>
   {#if session.error || error}<p class="modal-error" role="alert">{error || session.error}</p>{/if}
   <div class="recovery-actions">
-    {#if !formats.length}<button class="secondary" onclick={getPandoc}>Get Pandoc</button>{/if}
-    <button class="secondary" disabled={session.checking} onclick={() => session.check(true)}>Locate Pandoc…</button>
-    {#if !formats.length}<button class="secondary" disabled={session.checking} onclick={() => session.check()}>Check again</button>{/if}
+    {#if !formats.length}<button class="secondary" onclick={getPandoc}>{t('Get Pandoc')}</button>{/if}
+    <button class="secondary" disabled={session.checking} onclick={() => session.check(true)}>{t('Locate Pandoc…')}</button>
+    {#if !formats.length}<button class="secondary" disabled={session.checking} onclick={() => session.check()}>{t('Check again')}</button>{/if}
   </div>
   {#if ebook && session.info && !session.info.ebookConversion}
-    <p class="muted">Update Lode to convert ebook files.</p>
+    <p class="muted">{t('Update Lode to convert ebook files.')}</p>
   {:else if ebook && session.info && !readers.length}
-    <p class="muted">This Pandoc installation does not report any supported ebook input formats.</p>
+    <p class="muted">{t('This Pandoc installation does not report any supported ebook input formats.')}</p>
   {:else if format}
     {#if ebook}
-      <p class="muted">Choose an output format, then select a DRM-free ebook ({readers.map((reader) => '.' + reader).join(', ')}) and where to save the result.</p>
+      <p class="muted">{t('Choose an output format, then select a DRM-free ebook (')}{readers.map((reader) => '.' + reader).join(', ')}{t(') and where to save the result.')}</p>
     {/if}
-    <label for={formatId}>Format</label>
+    <label for={formatId}>{t('Format')}</label>
     <select id={formatId} value={format.writer} disabled={session.checking} onchange={(event) => selectWriter(event.currentTarget.value)}>
       {#each formats as item (item.writer)}
         <option value={item.writer}>{item.label} (.{item.extension})</option>
       {/each}
     </select>
-    {#if !ebook && format.writer === 'pptx'}<p class="muted">To start a new slide, add a blank line, then <code>---</code> on its own line.</p>{/if}
+    {#if !ebook && format.writer === 'pptx'}<p class="muted">{t('To start a new slide, add a blank line, then')} <code>---</code> {t('on its own line.')}</p>{/if}
     {#if !ebook && acceptsReference(format.writer)}
       <label><input type="checkbox" checked={session.options.reference}
-        onchange={(event) => session.setOption('reference', event.currentTarget.checked)} /> Choose a reference document for styles and layout</label>
+        onchange={(event) => session.setOption('reference', event.currentTarget.checked)} /> {t('Choose a reference document for styles and layout')}</label>
     {/if}
     {#if !ebook && format.templateExtension}
       <label><input type="checkbox" checked={session.options.template}
-        onchange={(event) => session.setOption('template', event.currentTarget.checked)} /> Choose a custom template (.{format.templateExtension})</label>
+        onchange={(event) => session.setOption('template', event.currentTarget.checked)} /> {t('Choose a custom template (.')}{format.templateExtension})</label>
     {/if}
     {#if !ebook && format.tableOfContents}
       <label><input type="checkbox" checked={session.options.tableOfContents}
-        onchange={(event) => session.setOption('tableOfContents', event.currentTarget.checked)} /> Add a table of contents</label>
+        onchange={(event) => session.setOption('tableOfContents', event.currentTarget.checked)} /> {t('Add a table of contents')}</label>
     {/if}
     {#if !ebook && format.writer !== 'pptx'}
       <label><input type="checkbox" checked={session.options.citations}
-        onchange={(event) => session.setOption('citations', event.currentTarget.checked)} /> Format citations from a bibliography</label>
-      {#if session.options.citations}<p class="muted">Uses the note’s Markdown source. Lode embeds and project images are skipped.</p>{/if}
+        onchange={(event) => session.setOption('citations', event.currentTarget.checked)} /> {t('Format citations from a bibliography')}</label>
+      {#if session.options.citations}<p class="muted">{t('Uses the note’s Markdown source. Lode embeds and project images are skipped.')}</p>{/if}
     {/if}
     <button class="secondary" disabled={session.checking} onclick={save}>{ebook ? 'Choose ebook…' : 'Export with Pandoc'}</button>
   {:else if session.info && !session.checking}
-    <p class="muted">Pandoc reported no export formats.</p>
+    <p class="muted">{t('Pandoc reported no export formats.')}</p>
   {/if}
   {#if status}<p class="muted" role="status">{status}</p>{/if}
-  {#if warning}<details class="pandoc-warning"><summary>Pandoc reported warnings</summary><p>{warning}</p></details>{/if}
+  {#if warning}<details class="pandoc-warning"><summary>{t('Pandoc reported warnings')}</summary><p>{warning}</p></details>{/if}
 </fieldset>
 
 <style>

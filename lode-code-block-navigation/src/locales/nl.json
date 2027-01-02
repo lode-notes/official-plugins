@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(anoniem)",
+  "(lambda)": "(lambda)",
+  "Close": "Sluiten",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "Voor codebloknavigatie is een Lode-build vereist met ondersteuning voor Vim-codenavigatie.",
+  "Code breadcrumbs": "Navigatiepad in code",
+  "Code outline": "Codeoverzicht",
+  "Expand Selection by Syntax": "Vouw selectie uit via syntaxis",
+  "Expected {token}": "Verwachte {token}",
+  "Jump to Function": "Ga naar Functie",
+  "Line {line}": "Lijn {line}",
+  "No functions in supported code blocks": "Geen functies in ondersteunde codeblokken",
+  "No functions or classes in supported code blocks.": "Geen functies of klassen in ondersteunde codeblokken.",
+  "Search functions": "Functies zoeken",
+  "Syntax error": "Syntaxisfout",
+  "Toggle Code Outline": "Schakel Codeoverzicht in",
+  "Toggle Function or Class Fold": "Toggle Function or Class Fold",
+  "class · line {line}": "klasse · lijn {line}",
+  "code symbol method outline": "code symbol method outline",
+  "function · line {line}": "function · line {line}",
+  "{scope} · Line {line}": "{scope} · Line {line}"
+}

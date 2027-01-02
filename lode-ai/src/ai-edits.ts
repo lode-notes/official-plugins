@@ -1,4 +1,4 @@
-import { utf8Size, type AiSource } from './ai-context.ts';
+import { utf8Size, validEditText, type AiSource } from './ai-context.ts';
 
 const instructions = `Propose small Markdown edits to the supplied notes. Return only a JSON array (no prose or inline citations).
 Each edit must have {"note":1,"before":"exact original text","after":"replacement Markdown"}.
@@ -36,7 +36,8 @@ export function parseEdits(answer: string, sources: readonly AiSource[]): Propos
     const after = item.after.replace(/\r\n?/g, '\n');
     const from = expected.indexOf(before);
     const to = from + before.length;
-    if (!before || before === after || from < 0 || expected.includes(before, from + 1)
+    if (!before || !validEditText(before) || !validEditText(after)
+      || before === after || from < 0 || expected.includes(before, from + 1)
       || edits.some((edit) => edit.path === path && edit.from < to && from < edit.from + edit.before.length)) throw invalid();
     edits.push({ path, expected, from, before, after });
   }

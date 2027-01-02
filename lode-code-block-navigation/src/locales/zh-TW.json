@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "（匿名）",
+  "(lambda)": "（拉姆達）",
+  "Close": "關閉",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "程式碼區塊導航需要具有 Vim 程式碼導航支援的 Lode 建置。",
+  "Code breadcrumbs": "程式碼導覽路徑",
+  "Code outline": "代碼概要",
+  "Expand Selection by Syntax": "按語法擴充選擇",
+  "Expected {token}": "預計{token}",
+  "Jump to Function": "跳到函數",
+  "Line {line}": "{line}線",
+  "No functions in supported code blocks": "支援的程式碼區塊中沒有函數",
+  "No functions or classes in supported code blocks.": "支援的程式碼區塊中沒有函數或類別。",
+  "Search functions": "搜尋函式",
+  "Syntax error": "語法錯誤",
+  "Toggle Code Outline": "切換程式碼大綱",
+  "Toggle Function or Class Fold": "切換函數或類別折疊",
+  "class · line {line}": "類·線{line}",
+  "code symbol method outline": "代碼 符號 方法概要",
+  "function · line {line}": "功能 · 線路 {line}",
+  "{scope} · Line {line}": "{scope}·線{line}"
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate';
   import { ContactTimelineIndex, contactTimeline } from './contact-timeline';
   import { noteTitle, shiftDay, templateDate } from './markdown';
   import type { PlanningState } from './state.svelte';
@@ -32,9 +33,9 @@
 
   function deadline(due: string | undefined) {
     if (!due || due > soon) return '';
-    if (due < today) return 'Overdue';
-    if (due === today) return 'Due today';
-    return 'Due soon';
+    if (due < today) return t('Overdue');
+    if (due === today) return t('Due today');
+    return t('Due soon');
   }
 
   let flaggedNotes = $derived(timeline?.attention.filter(({ awaitingReply, due }) => awaitingReply || deadline(due)) ?? []);
@@ -43,51 +44,51 @@
   async function openTask(task: PlannedTask) {
     error = '';
     try { await planning.openTask(task); }
-    catch { error = 'Could not open the source task.'; }
+    catch { error = t('Could not open the source task.'); }
   }
 </script>
 
 <div class="contact-timeline">
   {#if loading || planning.snapshot.indexing}
-    <p role="status">Indexing project notes…</p>
+    <p role="status">{t('Indexing project notes…')}</p>
   {/if}
   {#if planning.snapshot.skipped}
-    <p role="status">Some project notes could not be indexed.</p>
+    <p role="status">{t('Some project notes could not be indexed.')}</p>
   {/if}
   {#if record && timeline}
     <div class="record">
-      <label for={recordInput}>Record</label>
+      <label for={recordInput}>{t('Record')}</label>
       <select id={recordInput} value={record} onchange={(event) => { selected = event.currentTarget.value; error = ''; }}>
         {#each records as path (path)}
           <option value={path}>{path.replace(/\.md$/i, '')}</option>
         {/each}
       </select>
-      <button onclick={() => open(record)}>Open record</button>
+      <button onclick={() => open(record)}>{t('Open record')}</button>
     </div>
 
-    <h3>Needs attention</h3>
+    <h3>{t('Needs attention')}</h3>
     {#if flaggedNotes.length || flaggedTasks.length}
       <ul>
         {#each flaggedNotes as note (note.path)}
           <li>
             <button onclick={() => open(note.path)}>{noteTitle(note.path)}</button>
-            {#if note.awaitingReply}<strong>Awaiting your reply</strong>{/if}
+            {#if note.awaitingReply}<strong>{t('Awaiting your reply')}</strong>{/if}
             {#if note.due && deadline(note.due)}<strong>{deadline(note.due)} · <time>{note.due}</time></strong>{/if}
           </li>
         {/each}
         {#each flaggedTasks as task (task)}
           <li>
-            <button onclick={() => openTask(task)}>{task.title || 'Untitled task'}</button>
+            <button onclick={() => openTask(task)}>{task.title || t('Untitled task')}</button>
             <strong>{deadline(task.due)} · <time>{task.due}</time></strong>
           </li>
         {/each}
       </ul>
     {:else}
-      <p>No reply flags or upcoming deadlines.</p>
+      <p>{t('No reply flags or upcoming deadlines.')}</p>
     {/if}
     {#if error}<p role="alert">{error}</p>{/if}
 
-    <h3>Linked people</h3>
+    <h3>{t('Linked people')}</h3>
     {#if timeline.people.length}
       <ul>
         {#each timeline.people as path (path)}
@@ -95,24 +96,24 @@
         {/each}
       </ul>
     {:else}
-      <p>No linked people.</p>
+      <p>{t('No linked people.')}</p>
     {/if}
 
-    <h3>Open tasks</h3>
+    <h3>{t('Open tasks')}</h3>
     {#if timeline.tasks.length}
       <ul>
         {#each timeline.tasks as task (task)}
           <li>
-            <button title={task.path} onclick={() => openTask(task)}>{task.title || 'Untitled task'}</button>
-            {#if task.due}<span>Due <time>{task.due}</time></span>{/if}
+            <button title={task.path} onclick={() => openTask(task)}>{task.title || t('Untitled task')}</button>
+            {#if task.due}<span>{t('Due')} <time>{task.due}</time></span>{/if}
           </li>
         {/each}
       </ul>
     {:else}
-      <p>No open tasks.</p>
+      <p>{t('No open tasks.')}</p>
     {/if}
 
-    <h3>Dated notes</h3>
+    <h3>{t('Dated notes')}</h3>
     {#if timeline.dated.length}
       <ul>
         {#each timeline.dated as note (note.path)}
@@ -123,10 +124,10 @@
         {/each}
       </ul>
     {:else}
-      <p>No dated notes.</p>
+      <p>{t('No dated notes.')}</p>
     {/if}
   {:else if !loading && !planning.snapshot.indexing}
-    <p>No records match this Base.</p>
+    <p>{t('No records match this Base.')}</p>
   {/if}
 </div>
 

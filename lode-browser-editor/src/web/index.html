@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#243d35">
+  <title>Lode</title>
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <h1 id="title">Lode</h1>
+    <p id="status" role="status"></p>
+    <div class="actions">
+      <button id="sync" type="button" disabled></button>
+      <button id="cache" type="button" disabled></button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <label id="filter-label" for="filter"></label>
+      <input id="filter" type="search" autocomplete="off">
+      <ul id="notes"></ul>
+    </aside>
+    <section id="document" hidden>
+      <h2 id="path"></h2>
+      <section id="conflict" hidden>
+        <p id="conflict-text" role="alert"></p>
+        <details id="server-copy">
+          <summary id="server-label"></summary>
+          <pre id="server-text"></pre>
+        </details>
+        <div class="actions">
+          <button id="keep" type="button"></button>
+          <button id="use-server" type="button"></button>
+        </div>
+      </section>
+      <label id="editor-label" for="editor"></label>
+      <textarea id="editor" spellcheck="true" disabled></textarea>
+      <button id="download" type="button"></button>
+    </section>
+  </main>
+</body>
+</html>

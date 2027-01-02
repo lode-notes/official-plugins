@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(ẩn danh)",
+  "(lambda)": "(lambda)",
+  "Close": "Đóng",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "Điều hướng khối mã yêu cầu bản dựng Lode có hỗ trợ điều hướng mã Vim.",
+  "Code breadcrumbs": "Đường dẫn điều hướng trong mã",
+  "Code outline": "Tóm tắt mã",
+  "Expand Selection by Syntax": "Mở rộng lựa chọn theo cú pháp",
+  "Expected {token}": "Dự kiến {token}",
+  "Jump to Function": "Chuyển đến chức năng",
+  "Line {line}": "Dòng {line}",
+  "No functions in supported code blocks": "Không có chức năng trong khối mã được hỗ trợ",
+  "No functions or classes in supported code blocks.": "Không có hàm hoặc lớp nào trong các khối mã được hỗ trợ.",
+  "Search functions": "Tìm hàm",
+  "Syntax error": "Lỗi cú pháp",
+  "Toggle Code Outline": "Chuyển đổi phác thảo mã",
+  "Toggle Function or Class Fold": "Chuyển đổi chức năng hoặc lớp Fold",
+  "class · line {line}": "lớp · dòng {line}",
+  "code symbol method outline": "đề cương phương pháp ký hiệu mã",
+  "function · line {line}": "chức năng · dòng {line}",
+  "{scope} · Line {line}": "{scope} · Dòng {line}"
+}

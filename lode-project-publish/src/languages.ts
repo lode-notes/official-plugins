@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 type Properties = readonly { name: string; data: unknown }[];
 
 export function publishLanguage(value: unknown, label: string) {
@@ -11,7 +12,7 @@ export function publishLanguage(value: unknown, label: string) {
       } catch { /* Invalid language tag. */ }
     }
   }
-  throw new Error(`${label}: enter a language tag such as en, fr, or pt-BR (up to 24 characters).`);
+  throw new Error(t('{label}: enter a language tag such as en, fr, or pt-BR (up to 24 characters).', { label }));
 }
 
 export function publishLanguages(defaultLanguage: string) {
@@ -28,11 +29,11 @@ export function publishLanguages(defaultLanguage: string) {
       const group = properties.find(({ name }) => name === 'publish-translation');
       if (group) {
         const key = typeof group.data === 'string' && group.data.trim();
-        if (!key) throw new Error(`“${path}” publish-translation: enter a shared text ID for this note and its translations.`);
+        if (!key) throw new Error(t('“{path}” publish-translation: enter a shared text ID for this note and its translations.', { path }));
         if (!groups.has(key)) groups.set(key, new Map());
         const versions = groups.get(key)!;
         const duplicate = versions.get(language);
-        if (duplicate) throw new Error(`“${duplicate}” and “${path}” both use ${language} for translation ID “${key}”.`);
+        if (duplicate) throw new Error(t('“{duplicate}” and “{path}” both use {language} for translation ID “{key}”.', { duplicate, path, language, key }));
         versions.set(language, path);
         membership.set(path, versions);
       }

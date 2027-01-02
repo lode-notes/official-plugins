@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "命令行（文本输出）",
+  "Command line (JSON output)": "命令行（JSON 输出）",
+  "Download command-line script": "下载命令行脚本",
   "AI search answer": "AI搜索答案",
   "Action": "行动",
   "After": "之后",
@@ -98,5 +101,15 @@
   "Waiting": "等待",
   "Workflow progress": "工作流程进度",
   "Workflow: {name}. Numbered steps run in order.": "工作流程：{name}。编号的步骤按顺序运行。",
-  "{path}, line {line}": "{path}，第 {line} 行"
+  "{path}, line {line}": "{path}，第 {line} 行",
+  "Entire project": "整个项目",
+  "New note and edit proposals are allowed.": "允许新的注释和编辑提案。",
+  "New note proposals are allowed.": "允许新的注释提案。",
+  "Read-only access.": "只读访问。",
+  "Daily note for {date}": "{date} 每日笔记",
+  "Batch · Notes: {count}": "批次·备注：{count}",
+  "Edits and drafts": "编辑和草稿",
+  "Drafts": "草稿",
+  "Read only": "只读",
+  "PDF attachments": "PDF 附件"
 }

@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { TrustedPluginDesktop } from '@lode/plugin-sdk';
 import { Excalidraw, MainMenu, serializeAsJSON } from '@excalidraw/excalidraw';
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
@@ -33,8 +34,8 @@ export function action(container: HTMLElement, label: string, run: () => void) {
 }
 
 export function message(error: unknown) {
-  return error instanceof SyntaxError ? 'This drawing has invalid JSON.'
-    : error instanceof Error ? error.message : typeof error === 'string' ? error : 'Could not complete the drawing operation.';
+  return error instanceof SyntaxError ? t('This drawing has invalid JSON.')
+    : error instanceof Error ? error.message : typeof error === 'string' ? error : t('Could not complete the drawing operation.');
 }
 
 export function copyEmbed(document: Document, path: string) {
@@ -48,7 +49,7 @@ function serialize(drawing: Drawing, original: DrawingDocument['original'], link
 
 async function pngOptions(api: TrustedPluginDesktop): Promise<PngOptions | undefined> {
   const result = await api.dialogs.open({
-    title: 'Export PNG',
+    title: t('Export PNG'),
     mount(container, { close }) {
       const document = container.ownerDocument;
       const form = document.createElement('form');
@@ -57,16 +58,16 @@ async function pngOptions(api: TrustedPluginDesktop): Promise<PngOptions | undef
       const editable = document.createElement('input');
       editable.type = 'checkbox';
       editable.checked = api.settings['editable-png'] === true;
-      label.append(editable, 'Include editable drawing data');
+      label.append(editable, t('Include editable drawing data'));
       const buttons = document.createElement('div');
       buttons.className = 'lode-excalidraw-actions';
-      action(buttons, 'Cancel', () => close());
+      action(buttons, t('Cancel'), () => close());
       const submit = document.createElement('button');
       submit.type = 'submit';
-      submit.textContent = 'Export PNG';
+      submit.textContent = t('Export PNG');
       const transparent = document.createElement('button');
       transparent.type = 'submit';
-      transparent.textContent = 'Export transparent PNG';
+      transparent.textContent = t('Export transparent PNG');
       buttons.append(submit, transparent);
       form.append(label, buttons);
       form.onsubmit = (event) => {
@@ -115,7 +116,7 @@ export function drawingEditors(host: Host) {
     toolbar.className = 'lode-excalidraw-actions';
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
-    status.textContent = 'Loading drawing…';
+    status.textContent = t('Loading drawing…');
     const canvas = document.createElement('div');
     canvas.className = 'lode-excalidraw-canvas';
     panel.append(toolbar, canvas);
@@ -129,29 +130,29 @@ export function drawingEditors(host: Host) {
     let notice = '';
     let autosave: ReturnType<typeof setTimeout> | undefined;
 
-    const save = action(toolbar, 'Save drawing', () => void run('Saving…', async (session) => {
+    const save = action(toolbar, t('Save drawing'), () => void run(t('Saving…'), async (session) => {
       await persist(path, session);
       return '';
     }));
-    const copy = action(toolbar, 'Save a copy', () => void run('Saving copy…', async (session) => {
+    const copy = action(toolbar, t('Save a copy'), () => void run(t('Saving copy…'), async (session) => {
       const saved = await host.copy(path, serialize(session.current, session.drawing.original));
-      return `Saved ${basename(saved)}`;
+      return t('Saved {name}', { name: basename(saved) });
     }));
-    const png = action(toolbar, 'Export PNG', () => void run('', async (session) => {
+    const png = action(toolbar, t('Export PNG'), () => void run('', async (session) => {
       const options = await pngOptions(api);
       if (!options || !active || signal.aborted) return '';
-      notice = 'Exporting…';
+      notice = t('Exporting…');
       refresh();
       const saved = await host.png(path, session.current, options);
-      return `Exported ${basename(saved)}`;
+      return t('Exported {name}', { name: basename(saved) });
     }));
-    const embed = action(toolbar, 'Copy embed link', () => void run('Copying…', async () => {
+    const embed = action(toolbar, t('Copy embed link'), () => void run(t('Copying…'), async () => {
       await copyEmbed(document, path);
-      return 'Embed link copied';
+      return t('Embed link copied');
     }));
-    const reload = action(toolbar, 'Reload drawing', () => void reloadDrawing());
+    const reload = action(toolbar, t('Reload drawing'), () => void reloadDrawing());
     toolbar.append(status);
-    save.title = 'Save drawing (Ctrl+S or Command+S)';
+    save.title = t('Save drawing (Ctrl+S or Command+S)');
 
     function scheduleAutosave() {
       clearTimeout(autosave);
@@ -172,9 +173,9 @@ export function drawingEditors(host: Host) {
       embed.disabled = waiting || !ready;
       reload.disabled = waiting;
       reload.hidden = ready && !dirty && !notice;
-      const detail = dirty ? 'Unsaved changes'
-        : ready && !notice && !current?.needsCopy ? 'All changes saved' : '';
-      const compatibility = current?.needsCopy ? 'This file contains elements or a format this editor cannot preserve. Use Save a copy.' : '';
+      const detail = dirty ? t('Unsaved changes')
+        : ready && !notice && !current?.needsCopy ? t('All changes saved') : '';
+      const compatibility = current?.needsCopy ? t('This file contains elements or a format this editor cannot preserve. Use Save a copy.') : '';
       status.textContent = [notice, current?.saveError, detail, compatibility].filter(Boolean).join(' · ');
     }
 
@@ -221,14 +222,14 @@ export function drawingEditors(host: Host) {
     async function load(replacement?: Loaded) {
       if (!active || signal.aborted) return;
       if (!ownsEditor && mounted.has(path)) {
-        notice = 'This drawing is open for editing in another pane.';
+        notice = t('This drawing is open for editing in another pane.');
         refresh();
         return;
       }
       mounted.add(path);
       ownsEditor = true;
       busy = true;
-      notice = 'Loading drawing…';
+      notice = t('Loading drawing…');
       refresh();
       try {
         const draft = replacement ? undefined : drafts.get(path);
@@ -272,10 +273,10 @@ export function drawingEditors(host: Host) {
       refresh();
       try {
         if (current && current.key !== current.saved && !await api.dialogs.open({
-          title: 'Discard unsaved drawing changes?',
+          title: t('Discard unsaved drawing changes?'),
           mount(container, { close }) {
-            action(container, 'Keep editing', () => close(false));
-            action(container, 'Discard and reload', () => close(true));
+            action(container, t('Keep editing'), () => close(false));
+            action(container, t('Discard and reload'), () => close(true));
           },
         })) return;
         if (!active || signal.aborted) return;

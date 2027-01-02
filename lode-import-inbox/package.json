@@ -1,13 +1,13 @@
 {
   "name": "lode-import-inbox",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "test": "npm run build && node --experimental-strip-types --test plugin.test.mjs loose-files.test.mjs project-importer.test.mjs",
+    "test": "npm run build && node --experimental-strip-types --test library.test.mjs plugin.test.mjs highlights.test.mjs loose-files.test.mjs project-importer.test.mjs",
     "build": "node build.mjs",
-    "test:browser": "node --test browser.test.mjs"
+    "test:browser": "node --test browser.test.mjs highlights.browser.test.mjs"
   },
   "dependencies": {
     "@noble/hashes": "2.0.1",

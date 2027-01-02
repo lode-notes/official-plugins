@@ -1,13 +1,16 @@
 {
   "id": "lode-tools.ebook-reader",
-  "name": "Ebook Reader",
+  "name": "Lode Reader",
   "author": "Lode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 15,
-  "description": "Read DRM-free EPUBs offline, resume where you stopped, and link to passages. Browse and import from Calibre on compatible desktop builds.",
-  "platforms": ["desktop"],
+  "description": "Read DRM-free EPUBs offline, resume and link to passages, or auto-scroll Markdown notes with teleprompter mirroring. Import from Calibre on compatible desktops.",
+  "platforms": ["desktop", "mobile"],
   "permissions": ["app:trusted", "attachments:read", "attachments:write", "folders:write"],
   "settings": [
+    { "id": "language", "type": "select", "label": "Auto-scroll language", "options": ["en", "ar", "bn", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt", "ru", "th", "uk", "vi", "zh-CN", "zh-TW"], "default": "en" },
+    { "id": "start-paused", "label": "Start each auto-scroll session paused", "type": "toggle", "default": false },
+    { "id": "pause-on-manual-scroll", "label": "Pause on mouse wheel or touch scrolling", "type": "toggle", "default": true },
     { "id": "text-size", "label": "Reading text size", "type": "select", "default": "100%", "options": ["85%", "100%", "115%", "130%", "150%"] },
     { "id": "show-contents", "label": "Show the table of contents when opening a book", "type": "toggle", "default": false },
     { "id": "remember-position", "label": "Remember reading position", "description": "Resume where you left off. Passage links still open at their target when this is off.", "type": "toggle", "default": true }

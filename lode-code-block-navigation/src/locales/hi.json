@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(गुमनाम)",
+  "(lambda)": "(लैम्ब्डा)",
+  "Close": "बंद करें",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "कोड ब्लॉक नेविगेशन के लिए विम कोड नेविगेशन समर्थन के साथ एक लोड बिल्ड की आवश्यकता होती है।",
+  "Code breadcrumbs": "कोड का नेविगेशन पथ",
+  "Code outline": "कोड रूपरेखा",
+  "Expand Selection by Syntax": "सिंटेक्स द्वारा चयन का विस्तार करें",
+  "Expected {token}": "अपेक्षित {token}",
+  "Jump to Function": "फ़ंक्शन पर जाएं",
+  "Line {line}": "लाइन {line}",
+  "No functions in supported code blocks": "समर्थित कोड ब्लॉक में कोई फ़ंक्शन नहीं",
+  "No functions or classes in supported code blocks.": "समर्थित कोड ब्लॉक में कोई फ़ंक्शन या क्लास नहीं।",
+  "Search functions": "फ़ंक्शन खोजें",
+  "Syntax error": "सिंटैक्स त्रुटि",
+  "Toggle Code Outline": "कोड रूपरेखा टॉगल करें",
+  "Toggle Function or Class Fold": "फ़ंक्शन या क्लास फ़ोल्ड टॉगल करें",
+  "class · line {line}": "क्लास · लाइन {line}",
+  "code symbol method outline": "कोड प्रतीक विधि की रूपरेखा",
+  "function · line {line}": "फ़ंक्शन · लाइन {line}",
+  "{scope} · Line {line}": "{scope} · लाइन {line}"
+}

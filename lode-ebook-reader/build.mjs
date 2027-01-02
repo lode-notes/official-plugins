@@ -9,6 +9,7 @@ const { id, name, author, description, version, apiVersion } = manifest;
 const tag = `lode-ebook-reader-v${version}`;
 if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag) throw new Error(`Release tag must be ${tag}.`);
 const result = await build({
+  loader: { '.css': 'text' },
   entryPoints: [fileURLToPath(url('src/plugin.ts'))], bundle: true, write: false,
   format: 'iife', target: ['chrome105', 'safari16.4'], globalName: 'LodeWebviewPlugin', minify: true,
 });

@@ -1,4 +1,5 @@
 import { archiveLink, cfiAt, type OpenBook } from './book';
+import { t } from './translate.js';
 
 const inline = new Set('a abbr b br cite code del em i kbd q s samp small span strong sub sup u var wbr'.split(' '));
 const blocks = new Set('article aside blockquote dd details div dl dt figcaption figure h1 h2 h3 h4 h5 h6 hr li main ol p pre section summary table tbody td th thead tr ul'.split(' '));
@@ -21,7 +22,7 @@ function parseChapter(markup: string) {
 export async function chapter(book: OpenBook, index: number, renderImages = false) {
   const section = book.sections[index];
   const markup = await book.loadText(section.id);
-  if (markup == null) throw new Error('Chapter file is missing.');
+  if (markup == null) throw new Error(t('Chapter file is missing.'));
   const { doc, body } = parseChapter(markup);
   const content = document.createDocumentFragment();
   const ids = new Map<string, HTMLElement>();

@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "第{number}款",
+  "Slide {number}": "演示幻灯片 {number}",
+  "Office file exceeds the scan limit": "Office 檔案超出掃描限制",
+  "Search match · Read only": "搜尋符合 · 只讀",
+  "Opening Office search match…": "在 Microsoft Office 文件中開啟搜尋結果...",
+  "This location has changed. Search again to find it.": "這個位置已經改變了。再次搜尋即可找到。",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "無法開啟該位置。检查该文件是否仍然存在并且插件具有附件读取权限。",
+  "Document preview": "文件預覽",
+  "RTF · Read only": "RTF · 唯讀",
+  "Opening rich text…": "開啟富文本...",
+  "This file is larger than the 4 MiB preview limit.": "此文件大於 4 MiB 預覽限制。",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "無法讀取該檔案。检查它是否存在并且插件具有附件读取权限。",
+  "This document has no content that can be previewed.": "該文件沒有可以預覽的內容。",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "無法預覽此 RTF。它可能已损坏或使用不受支持的格式。",
+  "Embedded image": "嵌入影像"
+}

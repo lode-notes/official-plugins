@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "الفقرة {number}",
+  "Slide {number}": "شريحة العرض {number}",
+  "Office file exceeds the scan limit": "يتجاوز ملف Office حد المسح",
+  "Search match · Read only": "بحث المباراة · للقراءة فقط",
+  "Opening Office search match…": "فتح نتيجة البحث في مستند Microsoft Office...",
+  "This location has changed. Search again to find it.": "لقد تغير هذا الموقع. ابحث مرة أخرى للعثور عليه.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "لا يمكن فتح هذا الموقع. تأكد من أن الملف لا يزال موجودًا وأن المكون الإضافي يتمتع بإمكانية الوصول لقراءة المرفقات.",
+  "Document preview": "معاينة الوثيقة",
+  "RTF · Read only": "RTF · للقراءة فقط",
+  "Opening rich text…": "جارٍ فتح النص المنسق…",
+  "This file is larger than the 4 MiB preview limit.": "هذا الملف أكبر من حد المعاينة البالغ 4 MiB.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "لا يمكن قراءة هذا الملف. تأكد من وجوده وأن المكون الإضافي لديه حق الوصول لقراءة المرفقات.",
+  "This document has no content that can be previewed.": "لا يحتوي هذا المستند على أي محتوى يمكن معاينته.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "تعذرت معاينة RTF هذا. قد يكون تالفًا أو يستخدم تنسيقًا غير مدعوم.",
+  "Embedded image": "صورة مدمجة"
+}

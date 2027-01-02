@@ -53,6 +53,15 @@ test('catalog metadata must pin the exact packaged bytes and manifest', (t) => {
   assert.throws(() => releaseListing(directory, folder, repo, manifest), /checksum/);
 });
 
+test('only the combined reader retires standalone auto-scroll', () => {
+  const scroll = { ...first, id: 'lode-tools.auto-scroll-reading', sha256: 'd'.repeat(64) };
+  const reader = { ...first, id: 'lode-tools.ebook-reader', version: '0.1.0' };
+  const catalog = { format: 1, plugins: [scroll], blocked: [] };
+  assert.ok(withListing(catalog, reader).plugins.some(p => p.id === scroll.id));
+  const merged = { ...reader, version: '0.2.0' };
+  assert.deepEqual(withListing(catalog, merged).plugins, [merged]);
+});
+
 test('publishing the merged planner retires the standalone Kanban listing without blocking installs', () => {
   const kanban = { ...first, id: 'lode-tools.kanban', version: '0.1.0' };
   const planner = { ...second, id: 'lode-tools.tasks-planning', version: '0.4.0' };
@@ -72,6 +81,17 @@ test('publishing Lode Writing Tools replaces Spell Check and retires Writing Com
   const catalog = { format: 1, plugins: [spellCheck, completions], blocked: [] };
   assert.equal(withListing(catalog, { ...merged, version: '0.1.1' }).plugins[1], completions);
   assert.deepEqual(withListing(catalog, merged), { ...catalog, plugins: [merged] });
+});
+
+test('only retire highlight sync once Import & Capture includes it', () => {
+  const catalog = { format: 1, blocked: [] };
+  const merged = { ...first, id: 'lode-tools.import-inbox', version: '0.3.0' };
+  const highlights = { ...second, id: 'lode-tools.reading-highlight-sync' };
+  const previous = { ...catalog, plugins: [merged, highlights] };
+  const scanner = { ...merged, version: '0.4.0' };
+  const combined = { ...merged, version: '0.5.0' };
+  assert.deepEqual(withListing(previous, scanner).plugins, [scanner, highlights]);
+  assert.deepEqual(withListing(previous, combined).plugins, [combined]);
 });
 
 test('publishing Import & Capture updates Import Inbox and retires both standalone listings', () => {

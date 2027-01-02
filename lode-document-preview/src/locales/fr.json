@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "Paragraphe {number}",
+  "Slide {number}": "Diapositive de présentation {number}",
+  "Office file exceeds the scan limit": "Le fichier Office dépasse la limite d'analyse",
+  "Search match · Read only": "Correspondance de recherche · Lecture seule",
+  "Opening Office search match…": "Ouverture du résultat de la recherche dans le document Microsoft Office…",
+  "This location has changed. Search again to find it.": "Cet emplacement a changé. Cherchez à nouveau pour le trouver.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "Impossible d'ouvrir cet emplacement. Vérifiez que le fichier existe toujours et que le plugin dispose d'un accès en lecture aux pièces jointes.",
+  "Document preview": "Aperçu du document",
+  "RTF · Read only": "RTF · Lecture seule",
+  "Opening rich text…": "Ouverture du texte enrichi…",
+  "This file is larger than the 4 MiB preview limit.": "Ce fichier est plus volumineux que la limite d'aperçu de 4 Mio.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "Impossible de lire ce fichier. Vérifiez qu'il existe et que le plugin dispose d'un accès en lecture aux pièces jointes.",
+  "This document has no content that can be previewed.": "Ce document n'a aucun contenu pouvant être prévisualisé.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "Impossible de prévisualiser ce RTF. Il est peut-être endommagé ou utilise un formatage non pris en charge.",
+  "Embedded image": "Image intégrée"
+}

@@ -2,10 +2,10 @@
   "id": "lode-tools.glossary",
   "name": "Linked Glossaries",
   "author": "Lode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apiVersion": 15,
   "description": "Look up definitions from linked Markdown glossary notes and automatically link terms in Reading view or with Project Publish.",
-  "platforms": ["desktop"],
+  "platforms": ["desktop", "mobile"],
   "permissions": ["app:trusted", "editor:extensions", "vault:read"],
   "settings": [
     {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../shared/translate.js';
   import { untrack } from 'svelte';
   import type { Snippet } from 'svelte';
   import { boundsFor, edgeGeometry, fitView } from './scene';
@@ -167,16 +168,16 @@
 </script>
 
 <div class="spatial">
-  <div class="tools" aria-label="View controls">
-    <button class="secondary" aria-label="Zoom out" onclick={() => zoom(.8)}>−</button>
+  <div class="tools" aria-label={t('View controls')}>
+    <button class="secondary" aria-label={t('Zoom out')} onclick={() => zoom(.8)}>−</button>
     <span>{Number((camera.scale * 100).toPrecision(3))}%</span>
-    <button class="secondary" aria-label="Zoom in" onclick={() => zoom(1.25)}>+</button>
-    <button class="secondary" onclick={fit}>Fit</button>
+    <button class="secondary" aria-label={t('Zoom in')} onclick={() => zoom(1.25)}>+</button>
+    <button class="secondary" onclick={fit}>{t('Fit')}</button>
     <span class="muted">{wheelZoom ? 'Drag to pan · Scroll to zoom' : 'Drag to pan'}</span>
     {#if graph}<span class="muted">{hardwareAcceleration && !gpuUnavailable && graphRenderer ? 'WebGL' : 'Canvas 2D'}</span>{/if}
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (The canvas region has keyboard pan and zoom and contains interactive cards.) -->
-  <div class="frame" class:dragging={!!drag} role="region" aria-label={`${label}. Arrow keys pan; plus and minus zoom; zero fits.`}
+  <div class="frame" class:dragging={!!drag} role="region" aria-label={t('{label}. Arrow keys pan; plus and minus zoom; zero fits.', { label })}
     tabindex="0" bind:this={frame} bind:clientWidth={width} bind:clientHeight={height}
     onpointerdown={begin} onpointermove={pan} onpointerup={end} onlostpointercapture={end} onkeydown={keys}>
     {#if graph}

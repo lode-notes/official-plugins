@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 import { strFromU8, strToU8 } from 'fflate';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -5,7 +6,7 @@ const values = Object.fromEntries([...alphabet].map((character, index) => [chara
 
 export function decodeBase64(input) {
   const text = input.replace(/\s/gu, '');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/u.test(text) || text.length % 4) throw new Error('Invalid attachment data.');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/u.test(text) || text.length % 4) throw new Error(t('Invalid attachment data.'));
   const size = (text.length * 3 / 4) - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0);
   const bytes = new Uint8Array(size);
   for (let index = 0, offset = 0; index < text.length; index += 4) {
@@ -35,7 +36,7 @@ export function encodeBase64(bytes) {
 
 export function decodeText(bytes) {
   const text = strFromU8(bytes);
-  if (!equalBytes(bytes, strToU8(text))) throw new Error('Save text exports as UTF-8 and try again.');
+  if (!equalBytes(bytes, strToU8(text))) throw new Error(t('Save text exports as UTF-8 and try again.'));
   return text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n');
 }
 

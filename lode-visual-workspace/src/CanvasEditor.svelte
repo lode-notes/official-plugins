@@ -19,7 +19,8 @@
     drafts: Map<string, CanvasDraft>; clipboard: Writable<CanvasScene | undefined>; onpreview: () => void;
   } = $props();
 
-  const t = (message: string) => host.t?.(message) ?? message;
+  const t = (message: string, values?: Record<string, string>) =>
+    host.t?.(message, values) ?? message.replace(/\{(\w+)\}/g, (match, key) => values?.[key] ?? match);
   const arrangements: { action: Arrangement; label: string }[] = [
     { action: 'left', label: t('Align left') }, { action: 'center', label: t('Align horizontal centers') },
     { action: 'right', label: t('Align right') }, { action: 'top', label: t('Align top') },
@@ -119,7 +120,7 @@
     clearTimeout(timer);
     if (!draft || draft.scene === draft.saved && !draft.pending) return;
     const current = draft;
-    status = 'Saving…';
+    status = t('Saving…');
     saveError = '';
     try {
       await saveCanvasDraft(files, current);
@@ -321,7 +322,7 @@
     try {
       const name = host.fileName(path).replace(/\.canvas$/iu, ' copy.canvas');
       const file = new File([writeCanvasDocument(original.document, scene)], name, { type: 'application/json' });
-      if (file.size > canvasLimit) throw new Error('A Canvas file can be up to 8 MiB.');
+      if (file.size > canvasLimit) throw new Error(t('A Canvas file can be up to 8 MiB.'));
       const copyPath = await files.importFile(host.parentPath(path), file);
       if (original.scene === scene && drafts.get(path) === original) drafts.delete(path);
       context.open(copyPath);
@@ -341,31 +342,31 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (shortcuts are scoped to the focused editor) -->
-<div class="canvas-editor" role="region" aria-label={`${host.fileName(path)} editor`} onkeydown={keyboard}>
+<div class="canvas-editor" role="region" aria-label={t('{name} editor', { name: host.fileName(path) })} onkeydown={keyboard}>
   <header class="toolbar">
     <strong>{host.fileName(path)}</strong>
-    <button type="button" class="secondary" disabled={converting} onclick={onpreview}>Preview</button>
+    <button type="button" class="secondary" disabled={converting} onclick={onpreview}>{t('Preview')}</button>
     {#if ready}
-      <button type="button" class="secondary" aria-label="Add text card" disabled={!hasRoom(1)} onclick={() => addCard('text')}>Text</button>
-      <button type="button" class="secondary" aria-label="Add file card" disabled={!hasRoom(1)} onclick={() => addCard('file')}>File</button>
-      <button type="button" class="secondary" aria-label="Add link card" disabled={!hasRoom(1)} onclick={() => addCard('link')}>Link</button>
-      <button type="button" class="secondary" aria-label="Add group" disabled={!hasRoom(1)} onclick={() => addCard('group')}>Group</button>
-      <button type="button" class="secondary" disabled={!previous.length} onclick={() => history()}>Undo</button>
-      <button type="button" class="secondary" disabled={!next.length} onclick={() => history(true)}>Redo</button>
-      <button type="button" class="secondary" disabled={!pickedNodes.length && !pickedEdges.length} onclick={removeSelection}>Delete</button>
-      <button type="button" class="secondary" disabled={status !== 'Unsaved changes'} onclick={persist}>Save</button>
+      <button type="button" class="secondary" aria-label={t('Add text card')} disabled={!hasRoom(1)} onclick={() => addCard('text')}>{t('Text')}</button>
+      <button type="button" class="secondary" aria-label={t('Add file card')} disabled={!hasRoom(1)} onclick={() => addCard('file')}>{t('File')}</button>
+      <button type="button" class="secondary" aria-label={t('Add link card')} disabled={!hasRoom(1)} onclick={() => addCard('link')}>{t('Link')}</button>
+      <button type="button" class="secondary" aria-label={t('Add group')} disabled={!hasRoom(1)} onclick={() => addCard('group')}>{t('Group')}</button>
+      <button type="button" class="secondary" disabled={!previous.length} onclick={() => history()}>{t('Undo')}</button>
+      <button type="button" class="secondary" disabled={!next.length} onclick={() => history(true)}>{t('Redo')}</button>
+      <button type="button" class="secondary" disabled={!pickedNodes.length && !pickedEdges.length} onclick={removeSelection}>{t('Delete')}</button>
+      <button type="button" class="secondary" disabled={status !== 'Unsaved changes'} onclick={persist}>{t('Save')}</button>
       <button type="button" class="secondary" disabled={!nodes.length} onclick={exportPng}>{t('Export PNG')}</button>
       <span role="status" class="save-status">{status}</span>
     {/if}
   </header>
-  {#if loading}<p role="status">Loading canvas…</p>{/if}
+  {#if loading}<p role="status">{t('Loading canvas…')}</p>{/if}
   {#if loadError}<p role="alert">{loadError}</p>{/if}
   {#if conversionError}<p role="alert">{conversionError}</p>{/if}
   {#if exportError}<p role="alert">{exportError}</p>{/if}
   {#if saveError}
     <div class="save-error" role="alert">
-      <span>Canvas changes could not be saved. {saveError}</span>
-      <button type="button" class="secondary" disabled={copying} onclick={saveCopy}>Save as a new canvas</button>
+      <span>{t('Canvas changes could not be saved.')} {saveError}</span>
+      <button type="button" class="secondary" disabled={copying} onclick={saveCopy}>{t('Save as a new canvas')}</button>
     </div>
   {/if}
   {#if ready}
@@ -399,12 +400,12 @@
     </div>
     {#if pickedCard || pickedEdge}
       {@const color = field((pickedCard ?? pickedEdge)?.color)}
-      <div class="inspector" role="group" aria-label="Canvas selection properties">
+      <div class="inspector" role="group" aria-label={t('Canvas selection properties')}>
         {#if pickedCard}
           {@const card = pickedCard}
           {#key card.id}
             {#if card.type === 'text'}
-              <label>Card text<textarea rows="3" value={field(card.text)} onchange={(event) => editCard(card.id, 'text', event.currentTarget.value)}></textarea></label>
+              <label>{t('Card text')}<textarea rows="3" value={field(card.text)} onchange={(event) => editCard(card.id, 'text', event.currentTarget.value)}></textarea></label>
               {#if field(card.text).trim()}
                 <form class="convert-note" onsubmit={(event) => convertToNote(event, card)}>
                   <label>{t('Note name')}<input type="text" name="noteName" required maxlength="100" disabled={converting} /></label>
@@ -412,7 +413,7 @@
                 </form>
               {/if}
             {:else if card.type === 'file'}
-              <label>Project file<input type="text" list={fileListId} value={field(card.file)}
+              <label>{t('Project file')}<input type="text" list={fileListId} value={field(card.file)}
                 onchange={(event) => {
                   const input = event.currentTarget;
                   if (!input.value || paths.has(input.value)) editCard(card.id, 'file', input.value);
@@ -442,16 +443,16 @@
           {/key}
         {:else if pickedEdge}
           {@const edge = pickedEdge}
-          <label>Connection label<input type="text" value={field(edge.label)} onchange={(event) => editEdge(edge.id, 'label', event.currentTarget.value || undefined)} /></label>
-          <label class="check"><input type="checkbox" checked={edge.fromEnd === 'arrow'} onchange={(event) => editEdge(edge.id, 'fromEnd', event.currentTarget.checked ? 'arrow' : 'none')} /> Start arrow</label>
-          <label class="check"><input type="checkbox" checked={edge.toEnd === 'arrow' || edge.toEnd === undefined} onchange={(event) => editEdge(edge.id, 'toEnd', event.currentTarget.checked ? 'arrow' : 'none')} /> End arrow</label>
+          <label>{t('Connection label')}<input type="text" value={field(edge.label)} onchange={(event) => editEdge(edge.id, 'label', event.currentTarget.value || undefined)} /></label>
+          <label class="check"><input type="checkbox" checked={edge.fromEnd === 'arrow'} onchange={(event) => editEdge(edge.id, 'fromEnd', event.currentTarget.checked ? 'arrow' : 'none')} /> {t('Start arrow')}</label>
+          <label class="check"><input type="checkbox" checked={edge.toEnd === 'arrow' || edge.toEnd === undefined} onchange={(event) => editEdge(edge.id, 'toEnd', event.currentTarget.checked ? 'arrow' : 'none')} /> {t('End arrow')}</label>
         {/if}
-        <label>Color<select value={color} onchange={(event) => {
+        <label>{t('Color')}<select value={color} onchange={(event) => {
           const value = event.currentTarget.value || undefined;
           if (pickedCard) editCard(pickedCard.id, 'color', value);
           else if (pickedEdge) editEdge(pickedEdge.id, 'color', value);
         }}>
-          <option value="">Default</option>
+          <option value="">{t('Default')}</option>
           {#each ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Purple'] as name, index (name)}
             <option value={String(index + 1)}>{name}</option>
           {/each}

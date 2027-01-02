@@ -32,12 +32,19 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
           '00 Inline board.md': '# Board note\n\n::: ' + inlineBoard +
             '\n## Queue\n- [x] Release #work\n    Keep this detail.\n\n## Done\n:::\n\nKeep this paragraph.\n',
         } : {}),
-        '00 Dashboard.md': '# Task dashboard\n\n' + fence + 'tasks\nnot done\nis not blocked\n' + fence + '\n',
+        '00 Dashboard.md': '# Task dashboard\n\n[Work tasks](lode://plugin/lode-tools.tasks-planning/tasks?q=not+done%0Apath+includes+Work.md)\n\n' + fence + 'tasks\nnot done\nis not blocked\n' + fence + '\n' +
+          (timeline ? '\n' + fence + 'objects\n#team rel:owns\n' + fence + '\n' : ''),
         'Work.md': '# Work\n\n- [ ] Draft 🆔 draft\n- [ ] Review ⛔ draft 🔁 every week 📅 2026-12-15\n' +
           '- [ ] Editorial 🔁 every month 📅 2026-12-20\n',
          'Board.md': '---\nkanban-plugin: board\n---\n\n## Backlog\n\n- [ ] First\n- [ ] Second\n    Details\n\n## Done\n\n**Complete**\n',
         'Calendar.md': '# Calendar fixture\n\n- [ ] **Send** 📅 2026-12-10 [Scheduled ::  2026-12-10 ] 🛫 2026-12-10 ^send\n',
         ...(timeline ? {
+          'Project schema.md': '---\naliases: ["#project"]\nlode-tag-schema:\n  fields:\n    status: [open, closed]\n    owner: text\n  required: [owner]\n  links:\n    owner: person\n---',
+          'Review.md': '---\nstatus: pending\nowner: "[[Launch]]"\n---\n#project',
+          'Projects.md': '- #team [name:: Jo] owns:: [[Launch]]\n\n' + fence + 'records\n- type: project\n  name: Launch\n  cites: "[[Work]]"\n' + fence,
+          'Decisions.base': "filters: 'meeting == true'\nviews:\n  - type: lode-tools.tasks-planning:records\n    name: Decisions\n",
+          'Meeting.md': '---\nmeeting: true\n---\n' + fence + 'records\n- type: decision\n  owner: Kim\n  votes: 2\n  accepted: false\n- type: issue\n  owner: Lee\n' + fence,
+          'Excluded.md': fence + 'records\n- type: issue\n  owner: Other\n' + fence,
           'Follow-ups.base': "filters: 'timeline_record == true'\nviews:\n  - type: lode-tools.tasks-planning:contact-timeline\n    name: Follow-ups\n",
           'Client.md': '---\ntimeline_record: true\npeople: ["[[Dana]]"]\ndue: 2026-12-17\n---',
           'Dana.md': '---\ntimeline_record: true\n---',
@@ -56,7 +63,7 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
       };
       localStorage.setItem('lode.guided-tour.v1', 'seen');
       localStorage.setItem('lode.built-in-settings.v1.' + JSON.stringify([root, 'tasks']),
-        JSON.stringify({ inbox: 'Planning/Tasks.md', view: 'calendar', weekStart: 0 }));
+        JSON.stringify({ inbox: 'Planning/Tasks.md', view: 'calendar', weekStart: 0, states: ['Blocked', 'Waiting for review'] }));
       localStorage.setItem('lode.community-plugin-grants.v1', JSON.stringify([{
         project: root, id: manifest.id, fingerprint: sha256,
         permissions: manifest.permissions.filter((permission) =>
@@ -136,9 +143,9 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
       };
     }, { manifest: bundle.manifest, webview: bundle.webview, sha256: entry.sha256, mobile, modify, timeline, read, inlineBoard });
     await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded', timeout: 35_000 });
-    await page.getByRole('button', { name: 'Open project', exact: true }).first().click();
-    await page.getByRole('button', { name: mobile ? 'Tasks fixture' : 'Open folder…', exact: true }).click();
-    await page.waitForFunction(() => window.plannerActivation, undefined, { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Open project', exact: true }).first().click({ timeout: 35_000 });
+    await (mobile ? page : page.getByRole('dialog')).getByRole('button', { name: mobile ? 'Tasks fixture' : 'Open folder…', exact: true }).click();
+    await page.waitForFunction(() => window.plannerActivation, undefined, { timeout: 35_000 });
     assert.equal(await page.evaluate(() => window.plannerActivation), 'ready');
     assert.equal(await page.evaluate(() => window.plannerPlatform), mobile ? 'mobile' : 'desktop');
 
@@ -153,6 +160,45 @@ async function withPlanner({ mobile = false, modify = true, timeline = false, re
     await browser?.close();
     await server.close();
   }
+}
+
+test('meeting notes opens alongside planner and review commands', () =>
+  withPlanner({}, async (page, run) => {
+    await run('Open calendar for meeting notes');
+    await page.getByLabel('Calendar export (.ics)').setInputFiles({
+      name: 'planning.ics', mimeType: 'text/calendar',
+      buffer: Buffer.from('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:planning\r\nDTSTART:20270104T120000Z\r\nSUMMARY:Planning meeting\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'),
+    });
+    await page.getByRole('option', { name: /Planning meeting/ }).waitFor({ state: 'attached' });
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Command palette', exact: true }).click();
+    const search = page.getByRole('combobox', { name: 'Search the command palette' });
+    for (const title of ['Mark reviewed', 'Open task planner']) {
+      await search.fill('>' + title);
+      await page.getByRole('option').getByText(title, { exact: true }).waitFor();
+    }
+  }));
+
+for (const mobile of [false, true]) {
+  test(`task page on ${mobile ? 'mobile' : 'desktop'}`, () =>
+    withPlanner({ mobile, modify: false }, async (page, run) => {
+      const query = 'not done\npath includes Work.md';
+      if (mobile) {
+        await run('Open task page');
+        await page.locator('.task-page textarea').fill(query);
+      } else {
+        await run('Switch to Read');
+        await page.getByText('Work tasks', { exact: true }).click();
+      }
+      const tab = page.locator('.task-page');
+      await tab.getByText('Draft', { exact: true }).waitFor();
+      assert.equal(await tab.locator('textarea').inputValue(), query);
+      assert.equal(await tab.getByRole('checkbox').count(), 3);
+      await tab.getByRole('button', { name: 'Save', exact: true }).click();
+      await tab.locator('textarea').fill('description includes Editorial');
+      await tab.getByText('not done · path includes Work.md').click();
+      assert.equal(await tab.locator('textarea').inputValue(), query);
+    }));
 }
 
 for (const { mobile, name } of [
@@ -185,6 +231,50 @@ for (const { mobile, name } of [
 }
 
 for (const mobile of [false, true]) {
+  test(`index inspector follows a task into the editor on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
+    withPlanner({ mobile, modify: false }, async (page, run) => {
+      await run('Browse index');
+      const view = page.locator('.index-inspector');
+      await view.getByLabel('Text or path').fill('Editorial');
+      await view.getByText(/"due": "2026-12-20"/).waitFor();
+      await view.getByRole('button', { name: /Open source/ }).click();
+      await page.locator('.cm-content').getByText(/Editorial/).first().click();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await run('Inspect at cursor');
+      assert.match(await view.innerText(), /"due": "2026-12-20"/);
+      await view.getByText('Browse indexed note').click();
+      await view.getByLabel('Record type').selectOption('task');
+      assert.equal(await view.locator('.results button').count(), 3);
+    }));
+  test(`schema validation checks typed links and jumps to a missing field on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
+    withPlanner({ mobile, timeline: true, modify: false }, async (page, run) => {
+      await run('Validate tag schemas');
+      const view = page.locator('.schema-report');
+      await view.getByText(/Link points to the wrong type/).waitFor();
+      await view.getByText(/Invalid field value/).waitFor();
+      await view.getByLabel('Filter issues').fill('Projects.md');
+      await view.getByText(/Required field is missing/).click();
+      await page.locator('.cm-content').getByText(/owns/).first().waitFor();
+    }));
+  test(`object explorer follows labeled edges on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
+    withPlanner({ mobile, timeline: true }, async (page, run) => {
+      if (!mobile) {
+        await run('Switch to Read');
+        await page.locator('.object-explorer.embedded .source').getByText(/Projects.md/).waitFor();
+        await run('Switch to Live Preview');
+      }
+      await run('Open object explorer');
+      const view = page.locator('.object-explorer:not(.embedded)');
+      await view.getByLabel('Query objects').fill('kind:bullet #team');
+      await view.getByText('owns', { exact: true }).waitFor();
+      await view.getByRole('button', { name: 'Launch', exact: true }).click();
+      await view.getByText('cites', { exact: true }).waitFor();
+      await view.getByRole('button', { name: 'Jo', exact: true }).click();
+      await view.locator('.center').click();
+      await page.locator('.cm-content').getByText(/owns/).first().waitFor();
+    }));
   test(`contact timeline shows linked activity and task reasons on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
     withPlanner({ mobile, timeline: true }, async (page, run) => {
       await page.clock.setFixedTime(new Date(2026, 11, 10, 12));
@@ -205,6 +295,61 @@ for (const mobile of [false, true]) {
       await page.locator('[data-note-path="Reply.md"] .cm-content').waitFor();
     }));
 }
+
+for (const mobile of [false, true]) {
+  test(`records expand filtered notes and edit typed fields on ${mobile ? 'mobile' : 'desktop'}`, { timeout: 60_000 }, () =>
+    withPlanner({ mobile, timeline: true }, async (page, run) => {
+      await run('Open Base · Decisions');
+      const view = page.locator('.record-view');
+      await view.getByText('Lee', { exact: true }).waitFor();
+      assert.equal(await view.locator('tbody tr').count(), 2);
+      await view.getByLabel('Record type', { exact: true }).selectOption('decision');
+      await view.getByRole('button', { name: 'Edit', exact: true }).click();
+      await view.getByLabel('owner').fill('Alex');
+      await view.getByLabel('accepted').check();
+      await view.getByLabel('votes').fill('5');
+      await view.getByRole('button', { name: 'Save' }).click();
+      await view.getByText('Alex', { exact: true }).waitFor();
+      assert.match(await page.evaluate(() => window.readNote('Meeting.md')), /owner: "Alex"\n  votes: 5\n  accepted: true\n- type: issue\n  owner: Lee/);
+    }));
+}
+
+for (const modify of [true, false]) {
+  test(`record creation with modify=${modify}`, { timeout: 60_000 }, () =>
+    withPlanner({ modify }, async (page, run) => {
+      const before = await page.evaluate(() => window.readNote('00 Dashboard.md'));
+      await run('Edit note records');
+      const view = page.locator('.record-view');
+      await view.getByText('Add record').click();
+      await view.getByLabel('owner').fill('Jo');
+      await view.getByText('Save', { exact: true }).click();
+      if (modify) {
+        await view.getByText('Jo', { exact: true }).waitFor();
+        assert.ok((await page.evaluate(() => window.readNote('00 Dashboard.md'))).startsWith(before));
+      } else {
+        await view.getByRole('alert').waitFor();
+        assert.equal(await page.evaluate(() => window.readNote('00 Dashboard.md')), before);
+      }
+    }));
+}
+
+test('planner explains denied note access', () =>
+  withPlanner({ read: false }, async (page, run) => {
+    await run('Open task planner');
+    await page.getByRole('dialog').getByText('Allow note access to load project data.', { exact: true }).waitFor();
+  }));
+
+test('task page respects denied note access', () =>
+  withPlanner({ read: false }, async (page, run) => {
+    await run('Open task page');
+    await page.getByText('Allow note access to load project data.', { exact: true }).waitFor();
+  }));
+
+test('schema validation respects denied note access', { timeout: 60_000 }, () =>
+  withPlanner({ read: false }, async (page, run) => {
+    await run('Validate tag schemas');
+    await page.getByText('Allow note access to load project data.', { exact: true }).waitFor();
+  }));
 
 test('contact timeline respects a denied note read grant', { timeout: 60_000 }, () =>
   withPlanner({ timeline: true, read: false }, async (page, run) => {
@@ -322,6 +467,31 @@ test('calendar drops update only the date represented by the dragged task or dat
     await cell(13, 1).click();
     await card.getByText('Starts', { exact: true }).waitFor();
   }));
+
+for (const mobile of [false, true]) {
+  test(`custom states on ${mobile ? 'mobile' : 'desktop'}`, () =>
+    withPlanner({ mobile }, async (page, run) => {
+      await run('Browse index');
+      const view = page.locator('.index-inspector');
+      await view.getByLabel('Text or path').fill('Editorial');
+      await view.getByRole('button', { name: /Open source/ }).click();
+      await page.locator('.cm-content').getByText(/Editorial/).first().click();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await run('Cycle task status');
+      await run('Cycle task status');
+      await page.waitForFunction(() => window.readNote('Work.md').includes('[state:: Blocked]'));
+      await run('Open task planner');
+      const planner = page.getByRole('dialog', { name: 'Tasks and Planning', exact: true });
+      await planner.getByRole('button', { name: 'Kanban', exact: true }).click();
+      const card = planner.getByRole('list', { name: 'Blocked tasks', exact: true });
+      await card.getByLabel('Status for Editorial').selectOption({ label: 'Waiting for review' });
+      await planner.getByLabel('Filter by task state').selectOption({ label: 'Waiting for review' });
+      await planner.getByRole('list', { name: 'Waiting for review tasks' }).getByText('Editorial', { exact: true }).waitFor();
+      assert.equal(await planner.locator('.task-card').count(), 1);
+    }));
+}
 
 test('planner Kanban edits the source task and remembers card order after reopening', { timeout: 60_000 }, () =>
   withPlanner({}, async (page, run) => {

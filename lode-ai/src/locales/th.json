@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "บรรทัดคำสั่ง (เอาต์พุตข้อความ)",
+  "Command line (JSON output)": "บรรทัดคำสั่ง (เอาต์พุต JSON)",
+  "Download command-line script": "ดาวน์โหลดสคริปต์บรรทัดคำสั่ง",
   "AI search answer": "คำตอบการค้นหา AI",
   "Action": "การดำเนินการ",
   "After": "หลังจาก",
@@ -98,5 +101,15 @@
   "Waiting": "กำลังรอ",
   "Workflow progress": "ความคืบหน้าของขั้นตอนการทำงาน",
   "Workflow: {name}. Numbered steps run in order.": "ขั้นตอนการทำงาน: {name} ขั้นตอนที่เป็นตัวเลขดำเนินไปตามลำดับ",
-  "{path}, line {line}": "{path}, เส้น {line}"
+  "{path}, line {line}": "{path}, เส้น {line}",
+  "Entire project": "ทั้งโครงการ",
+  "New note and edit proposals are allowed.": "อนุญาตให้บันทึกใหม่และแก้ไขข้อเสนอได้",
+  "New note proposals are allowed.": "อนุญาตให้เสนอข้อเสนอบันทึกใหม่ได้",
+  "Read-only access.": "การเข้าถึงแบบอ่านอย่างเดียว",
+  "Daily note for {date}": "บันทึกประจำวันสำหรับวันที่ {date}",
+  "Batch · Notes: {count}": "ชุด · หมายเหตุ: {count}",
+  "Edits and drafts": "การแก้ไขและฉบับร่าง",
+  "Drafts": "ร่างจดหมาย",
+  "Read only": "อ่านอย่างเดียว",
+  "PDF attachments": "ไฟล์แนบ PDF"
 }

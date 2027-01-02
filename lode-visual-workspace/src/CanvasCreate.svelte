@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../shared/translate.js';
   import type { ProjectFiles, VisualWorkspaceHost } from './host';
 
   let { files, host, folder, close }: { files: ProjectFiles; host: VisualWorkspaceHost; folder: string; close: () => void } = $props();
@@ -9,7 +10,7 @@
   async function create(event: SubmitEvent) {
     event.preventDefault();
     const title = name.trim().replace(/\.canvas$/iu, '');
-    if (!title || /[\\/]/u.test(title)) { error = 'Enter a Canvas filename.'; return; }
+    if (!title || /[\\/]/u.test(title)) { error = t('Enter a Canvas filename.'); return; }
     if (pending) return;
     pending = true;
     error = '';
@@ -24,12 +25,12 @@
 </script>
 
 <form onsubmit={create}>
-  <label>Canvas name <input required maxlength="100" type="text" bind:value={name} /></label>
-  <small>Location · {folder || 'Project root'}</small>
+  <label>{t('Canvas name')} <input required maxlength="100" type="text" bind:value={name} /></label>
+  <small>{t('Location ·')} {folder || 'Project root'}</small>
   {#if error}<p role="alert">{error}</p>{/if}
   <div class="actions">
-    <button type="button" class="secondary" disabled={pending} onclick={close}>Cancel</button>
-    <button type="submit" disabled={pending || !name.trim()}>Create canvas</button>
+    <button type="button" class="secondary" disabled={pending} onclick={close}>{t('Cancel')}</button>
+    <button type="submit" disabled={pending || !name.trim()}>{t('Create canvas')}</button>
   </div>
 </form>
 

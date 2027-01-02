@@ -1,5 +1,6 @@
 import { completionRange } from './citations.js';
 import { libraryLimit, libraryPath, parseLibrary, searchIndex, suggestions } from './library.js';
+import { translator } from './translate.js';
 
 export function activate(api) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -8,13 +9,15 @@ export function activate(api) {
   let nextCheck = 0;
 
   async function refresh() {
-    const path = libraryPath(api.settings);
+    const language = api.settings.language;
+    const t = translator(language);
+    const path = libraryPath(api.settings, t);
     const version = await api.files.attachmentVersion(path);
-    if (cache?.path === path && cache.version === version) return cache;
+    if (cache?.path === path && cache.version === version && cache.language === language) return cache;
     const bytes = await api.files.read(path);
     if (bytes.byteLength > libraryLimit) return undefined;
     if (version !== await api.files.attachmentVersion(path)) return undefined;
-    return { path, version, index: searchIndex(parseLibrary(decoder.decode(bytes))) };
+    return { path, version, language, index: searchIndex(parseLibrary(decoder.decode(bytes), t), t) };
   }
 
   async function getIndex() {

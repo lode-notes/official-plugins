@@ -1,3 +1,5 @@
+import { t } from './translate.js';
+
 export interface Cue {
   start: number;
   end: number;
@@ -48,15 +50,16 @@ export function parseTranscript(source: string): Cue[] {
 const originalNote = '\nNOTE Lode transcript original v1\n';
 
 export function editableTranscript(source: string) {
-  const marker = source.indexOf(originalNote);
-  const current = marker < 0 ? source : source.slice(0, marker);
+  // A cue can itself say "NOTE Lode transcript original v1".
+  const marker = source.indexOf('\n' + originalNote);
+  const current = marker < 0 ? source : source.slice(0, marker + 1);
   const cues = parseTranscript(current);
   // The playback parser also accepts richer formats that cannot be saved losslessly.
   if (!cues.length || toVtt(cues) !== current) return;
   let original = current;
   if (marker >= 0) {
     try {
-      const saved: unknown = JSON.parse(source.slice(marker + originalNote.length));
+      const saved: unknown = JSON.parse(source.slice(marker + 1 + originalNote.length));
       if (typeof saved !== 'string') return;
       original = saved;
     } catch { return; }
@@ -69,7 +72,7 @@ export function editableTranscript(source: string) {
 
 export function correctCue(transcript: NonNullable<ReturnType<typeof editableTranscript>>, index: number, text: string) {
   text = text.replace(/\s+/gu, ' ').trim();
-  if (!text || text.includes('\0')) throw new Error('Enter valid text for this cue.');
+  if (!text || text.includes('\0')) throw new Error(t('Enter valid text for this cue.'));
   const current = toVtt(transcript.cues.map((cue, row) => row === index ? { ...cue, text } : cue));
   if (current === transcript.current) return;
   if (current === transcript.original) return current;

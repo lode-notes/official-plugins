@@ -1,4 +1,5 @@
 import { EMFJS, RTFJS, WMFJS } from 'rtf.js';
+import { t } from './translate.js';
 
 const tags = new Set(['div', 'span', 'br', 'img']);
 const styles = [
@@ -18,7 +19,7 @@ function copyContent(node: Node, parent: HTMLElement) {
     const src = node.getAttribute('src') ?? '';
     if (!/^data:image\/(?:png|jpeg);base64,/.test(src)) return;
     copy.src = src;
-    copy.alt = 'Embedded image';
+    copy.alt = t('Embedded image');
     copy.decoding = 'async';
   }
   for (const property of styles) {

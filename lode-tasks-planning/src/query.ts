@@ -1,5 +1,6 @@
 import { shiftDay, tagKey, tagName, templateDate } from './markdown';
-import { taskPriorities, taskStatuses } from './metadata';
+import { t } from './translate.js';
+import { displayStatus, taskPriorities, statusLabel } from './metadata';
 import { taskDate } from './recurrence';
 import type { PlannedTask } from './tasks';
 import { compareTasks } from './timeline';
@@ -22,7 +23,7 @@ const values: Record<string, Value> = {
   folder: (task) => folder(task.path),
   filename: (task) => filename(task.path),
   priority: (task) => taskPriorities.findIndex(({ id }) => id === task.priority),
-  status: (task) => taskStatuses.findIndex(({ id }) => id === task.status),
+  status: (task) => ({ todo: '0', doing: '1', done: '3' } as Record<string, string>)[task.status] ?? '2' + task.status,
 };
 const dateNames = 'due|scheduled|start|done|created';
 const dateName = (name: string) => dateFields[name as keyof typeof dateFields];
@@ -40,7 +41,7 @@ function queryDate(input: string, today: string) {
     const shifted = templateDate(shiftDay(date, shift));
     if (taskDate(shifted)) return shifted;
   }
-  throw new Error('Use a date like 2026-12-31, today, tomorrow, or in 7 days.');
+  throw new Error(t('Use a date like 2026-12-31, today, tomorrow, or in 7 days.'));
 }
 
 function testDate(date: string | undefined, mode: string | undefined, boundary: string) {
@@ -54,6 +55,7 @@ function testDate(date: string | undefined, mode: string | undefined, boundary: 
 
 function filterLine(line: string, origin: string, today: string): Filter {
   const text = line.toLowerCase();
+  if (text.startsWith('status is ')) return task => statusLabel(task.status).toLowerCase() === text.slice(10);
   switch (text) {
     case 'not done': return (task) => !task.checked;
     case 'done': return (task) => task.checked;
@@ -84,13 +86,13 @@ function filterLine(line: string, origin: string, today: string): Filter {
     const positive = action !== 'does not include';
     if (field === 'tag' || field === 'tags') {
       const name = tagName(needle);
-      if (!name) throw new Error('Enter a tag like #work or #work/review.');
+      if (!name) throw new Error(t('Enter a tag like #work or #work/review.'));
       const key = tagKey(name);
       return (task) => task.tags.some((tag) => tag === key || tag.startsWith(key + '/')) === positive;
     }
     return (task) => String(values[field](task)).toLowerCase().includes(needle) === positive;
   }
-  throw new Error('Unknown task query instruction: ' + line);
+  throw new Error(t('Unknown task query instruction: {line}', { line }));
 }
 
 function compareValues(left: ReturnType<Value>, right: ReturnType<Value>, reverse: boolean) {
@@ -103,9 +105,9 @@ function compareValues(left: ReturnType<Value>, right: ReturnType<Value>, revers
 
 function groupLabel(field: string, task: PlannedTask) {
   if (field === 'priority') return taskPriorities[values.priority(task) as number].label;
-  if (field === 'status') return taskStatuses[values.status(task) as number].label;
-  if (field === 'folder') return folder(task.path) || 'Project root';
-  return String(values[field](task) ?? 'No date');
+  if (field === 'status') return displayStatus(task.status);
+  if (field === 'folder') return folder(task.path) || t('Project root');
+  return String(values[field](task) ?? t('No date'));
 }
 
 export function parseTaskQuery(source: string, origin: string, today = templateDate(new Date())) {
@@ -124,16 +126,16 @@ export function parseTaskQuery(source: string, origin: string, today = templateD
       if (sort && Object.hasOwn(values, sort[1].toLowerCase())) {
         sorts.push({ value: values[sort[1].toLowerCase()], reverse: Boolean(sort[2]) });
       } else if (grouping && /^(?:path|folder|filename|status|priority|due|scheduled|start|done|created)$/iu.test(grouping[1])) {
-        if (group) throw new Error('Use one group by instruction per query.');
+        if (group) throw new Error(t('Use one group by instruction per query.'));
         group = { field: grouping[1].toLowerCase(), reverse: Boolean(grouping[2]) };
       } else if (cap) {
         limit = Number(cap[1]);
-        if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Enter a positive whole number for the task limit.');
+        if (!Number.isSafeInteger(limit) || limit < 1) throw new Error(t('Enter a positive whole number for the task limit.'));
       } else {
         filters.push(filterLine(line, origin, today));
       }
     } catch (error) {
-      throw new Error('Line ' + (index + 1) + ' · ' + (error instanceof Error ? error.message : String(error)));
+      throw new Error(t('Line {line} · {reason}', { line: index + 1, reason: error instanceof Error ? error.message : String(error) }));
     }
   }
 

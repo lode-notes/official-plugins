@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { ProjectGitHost } from './host';
 
 export interface Change {
@@ -92,7 +93,7 @@ export function gitClient(host: ProjectGitHost, signal: AbortSignal) {
     commitMerge: (indexKey: string) => request<string>({ kind: 'commitMerge', indexKey }),
     async noteRevision(id: string, path: string) {
       const { revision } = await request<Diff>({ kind: 'diff', source: { kind: 'commit', id }, path, includeRevision: true });
-      if (typeof revision !== 'string') throw new Error('The Git helper did not return a note revision.');
+      if (typeof revision !== 'string') throw new Error(t('The Git helper did not return a note revision.'));
       return revision;
     },
     stage: (path: string, add: boolean) => request<null>({ kind: add ? 'stage' : 'unstage', path }),

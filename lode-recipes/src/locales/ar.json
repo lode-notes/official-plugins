@@ -1,0 +1,11 @@
+{
+  "1 serving": "عنصر واحد (وحدة عرض/تقديم)",
+  "Directions": "الإرشادات",
+  "One fewer serving": "تقليل الحصة بمقدار واحدة",
+  "One more serving": "زيادة الحصة بمقدار واحدة",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "تحتاج الوصفة إلى عنوان وسطر يبدأ بـ «Servings:» (1–{max}) ومكون واحد على الأقل.",
+  "Reset servings": "إعادة ضبط الحصص",
+  "{count} fewer servings": "{count} حصص أقل",
+  "{count} more servings": "{count} حصص أكثر",
+  "{count} servings": "{count} حصص"
+}

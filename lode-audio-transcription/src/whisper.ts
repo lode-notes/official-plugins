@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Cue } from './transcript';
+import { t } from './translate.js';
 
 interface Asset {
   url: string;
@@ -27,15 +28,15 @@ export async function whisperInstalled() {
 }
 
 async function verify(asset: Asset, bytes: ArrayBuffer) {
-  if (bytes.byteLength !== asset.size) throw new Error('The Whisper download has the wrong size.');
+  if (bytes.byteLength !== asset.size) throw new Error(t('The Whisper download has the wrong size.'));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  if (hex !== asset.sha256) throw new Error('The Whisper download failed its integrity check.');
+  if (hex !== asset.sha256) throw new Error(t('The Whisper download failed its integrity check.'));
 }
 
 export async function downloadWhisper(cancel: AbortSignal, progress: (percent: number) => void) {
   const offline = new AbortController();
-  const offlineError = new Error('Turn off Lode’s Offline mode to download Whisper.');
+  const offlineError = new Error(t('Turn off Lode’s Offline mode to download Whisper.'));
   const signal = AbortSignal.any([cancel, offline.signal]);
   const unlisten = isTauri() ? await listen<boolean>('offline-mode-changed', ({ payload }) => {
     if (payload) offline.abort(offlineError);
@@ -49,7 +50,7 @@ export async function downloadWhisper(cancel: AbortSignal, progress: (percent: n
       signal.throwIfAborted();
       if (!await cache.match(asset.url)) {
         const response = await fetch(asset.url, { signal, credentials: 'omit' });
-        if (!response.ok || !response.body) throw new Error(`Whisper download failed (HTTP ${response.status}).`);
+        if (!response.ok || !response.body) throw new Error(t('Whisper download failed (HTTP {status}).', { status: response.status }));
         const buffer = new Uint8Array(asset.size);
         const reader = response.body.getReader();
         let offset = 0;
@@ -61,7 +62,7 @@ export async function downloadWhisper(cancel: AbortSignal, progress: (percent: n
               finished = true;
               break;
             }
-            if (offset + value.length > buffer.length) throw new Error('The Whisper download is larger than expected.');
+            if (offset + value.length > buffer.length) throw new Error(t('The Whisper download is larger than expected.'));
             buffer.set(value, offset);
             offset += value.length;
             progress(Math.floor(100 * (loaded + offset) / total));
@@ -70,7 +71,7 @@ export async function downloadWhisper(cancel: AbortSignal, progress: (percent: n
           if (!finished) await reader.cancel().catch(() => {});
           reader.releaseLock();
         }
-        if (offset !== buffer.length) throw new Error('The Whisper download ended early.');
+        if (offset !== buffer.length) throw new Error(t('The Whisper download ended early.'));
         await verify(asset, buffer.buffer);
         signal.throwIfAborted();
         await cache.put(asset.url, new Response(buffer));
@@ -91,10 +92,10 @@ export async function transcribe(recording: Blob, language: string, signal: Abor
   signal.throwIfAborted();
   const decoder = new OfflineAudioContext(1, 1, 16000);
   const decoded = await decoder.decodeAudioData(encoded).catch(() => {
-    throw new Error('This desktop WebView could not decode the recording. Try a WAV or MP3 copy.');
+    throw new Error(t('This desktop WebView could not decode the recording. Try a WAV or MP3 copy.'));
   });
   signal.throwIfAborted();
-  if (decoded.duration > 3600) throw new Error('Split recordings longer than 60 minutes before transcribing.');
+  if (decoded.duration > 3600) throw new Error(t('Split recordings longer than 60 minutes before transcribing.'));
   const audio = new Float32Array(decoded.length);
   for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
     const samples = decoded.getChannelData(channel);
@@ -103,7 +104,7 @@ export async function transcribe(recording: Blob, language: string, signal: Abor
   const cache = await caches.open(cacheName);
   const [engine, modelBytes] = await Promise.all(assets.map(async (asset) => {
     const response = await cache.match(asset.url);
-    if (!response) throw new Error('Download Whisper before transcribing.');
+    if (!response) throw new Error(t('Download Whisper before transcribing.'));
     const bytes = await response.arrayBuffer();
     try { await verify(asset, bytes); }
     catch (error) {
@@ -121,8 +122,8 @@ export async function transcribe(recording: Blob, language: string, signal: Abor
     try {
       return await new Promise<Cue[]>((resolve, reject) => {
         signal.addEventListener('abort', () => reject(signal.reason), { once: true, signal: workerEvents.signal });
-        worker.onerror = (event) => reject(new Error(event.message || 'The Whisper worker failed to start.'));
-        worker.onmessageerror = () => reject(new Error('Could not read the Whisper worker response.'));
+        worker.onerror = (event) => reject(new Error(event.message || t('The Whisper worker failed to start.')));
+        worker.onmessageerror = () => reject(new Error(t('Could not read the Whisper worker response.')));
         worker.onmessage = ({ data }) => {
           if (typeof data.progress === 'number') progress(data.progress);
           else if (data.error) reject(new Error(data.error));

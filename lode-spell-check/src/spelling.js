@@ -1,3 +1,5 @@
+import { t } from './translate.js';
+
 const skipped = new Set([
   'FencedCode', 'CodeBlock', 'InlineCode', 'InlineMath', 'DisplayMath', 'HTMLBlock', 'HTMLTag',
   'Comment', 'CommentBlock', 'ObsidianInlineComment', 'ObsidianBlockComment', 'ProcessingInstruction',
@@ -18,7 +20,7 @@ export function parsePersonalWords(value) {
     if (!entry) continue;
     const word = normalizeWord(entry);
     if (entry.length > 64 || !proseWord.test(word)) {
-      throw new Error(`Enter one word of up to 64 characters on line ${index + 1}.`);
+      throw new Error(t('Enter one word of up to 64 characters on line {line}.', { line: index + 1 }));
     }
     const key = word.toLowerCase();
     if (!words.has(key)) words.set(key, entry);

@@ -1,0 +1,11 @@
+{
+  "1 serving": "1件の配信データ",
+  "Directions": "手順",
+  "One fewer serving": "1回分減らす",
+  "One more serving": "1回分増やす",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "レシピにはタイトル、«Servings:» (1–{max}) で始まる行、および少なくとも 1 つの材料が必要です。",
+  "Reset servings": "学習回数をリセット",
+  "{count} fewer servings": "{count} 少ない回数分",
+  "{count} more servings": "{count} 多い回数分",
+  "{count} servings": "{count} 回数分"
+}

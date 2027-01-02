@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { isMap, isScalar, parseDocument } from 'yaml';
 import { fileName, parentPath } from '../../shared/project-workflows.ts';
 import type { InboxDraft, InboxFormat } from './model.ts';
@@ -60,7 +61,7 @@ export function inboxRecord(source: string) {
   const document = receiptHeader(source.replace(/\r\n?/gu, '\n'));
   if (!document?.has(inputKey)) return;
   const key: unknown = document.get(inputKey);
-  if (!isRecord(key)) throw new Error('Set import_record to a quoted source:id, for example "crm:ticket-42".');
+  if (!isRecord(key)) throw new Error(t('Set import_record to a quoted source:id, for example "crm:ticket-42".'));
   return key;
 }
 
@@ -75,13 +76,13 @@ export function inboxReceipt(source: string) {
 }
 
 export function importedInboxNote(draft: InboxDraft, output: string, source: string, format: InboxFormat, receipt: string) {
-  if (!isInboxReceipt(receipt)) throw new Error('This draft has no valid import receipt.');
+  if (!isInboxReceipt(receipt)) throw new Error(t('This draft has no valid import receipt.'));
   const markdown = draft.markdown.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n');
   const header = frontmatter(markdown);
   const document = parseDocument(header?.text ?? '{}', { logLevel: 'silent' });
   if (document.errors.length || document.contents && !isMap(document.contents) &&
       !(isScalar(document.contents) && document.contents.value === null)) {
-    throw new Error('Fix the draft’s YAML frontmatter before importing.');
+    throw new Error(t('Fix the draft’s YAML frontmatter before importing.'));
   }
   if (isMap(document.contents) && !header) document.contents.flow = false;
   document.delete(fingerprintKey);

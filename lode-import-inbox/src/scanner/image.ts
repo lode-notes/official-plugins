@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 import { projectPage, type Corners } from './geometry';
 
 export const filters = ['Color', 'Grayscale', 'High contrast'] as const;
@@ -9,18 +10,18 @@ function canvas(width: number, height: number) {
   result.width = width;
   result.height = height;
   const context = result.getContext('2d', { alpha: false, willReadFrequently: true });
-  if (!context) throw new Error('Could not prepare the scan image.');
+  if (!context) throw new Error(t('Could not prepare the scan image.'));
   return context;
 }
 
 function jpeg(context: CanvasRenderingContext2D) {
   return new Promise<Blob>((resolve, reject) => {
-    context.canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Could not encode the scan image.')), 'image/jpeg', .88);
+    context.canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('Could not encode the scan image.'))), 'image/jpeg', .88);
   }).finally(() => { context.canvas.width = context.canvas.height = 0; });
 }
 
 async function readPhoto(photo: File, limit: number) {
-  const image = await createImageBitmap(photo).catch(() => { throw new Error('Could not open this photo. Try a JPEG or PNG image.'); });
+  const image = await createImageBitmap(photo).catch(() => { throw new Error(t('Could not open this photo. Try a JPEG or PNG image.')); });
   try {
     const scale = Math.min(1, limit / Math.max(image.width, image.height));
     const context = canvas(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));

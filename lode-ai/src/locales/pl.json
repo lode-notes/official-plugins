@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Wiersz poleceń (wyjście tekstowe)",
+  "Command line (JSON output)": "Linia poleceń (wyjście JSON)",
+  "Download command-line script": "Pobierz skrypt wiersza poleceń",
   "AI search answer": "Odpowiedź wyszukiwania AI",
   "Action": "Akcja",
   "After": "Po",
@@ -98,5 +101,15 @@
   "Waiting": "Czekam",
   "Workflow progress": "Postęp przepływu pracy",
   "Workflow: {name}. Numbered steps run in order.": "Przebieg pracy: {name}. Ponumerowane kroki biegną w odpowiedniej kolejności.",
-  "{path}, line {line}": "{path}, linia {line}"
+  "{path}, line {line}": "{path}, linia {line}",
+  "Entire project": "Cały projekt",
+  "New note and edit proposals are allowed.": "Dozwolone są nowe propozycje notatek i zmian.",
+  "New note proposals are allowed.": "Dopuszczalne są nowe propozycje notatek.",
+  "Read-only access.": "Dostęp tylko do odczytu.",
+  "Daily note for {date}": "Notatka dzienna na {date}",
+  "Batch · Notes: {count}": "Partia · Notatki: {count}",
+  "Edits and drafts": "Edycje i wersje robocze",
+  "Drafts": "Szkice",
+  "Read only": "Tylko do odczytu",
+  "PDF attachments": "Załączniki PDF"
 }

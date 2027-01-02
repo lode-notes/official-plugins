@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { attachmentName, fileName, newNotePath, portableFolder } from '../../shared/project-workflows.ts';
 import type { ExternalFolder } from './external-source';
 
@@ -6,12 +7,12 @@ export const inboxTextLimit = 8 * 1024 * 1024;
 
 export function decodeInboxText(bytes: Uint8Array) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-  catch { throw new Error('Save the file as UTF-8 and retry.'); }
+  catch { throw new Error(t('Save the file as UTF-8 and retry.')); }
 }
 
 export const inboxFormats = [
-  { value: 'pdf', label: 'PDF' }, { value: 'html', label: 'HTML' }, { value: 'markdown', label: 'Markdown' },
-  { value: 'text', label: 'Plain text' }, { value: 'table', label: 'CSV or TSV' }, { value: 'image', label: 'Image' },
+  { value: 'pdf', label: t('PDF') }, { value: 'html', label: t('HTML') }, { value: 'markdown', label: t('Markdown') },
+  { value: 'text', label: t('Plain text') }, { value: 'table', label: t('CSV or TSV') }, { value: 'image', label: t('Image') },
 ] as const;
 export type InboxFormat = typeof inboxFormats[number]['value'];
 export type RuleMatch = InboxFormat | 'any';
@@ -29,8 +30,8 @@ export interface InboxRule {
   includeMetadata: boolean;
 }
 
-export const queueFilters = { all: 'All files', unfinished: 'Unfinished files', review: 'Needs review', failed: 'Failed' } as const;
-export const queueOrders = { source: 'Folder order', newest: 'Newest first', oldest: 'Oldest first' } as const;
+export const queueFilters = { all: t('All files'), unfinished: t('Unfinished files'), review: t('Needs review'), failed: t('Failed') } as const;
+export const queueOrders = { source: t('Folder order'), newest: t('Newest first'), oldest: t('Oldest first') } as const;
 export interface InboxQueueSettings {
   queueFilter: keyof typeof queueFilters;
   queueOrder: keyof typeof queueOrders;
@@ -75,7 +76,7 @@ export function inboxDestination(input: string, watch: string) {
   const destination = portableFolder(input);
   const key = destination.normalize('NFC').toLowerCase();
   const base = watch.normalize('NFC').toLowerCase();
-  if (base && (key === base || key.startsWith(base + '/'))) throw new Error('Choose a destination outside the watched folder.');
+  if (base && (key === base || key.startsWith(base + '/'))) throw new Error(t('Choose a destination outside the watched folder.'));
   return destination;
 }
 

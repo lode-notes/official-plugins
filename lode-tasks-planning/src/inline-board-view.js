@@ -1,3 +1,4 @@
+import { t } from './translate';
 import {
   archiveCards, cardChecked, cardLabel, cardText, cardWithText, checkCard, column,
   moveCard, parseBoard, readBoardAt, writeBoard,
@@ -26,7 +27,7 @@ function button(document, label, action) {
 
 function actionMenu(document, label) {
   const menu = element(document, 'details', undefined, 'lode-kanban-actions');
-  const summary = element(document, 'summary', 'Actions');
+  const summary = element(document, 'summary', t('Actions'));
   summary.setAttribute('aria-label', label);
   const actions = element(document, 'div');
   menu.append(summary, actions);
@@ -73,12 +74,12 @@ function editText(api, title, label, value, validate, multiline) {
       field.oninput = () => field.setCustomValidity('');
       if (multiline) {
         field.rows = 5;
-        const help = element(document, 'p', 'Use the first line for the title. Add details on the following lines.');
+        const help = element(document, 'p', t('Use the first line for the title. Add details on the following lines.'));
         form.append(help);
       }
-      const save = element(document, 'button', 'Save');
+      const save = element(document, 'button', t('Save'));
       save.type = 'submit';
-      form.append(field, save, button(document, 'Cancel', () => close()));
+      form.append(field, save, button(document, t('Cancel'), () => close()));
       form.onsubmit = (event) => {
         event.preventDefault();
         try { validate(field.value); }
@@ -100,7 +101,7 @@ function mountBoard(api, container, root, context, editor, locations) {
   const expected = container.getAttribute(sourceAttribute);
   const fallback = [...container.childNodes];
   const board = element(document, 'section', undefined, 'lode-kanban');
-  board.setAttribute('aria-label', 'Kanban board');
+  board.setAttribute('aria-label', t('Kanban board'));
   const status = element(document, 'div', undefined, 'lode-kanban-status');
   status.setAttribute('role', 'status');
   const locate = () => editor && root.isConnected && editor.contentDOM.contains(root)
@@ -110,7 +111,7 @@ function mountBoard(api, container, root, context, editor, locations) {
   let lanes;
   try { lanes = parseBoard(expected); }
   catch (error) {
-    status.textContent = error.message + ' Edit the board in Markdown to fix it.';
+    status.textContent = t('{reason} Edit the board in Markdown to fix it.', { reason: error.message });
     container.prepend(status);
     return () => status.remove();
   }
@@ -131,7 +132,7 @@ function mountBoard(api, container, root, context, editor, locations) {
     try {
       const range = locate();
       if (!range || editor.state.readOnly || editor.compositionStarted) {
-        throw new Error('The board changed. Open it again before making another edit.');
+        throw new Error(t('The board changed. Open it again before making another edit.'));
       }
       const updated = parseBoard(expected);
       change(updated);
@@ -220,7 +221,7 @@ function mountBoard(api, container, root, context, editor, locations) {
     checkbox.type = 'checkbox';
     checkbox.checked = cardChecked(card);
     checkbox.disabled = !canEdit;
-    checkbox.setAttribute('aria-label', 'Complete ' + cardName);
+    checkbox.setAttribute('aria-label', t('Complete {card}', { card: cardName }));
     checkbox.onchange = () => {
       const checked = checkbox.checked;
       checkbox.checked = cardChecked(card);
@@ -241,7 +242,7 @@ function mountBoard(api, container, root, context, editor, locations) {
       for (const date of due) {
         const badge = element(document, 'time', date);
         badge.dateTime = date;
-        badge.title = 'Due ' + date;
+        badge.title = t('Due {date}', { date });
         badges.append(badge);
       }
       for (const tag of tags) badges.append(element(document, 'span', tag));
@@ -249,14 +250,14 @@ function mountBoard(api, container, root, context, editor, locations) {
     }
     if (!canEdit) return article;
 
-    const { menu, actions } = actionMenu(document, 'Actions for ' + cardName);
-    actions.append(button(document, 'Edit card', () => prompt('Edit card', 'Card Markdown', cardText(card),
+    const { menu, actions } = actionMenu(document, t('Actions for {card}', { card: cardName }));
+    actions.append(button(document, t('Edit card'), () => prompt(t('Edit card'), t('Card Markdown'), cardText(card),
       (text) => cardWithText(text, card), (updated, text) => {
         updated[laneIndex].cards[index] = cardWithText(text, card);
       }, true)));
     const move = element(document, 'select');
-    move.setAttribute('aria-label', 'Move ' + cardName + ' to column');
-    move.append(element(document, 'option', 'Move to…'));
+    move.setAttribute('aria-label', t('Move {card} to column', { card: cardName }));
+    move.append(element(document, 'option', t('Move to…')));
     move.options[0].value = '';
     lanes.forEach((target, targetIndex) => {
       if (targetIndex === laneIndex || target.archive) return;
@@ -270,11 +271,11 @@ function mountBoard(api, container, root, context, editor, locations) {
       if (target !== '') commit((updated) => moveCard(updated, laneIndex, index, Number(target)));
     };
     if (move.options.length > 1) actions.append(move);
-    if (index > 0) actions.append(button(document, 'Move up', () =>
+    if (index > 0) actions.append(button(document, t('Move up'), () =>
       commit((updated) => moveCard(updated, laneIndex, index, laneIndex, index - 1))));
-    if (index + 1 < lane.cards.length) actions.append(button(document, 'Move down', () =>
+    if (index + 1 < lane.cards.length) actions.append(button(document, t('Move down'), () =>
       commit((updated) => moveCard(updated, laneIndex, index, laneIndex, index + 2))));
-    if (!lane.archive) actions.append(button(document, 'Archive card', () =>
+    if (!lane.archive) actions.append(button(document, t('Archive card'), () =>
       commit((updated) => archiveCards(updated, laneIndex, (_, position) => position === index))));
     header.append(menu);
 
@@ -302,27 +303,27 @@ function mountBoard(api, container, root, context, editor, locations) {
     title.append(' ', count);
     header.append(title);
     if (canEdit && !lane.archive) {
-      const { menu, actions } = actionMenu(document, lane.title + ' column actions');
-      actions.append(button(document, 'Rename column', () => prompt('Rename column', 'Column name', lane.title,
+      const { menu, actions } = actionMenu(document, t('{column} column actions', { column: lane.title }));
+      actions.append(button(document, t('Rename column'), () => prompt(t('Rename column'), t('Column name'), lane.title,
         (text) => column(lanes, text, lane),
         (updated, text) => { updated[index] = column(updated, text, updated[index]); })));
       const active = lanes.map((entry, number) => entry.archive ? -1 : number).filter((number) => number >= 0);
       const position = active.indexOf(index);
-      for (const [offset, label] of [[-1, 'Move column left'], [1, 'Move column right']]) {
+      for (const [offset, label] of [[-1, t('Move column left')], [1, t('Move column right')]]) {
         const target = active[position + offset];
         if (target !== undefined) actions.append(button(document, label, () => commit((updated) => {
           [updated[index], updated[target]] = [updated[target], updated[index]];
         })));
       }
-      if (lane.cards.some(cardChecked)) actions.append(button(document, 'Archive completed cards', () =>
+      if (lane.cards.some(cardChecked)) actions.append(button(document, t('Archive completed cards'), () =>
         commit((updated) => archiveCards(updated, index, cardChecked))));
-      if (!lane.cards.length) actions.append(button(document, 'Remove empty column', () =>
+      if (!lane.cards.length) actions.append(button(document, t('Remove empty column'), () =>
         commit((updated) => { updated.splice(index, 1); })));
       header.append(menu);
     }
 
     const list = element(document, 'ul');
-    list.setAttribute('aria-label', lane.title + ' cards');
+    list.setAttribute('aria-label', t('{column} cards', { column: lane.title }));
     let visible = 0;
     const query = ui.query.trim().toLowerCase();
     lane.cards.forEach((card, cardIndex) => {
@@ -332,13 +333,13 @@ function mountBoard(api, container, root, context, editor, locations) {
     });
     count.textContent = query ? visible + '/' + lane.cards.length : String(lane.cards.length);
     section.append(header, list);
-    if (!visible) section.append(element(document, 'p', query ? 'No matching cards' : 'No cards'));
+    if (!visible) section.append(element(document, 'p', query ? t('No matching cards') : t('No cards')));
     if (canEdit) {
       dropZone(section, index, lane.cards.length);
       if (!lane.archive) {
-        const add = button(document, 'Add card', () => prompt('Add card', 'Card Markdown', '',
+        const add = button(document, t('Add card'), () => prompt(t('Add card'), t('Card Markdown'), '',
           cardWithText, (updated, text) => { updated[index].cards.push(cardWithText(text)); }, true));
-        add.setAttribute('aria-label', 'Add card to ' + lane.title);
+        add.setAttribute('aria-label', t('Add card to {column}', { column: lane.title }));
         section.append(add);
       }
     }
@@ -348,15 +349,15 @@ function mountBoard(api, container, root, context, editor, locations) {
   const toolbar = element(document, 'div', undefined, 'lode-kanban-toolbar');
   const filter = element(document, 'input');
   filter.type = 'search';
-  filter.placeholder = 'Filter cards';
-  filter.setAttribute('aria-label', 'Filter cards');
+  filter.placeholder = t('Filter cards');
+  filter.setAttribute('aria-label', t('Filter cards'));
   filter.value = ui.query;
   filter.oninput = () => { ui.query = filter.value; renderColumns(); };
   toolbar.append(filter);
   if (canEdit) {
-    toolbar.append(button(document, 'Add column', () => prompt('Add column', 'Column name', '',
+    toolbar.append(button(document, t('Add column'), () => prompt(t('Add column'), t('Column name'), '',
       (text) => column(lanes, text), (updated, text) => { updated.push(column(updated, text)); })));
-    toolbar.append(button(document, 'Edit Markdown', () => {
+    toolbar.append(button(document, t('Edit Markdown'), () => {
       const range = locate();
       if (!range) return;
       editor.dispatch({ selection: { anchor: range.position } });
@@ -364,7 +365,7 @@ function mountBoard(api, container, root, context, editor, locations) {
     }));
   }
   const archived = lanes.find((lane) => lane.archive)?.cards.length ?? 0;
-  const archiveToggle = button(document, 'Archive (' + archived + ')', () => {
+  const archiveToggle = button(document, t('Archive ({count})', { count: archived }), () => {
     ui.showingArchive = !ui.showingArchive;
     renderColumns();
   });
@@ -384,7 +385,7 @@ function mountBoard(api, container, root, context, editor, locations) {
     endDrag();
     archiveToggle.setAttribute('aria-pressed', String(ui.showingArchive));
     const visible = lanes.flatMap((lane, index) => lane.archive === ui.showingArchive ? [renderLane(lane, index)] : []);
-    if (!visible.length) visible.push(element(document, 'p', ui.showingArchive ? 'No archived cards' : 'No columns'));
+    if (!visible.length) visible.push(element(document, 'p', ui.showingArchive ? t('No archived cards') : t('No columns')));
     columns.replaceChildren(...visible);
     editor?.requestMeasure();
   }

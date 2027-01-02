@@ -4,9 +4,7 @@ export const chartLanguage = 'lode-chart';
 export const chartTableMarker = /^<!-- lode-chart-table: ([a-f0-9-]{36}) -->$/;
 export const tableFormulaComment = /^(<!--\s*TBLFM:\s*)(.*?)\s*-->$/;
 
-export function numericTableValue(value: string) {
-  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) ? Number(value) : NaN;
-}
+export { numericTableValue } from './plot.ts';
 
 export function frontmatter(source: string) {
   const open = /^\uFEFF?---[ \t]*\r?\n/.exec(source);

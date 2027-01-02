@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { PluginActionContext, PluginProjectFile, PluginProjectFiles, PluginSettings, TrustedPluginContextV15 } from '@lode/plugin-sdk';
 import { correctCue, editableTranscript, parseTranscript, recordingType, timestamp, toVtt, transcriptPath, type Cue } from './transcript';
 import { downloadMiB, downloadWhisper, transcribe, whisperInstalled } from './whisper';
@@ -28,7 +29,7 @@ export function activate(api: TrustedPluginContextV15) {
     .lode-audio-transcript button[aria-current="true"] { background: var(--accent-soft, Highlight); color: var(--text, HighlightText); outline: 1px solid currentColor; }
     .lode-audio-transcript .transcript-action { margin-inline-end: .5rem; }
   `);
-  api.workspace.registerView(view, 'Audio transcript', (element, { signal }) => {
+  api.workspace.registerView(view, t('Audio transcript'), (element, { signal }) => {
     let mounted: AbortController | undefined;
     const show = (path: string) => {
       mounted?.abort();
@@ -51,8 +52,8 @@ export function activate(api: TrustedPluginContextV15) {
     }
     await api.workspace.openView(view, pane);
   };
-  api.commands.register(action, { title: 'Transcribe recording', available: (context) => available(context) || null, run });
-  api.menus.register(action, 'attachment', (context) => available(context) ? [{ label: 'Transcribe recording', run }] : []);
+  api.commands.register(action, { title: t('Transcribe recording'), available: (context) => available(context) || null, run });
+  api.menus.register(action, 'attachment', (context) => available(context) ? [{ label: t('Transcribe recording'), run }] : []);
 }
 
 function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined, project: string, path: string,
@@ -64,13 +65,13 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
   const slash = path.lastIndexOf('/');
   const folder = path.slice(0, Math.max(0, slash));
   const name = path.slice(slash + 1);
-  title.textContent = name || 'Audio transcript';
+  title.textContent = name || t('Audio transcript');
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
   panel.append(title, status);
   root.replaceChildren(panel);
   if (!files || !name) {
-    status.textContent = name ? 'Allow access to project attachments to open this recording.' : 'Choose Transcribe recording on an audio file.';
+    status.textContent = name ? t('Allow access to project attachments to open this recording.') : t('Choose Transcribe recording on an audio file.');
     return;
   }
 
@@ -80,10 +81,15 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
   const speed = Number(String(settings()['playback-speed']).replace(/×$/u, ''));
   if ([.75, 1, 1.25, 1.5, 2].includes(speed)) player.defaultPlaybackRate = player.playbackRate = speed;
   player.setAttribute('aria-label', name);
+  // Media errors can arrive after a save or download and must not hide its status.
+  const playbackError = doc.createElement('p');
+  playbackError.setAttribute('role', 'alert');
+  playbackError.hidden = true;
   player.addEventListener('error', () => {
-    status.textContent = 'This desktop WebView could not play the recording.';
+    playbackError.textContent = t('This desktop WebView could not play the recording.');
+    playbackError.hidden = false;
   }, { signal });
-  panel.append(player);
+  panel.append(player, playbackError);
   const button = (label: string) => {
     const node = doc.createElement('button');
     node.type = 'button';
@@ -93,12 +99,12 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     panel.append(node);
     return node;
   };
-  const download = button(`Download Whisper (~${downloadMiB} MiB)`);
-  const start = button('Transcribe recording');
-  const cancel = button('Cancel');
-  const restore = button('Restore original');
+  const download = button(t('Download Whisper (~{size} MiB)', { size: downloadMiB }));
+  const start = button(t('Transcribe recording'));
+  const cancel = button(t('Cancel'));
+  const restore = button(t('Restore original'));
   const list = doc.createElement('ol');
-  list.setAttribute('aria-label', 'Transcript cues');
+  list.setAttribute('aria-label', t('Transcript cues'));
   panel.append(list);
 
   const report = (error: unknown) => {
@@ -113,16 +119,17 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
   const input = doc.createElement('input');
   const saveCue = doc.createElement('button');
   saveCue.type = 'submit';
-  saveCue.textContent = 'Save cue';
+  saveCue.textContent = t('Save cue');
   const cancelEdit = doc.createElement('button');
   cancelEdit.type = 'button';
-  cancelEdit.textContent = 'Cancel edit';
+  cancelEdit.textContent = t('Cancel edit');
   editor.append(input, saveCue, cancelEdit);
 
   let active: HTMLButtonElement | undefined;
-  let rows: { cue: Cue; item: HTMLLIElement; button: HTMLButtonElement; edit: HTMLButtonElement }[] = [];
+  let rows: { cue: Cue; item: HTMLLIElement; button: HTMLButtonElement; label: Text; edit: HTMLButtonElement }[] = [];
   const highlight = () => {
-    const now = player.currentTime * 1000;
+    // Seeking to 1.001 seconds can otherwise land at 1000.9999999999999 ms.
+    const now = Math.round(player.currentTime * 1000);
     const next = rows.findLast(({ cue }) => cue.start <= now && now < cue.end)?.button;
     if (next === active) return;
     active?.removeAttribute('aria-current');
@@ -141,26 +148,29 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
       button.type = 'button';
       button.className = 'transcript-seek';
       time.textContent = timestamp(cue.start);
-      button.append(time, doc.createTextNode(cue.text));
+      const label = doc.createTextNode(cue.text);
+      button.append(time, label);
       button.addEventListener('click', () => { player.currentTime = cue.start / 1000; }, { signal });
       const edit = doc.createElement('button');
       edit.type = 'button';
-      edit.textContent = 'Edit cue';
-      edit.setAttribute('aria-label', `Edit cue at ${time.textContent}`);
+      edit.textContent = t('Edit cue');
+      edit.setAttribute('aria-label', t('Edit cue at {time}', { time: time.textContent }));
       edit.hidden = !transcript;
       edit.addEventListener('click', () => {
         editing = index;
-        input.value = cue.text;
-        input.setAttribute('aria-label', `Cue text at ${time.textContent}`);
+        input.value = label.data;
+        input.setAttribute('aria-label', t('Cue text at {time}', { time: time.textContent }));
         item.append(editor);
         updateEditControls();
         input.focus();
       }, { signal });
       row.append(button, edit);
       item.append(row);
-      return { cue, item, button, edit };
+      return { cue, item, button, label, edit };
     });
-    list.replaceChildren(...rows.map(({ item }) => item));
+    const fragment = doc.createDocumentFragment();
+    for (const { item } of rows) fragment.append(item);
+    list.replaceChildren(fragment);
     updateEditControls();
     highlight();
   }
@@ -172,16 +182,30 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
   }
   function showTranscript(saved: PluginProjectFile, source: string) {
     file = saved;
+    const previous = transcript;
     transcript = files?.replace && saved.path === `${path}.vtt` ? editableTranscript(source) : undefined;
     editing = undefined;
+    editor.remove();
+    // Corrections and restores preserve cue order and timing. Keep the player,
+    // highlighted row and event listeners in place even for long recordings.
+    if (previous && transcript) {
+      for (const [index, cue] of transcript.cues.entries()) {
+        const row = rows[index];
+        if (row.label.data !== cue.text) row.label.data = cue.text;
+      }
+      return;
+    }
     const cues = transcript?.cues ?? parseTranscript(source);
     showCues(cues);
-    status.textContent = cues.length ? `Transcript: ${saved.path}` : `No readable cues in ${saved.path}.`;
+    status.textContent = cues.length
+      ? t('Transcript: {path}', { path: saved.path })
+      : t('No readable cues in {path}.', { path: saved.path });
   }
-  const openTranscript = async (sidecar: string) => {
+  const openTranscript = async (sidecar: string, live = signal) => {
     const saved = await files.stat(sidecar);
-    const bytes = await files.read(saved, transcriptLimit, signal);
-    signal.throwIfAborted();
+    live.throwIfAborted();
+    const bytes = await files.read(saved, transcriptLimit, live);
+    live.throwIfAborted();
     showTranscript(saved, new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
   };
   async function saveTranscript(source: string, message: string, focusRow: number) {
@@ -190,8 +214,8 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     updateEditControls();
     try {
       const content = new Blob([source], { type: 'text/vtt' });
-      if (content.size > transcriptLimit) throw new Error('The corrected transcript and original exceed 4 MiB.');
-      if ((await files.stat(path)).stamp !== sourceStamp) throw new Error('The recording changed. Reopen it before editing.');
+      if (content.size > transcriptLimit) throw new Error(t('The corrected transcript and original exceed 4 MiB.'));
+      if ((await files.stat(path)).stamp !== sourceStamp) throw new Error(t('The recording changed. Reopen it before editing.'));
       const saved = await files.replace(file, content, signal);
       signal.throwIfAborted();
       showTranscript(saved, source);
@@ -221,20 +245,21 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     try {
       const source = correctCue(transcript, editing, input.value);
       if (source === undefined) closeEditor(editing);
-      else void saveTranscript(source, 'Cue correction saved.', editing);
+      else void saveTranscript(source, t('Cue correction saved.'), editing);
     } catch (error) { report(error); }
   }, { signal });
   restore.addEventListener('click', () => {
-    if (transcript && doc.defaultView?.confirm('Restore the original transcript and discard all cue corrections?')) {
-      void saveTranscript(transcript.original, 'Original transcript restored.', 0);
+    if (transcript && doc.defaultView?.confirm(t('Restore the original transcript and discard all cue corrections?'))) {
+      void saveTranscript(transcript.original, t('Original transcript restored.'), 0);
     }
   }, { signal });
-  const showExisting = async () => {
+  const showExisting = async (live = signal) => {
     // The folder-list API takes a nonempty project-relative path; root files use the attachment index.
-    const paths = folder ? (await files.list(folder, signal)).map(({ path }) => path) : files.attachmentPaths?.() ?? [];
+    const paths = folder ? (await files.list(folder, live)).map(({ path }) => path) : files.attachmentPaths?.() ?? [];
+    live.throwIfAborted();
     const sidecar = transcriptPath(path, paths);
     if (!sidecar) return false;
-    await openTranscript(sidecar);
+    await openTranscript(sidecar, live);
     return true;
   };
   let recording: Blob;
@@ -247,7 +272,7 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     download.disabled = start.disabled = true;
     cancel.hidden = false;
     try { await work(live); }
-    catch (error) { report(controller.signal.aborted ? 'Canceled.' : error); }
+    catch (error) { report(controller.signal.aborted ? t('Canceled.') : error); }
     finally {
       cancelJob = undefined;
       download.disabled = start.disabled = false;
@@ -255,30 +280,32 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     }
   }
   download.addEventListener('click', () => void startJob(async (live) => {
-    status.textContent = 'Preparing the Whisper download…';
-    await downloadWhisper(live, (percent) => { status.textContent = `Downloading Whisper… ${percent}%`; });
+    status.textContent = t('Preparing the Whisper download…');
+    await downloadWhisper(live, (percent) => { status.textContent = t('Downloading Whisper… {percent}%', { percent }); });
     live.throwIfAborted();
-    status.textContent = 'Whisper is ready to transcribe offline.';
+    status.textContent = t('Whisper is ready to transcribe offline.');
     download.hidden = true;
     start.hidden = false;
   }), { signal });
   start.addEventListener('click', () => void startJob(async (live) => {
     const run = async () => {
-      if (await showExisting()) {
+      if (await showExisting(live)) {
         start.hidden = true;
         return;
       }
       live.throwIfAborted();
-      status.textContent = 'Preparing audio…';
+      status.textContent = t('Preparing audio…');
       const language = languageCodes.get(String(settings()['spoken-language'])) ?? 'auto';
-      const cues = await transcribe(recording, language, live, (percent) => { status.textContent = `Transcribing locally… ${percent}%`; });
+      const cues = await transcribe(recording, language, live, (percent) => {
+        status.textContent = t('Transcribing locally… {percent}%', { percent });
+      });
       if (!cues.length) {
-        status.textContent = 'No speech was detected.';
+        status.textContent = t('No speech was detected.');
         return;
       }
       const current = await files.stat(path);
-      if (current.stamp !== sourceStamp) throw new Error('The recording changed. Reopen it and try again.');
-      if (await showExisting()) {
+      if (current.stamp !== sourceStamp) throw new Error(t('The recording changed. Reopen it and try again.'));
+      if (await showExisting(live)) {
         start.hidden = true;
         return;
       }
@@ -288,12 +315,14 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
       if (signal.aborted) return;
       if (saved === `${path}.vtt`) {
         await openTranscript(saved);
-        status.textContent = `Transcript saved: ${saved}`;
+        status.textContent = t('Transcript saved: {path}', { path: saved });
       } else if (await showExisting()) {
-        status.textContent += ` The new transcript was saved separately as ${saved}.`;
+        status.append(' ', t('The new transcript was saved separately as {path}.', { path: saved }));
       } else {
         showCues(cues);
-        status.textContent = `Transcript saved as ${saved}. Rename it to ${name}.vtt to link it to this recording.`;
+        status.textContent = t('Transcript saved as {path}. Rename it to {filename} to link it to this recording.', {
+          path: saved, filename: `${name}.vtt`,
+        });
       }
       start.hidden = true;
     };
@@ -310,11 +339,11 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     }
   }), { signal });
 
-  status.textContent = 'Opening recording…';
+  status.textContent = t('Opening recording…');
   void (async () => {
     const source = await files.stat(path);
     sourceStamp = source.stamp;
-    if (source.size > recordingLimit) throw new Error('Choose a recording no larger than 100 MiB.');
+    if (source.size > recordingLimit) throw new Error(t('Choose a recording no larger than 100 MiB.'));
     const bytes = await files.read(source, recordingLimit, signal);
     signal.throwIfAborted();
     recording = new Blob([bytes], { type: recordingType(path) });
@@ -328,7 +357,7 @@ function mountRecording(root: HTMLElement, files: PluginProjectFiles | undefined
     if (await showExisting()) return;
     const ready = await whisperInstalled();
     signal.throwIfAborted();
-    status.textContent = ready ? 'Whisper is ready to transcribe offline.' : 'Download Whisper once to transcribe on this device.';
+    status.textContent = ready ? t('Whisper is ready to transcribe offline.') : t('Download Whisper once to transcribe on this device.');
     download.hidden = ready;
     start.hidden = !ready;
   })().catch(report);

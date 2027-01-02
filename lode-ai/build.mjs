@@ -10,9 +10,23 @@ const { id, name, author, description, version, apiVersion } = manifest;
 const tag = `lode-ai-v${version}`;
 if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag) throw new Error(`Release tag must be ${tag}.`);
 
-const results = await build({
-  root: fileURLToPath(new URL('.', import.meta.url)),
+const root = fileURLToPath(new URL('.', import.meta.url));
+const cli = await build({
+  root,
   configFile: false,
+  build: {
+    write: false, minify: true, target: 'node22',
+    lib: { entry: 'cli.mjs', formats: ['es'] },
+    rollupOptions: { external: [/^node:/] },
+  },
+});
+const markedLicense = await readFile(new URL('./node_modules/marked/LICENSE', import.meta.url), 'utf8');
+const cliScript = `/*! Bundled Markdown renderer: Marked\n${markedLicense.trim()}\n*/\n` +
+  cli[0].output.find(({ type }) => type === 'chunk').code;
+const results = await build({
+  root,
+  configFile: false,
+  define: { LODE_CLI_SCRIPT: JSON.stringify(cliScript) },
   plugins: [svelte()],
   build: {
     write: false, minify: true, target: ['chrome105', 'safari16.4'],
@@ -40,6 +54,7 @@ const sha256 = createHash('sha256').update(bundle).digest('hex');
 const dist = new URL('./dist/', import.meta.url);
 await mkdir(dist, { recursive: true });
 await writeFile(new URL(asset, dist), bundle);
+await writeFile(new URL('lode-cli.mjs', dist), cliScript);
 await writeFile(new URL('catalog-entry.json', dist), JSON.stringify({
   id, name, author, description, version, apiVersion, repository: process.env.GITHUB_REPOSITORY ?? 'lode-notes/official-plugins',
   tag, asset, sha256,

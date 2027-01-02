@@ -1,0 +1,11 @@
+{
+  "1 serving": "১টি সার্ভিং (serving)",
+  "Directions": "নির্দেশাবলী",
+  "One fewer serving": "একটি পরিবেশনা (serving) কমানো",
+  "One more serving": "একটি পরিবেশনা (serving) বাড়ানো",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "একটি রেসিপির একটি শিরোনাম, «Servings:» (1–{max}) দিয়ে শুরু হওয়া একটি লাইন এবং অন্তত একটি উপাদান প্রয়োজন৷",
+  "Reset servings": "সার্ভিং রিসেট করুন",
+  "{count} fewer servings": "{count} কম পরিবেশনা (servings)",
+  "{count} more servings": "{count} আরও পরিবেশনা (servings)",
+  "{count} servings": "{count} পরিবেশনা (servings)"
+}

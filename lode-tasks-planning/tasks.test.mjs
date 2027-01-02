@@ -16,6 +16,100 @@ const { parseMarkdownBoard, moveBoardCard } = await server.ssrLoadModule('/src/m
 const { boardTaskKeys, sortLane } = await server.ssrLoadModule('/src/board-order.ts');
 const { ContactTimelineIndex, contactTimeline } = await server.ssrLoadModule('/src/contact-timeline.ts');
 const { loadSettings, saveSettings } = await server.ssrLoadModule('/src/settings.ts');
+const { records, writeRecord, templateValues, example } = await server.ssrLoadModule('/src/records.ts');
+const { ObjectIndex, queryObjects, objectGraph } = await server.ssrLoadModule('/src/objects.ts');
+const { schemaReport, reportDefaults } = await server.ssrLoadModule('/src/schema-report.ts');
+const { inspectNote, inspectDetails, atCursor, included, kind } = await server.ssrLoadModule('/src/inspect.ts');
+
+test('cursor inspector separates contextual tags, task hierarchy, object eligibility and UTF-16 offsets', () => {
+  const source = '---\ntags: [Office]\n---\n# Sprint #week\n\n- Parent #team\n  - [ ] 📝 Draft #work/review [due:: 2030-01-02]\n\nPlain `#hidden` [owner:: Jo]\n\n```records\n- type: decision\n  owner: Jo\n```';
+  const items = inspectNote('Test.md', source);
+  const selected = atCursor(items, source, source.indexOf('Draft'));
+  assert.deepEqual(selected.map(kind), ['task','bullet']);
+  const details = inspectDetails(selected[0],source);
+  assert.deepEqual(details.note,['office']);
+  assert.deepEqual(details.parents.sort(),['team','week']);
+  assert.deepEqual(details.hierarchy,['work']);
+  assert.equal(details.fields.due,'2030-01-02');
+  const range = details.ranges[0];
+  assert.equal(source.slice(range.from,range.to),'[due:: 2030-01-02]');
+  const [plain] = atCursor(items,source,source.indexOf('Plain'));
+  assert.equal(included(plain),false);
+  assert.equal(plain.fields.owner,'Jo');
+  assert.equal(included(items.at(-1)),false);
+  const owner = inspectDetails(items.at(-1),source).ranges.find(r => r.key === 'owner');
+  assert.equal(source.slice(owner.from,owner.to),'Jo');
+});
+
+test('schema report checks existing notes and individual records with inherited fields and typed links', () => {
+  const docs = [
+    { path: 'Base.md', source: '---\naliases: ["#base"]\nlode-tag-schema:\n  fields:\n    due: date\n    count: number\n    done: checkbox\n---' },
+    { path: 'Rules.md', source: '---\nalias: "#Decision"\nlode-tag-schema:\n  extends: [base]\n  fields:\n    status: [open, closed]\n    owner: text\n  required: [status, count, done]\n  links:\n    owner: person\n---' },
+    { path: 'People.md', source: '```records\n- type: person\n  name: Jo\n- type: team\n  name: Crew\n```' },
+    { path: 'Minutes.md', source: '```records\n- type: decision\n  status: open\n  count: 0\n  done: false\n  owner: "[[Jo]]"\n- type: decision\n  status: pending\n  done: true\n  due: 2025-02-29\n  owner: "[[People#^Crew]]"\n```' },
+    { path: 'Plan.md', source: '---\nstatus: closed\ncount: "5"\ndone: true\nowner: "[[Missing]]"\n---\n#decision' },
+  ];
+  const tags = [{key:'decision', paths:['Plan.md']}];
+  const result = schemaReport(docs, tags);
+  assert.equal(result.checked, 3);
+  assert.deepEqual(result.issues.map(i => i.problem + ':' + i.field).sort(),
+    ['missing:count','unknown:owner','value:count','value:due','value:status','wrong:owner']);
+  assert.ok(result.issues.filter(i => i.entry.path === 'Minutes.md').every(i => i.entry.from > 80));
+  assert.equal(schemaReport(docs, tags, {...reportDefaults, links:false, notes:false}).issues.length, 3);
+});
+
+test('schema report flags cycles, conflicts, malformed records and ambiguous names without guessing', () => {
+  const docs = [
+    {path:'One.md',source:'---\naliases: ["#one"]\nlode-tag-schema:\n  extends: [one]\n  fields: {cost: number}\n  links: {owner: person}\n---'},
+    {path:'Two.md',source:'---\naliases: ["#two"]\nlode-tag-schema:\n  fields: {cost: text}\n---'},
+    {path:'A/Jo.md',source:''}, {path:'B/Jo.md',source:''},
+    {path:'Plan.md',source:'---\ntags: [one, two]\nowner: "[[Jo]]"\n---\n```records\n- type: [\n```'},
+  ];
+  assert.deepEqual(schemaReport(docs, []).issues.map(i => i.problem).sort(), ['ambiguous','conflict','schema','yaml']);
+});
+
+test('object queries isolate tagged blocks and named records, then resolve directed edges', () => {
+  const source = '---\ntags: #ignored\n---\n- #team [name:: Jo] owns:: [[Launch]]\n  - #team Child\n\n' +
+    'Text #ref cites:: [[#^Jo]]\n\n| Event |\n| --- |\n| #event |\n\n' +
+    '`#ignored` <!-- #hidden -->\n\n```js\n#ignored\n```\n\n' +
+    '```records\n- type: decision\n  name: Launch\n  status: open\n  cites: "[[Work/Brief]]"\n- type: unnamed\n```';
+  const index = new ObjectIndex();
+  const docs = [{ path: 'Meet.md', source }];
+  const items = index.read(docs);
+  assert.deepEqual(items.map(i => i.kind), ['bullet','bullet','paragraph','table','record']);
+  assert.equal(queryObjects(items,'kind:bullet #team rel:owns').length, 1);
+  assert.equal(queryObjects(items,'type:decision status:open name:"Launch"')[0], items[4]);
+  for (const i of items) assert.equal(source.slice(i.from,i.to),i.anchor);
+  const edges = objectGraph(items, [...docs, { path:'Work/Brief.md' }]);
+  assert.equal(edges[0].to, items[4]);
+  assert.equal(edges[1].to, items[0]);
+  assert.equal(edges[2].to.path, 'Work/Brief.md');
+  assert.equal(objectGraph(items, [{path:'Launch.md'}])[0].to, null);
+  assert.equal(index.read(docs)[0], items[0]);
+  assert.equal(index.read([{path:'Meet.md', source:'no tags'}]).length, 0);
+});
+
+test('record forms preserve sibling rows, comments, surrounding Markdown and scalar types', () => {
+  const source = '---\ntype: note\n---\n# Meeting\n```records\n- type: decision\n  owner: Jo # lead\n  votes: 3\n  final: false\n- type: issue\n```\nAfter';
+  const { rows } = records(source);
+  assert.equal(rows.length, 2);
+  const edited = writeRecord(source, rows[0], { ...rows[0].values, owner: 'A: #1', final: true });
+  assert.equal(edited, source.replace('Jo', '"A: #1"').replace('false', 'true'));
+  const added = writeRecord(edited, undefined, templateValues(example));
+  assert.equal(records(added).rows.length, 3);
+  assert.equal(records(added).rows[0].values.votes, 3);
+  assert.equal(records(added).rows[0].values.final, true);
+  assert.equal(records(writeRecord('Intro\r\n', undefined, templateValues(example))).rows.length, 1);
+});
+
+test('record parser ignores examples and rejects ambiguous or unsafe blocks', () => {
+  const source = '````md\n```records\n- type: sample\n```\n````\n';
+  assert.equal(records(source).rows.length, 0);
+  for (const text of ['- name: X', '- type: a\n  type: b', '- type: x\n  a: [1]', '- type: &id x\n  a: *id']) {
+    assert.equal(records('```records\n' + text + '\n```').invalid, 1);
+  }
+  assert.equal(records('```records\n- type: unclosed').invalid, 1);
+});
 
 test('planner preferences preserve legacy settings and saved filters', (t) => {
   const project = 'C:/Planning fixture';
@@ -36,10 +130,30 @@ test('planner preferences preserve legacy settings and saved filters', (t) => {
     else delete globalThis.localStorage;
   });
   const preferences = loadSettings(project);
-  assert.deepEqual(preferences, { ...legacy, showDone: false, dateMode: 'all', agendaLength: 7 });
+  assert.deepEqual(preferences, { ...legacy, states: [], showDone: false, dateMode: 'all', agendaLength: 7 });
   const updated = { ...preferences, showDone: true, dateMode: 'due', agendaLength: 30 };
   saveSettings(project, updated);
   assert.deepEqual(loadSettings(project), updated);
+});
+
+test('custom states cycle without completing tasks and survive query grouping', async () => {
+  const { planTaskEdit } = await server.ssrLoadModule('/src/tasks.ts');
+  const names = ['Blocked', 'Waiting for review'];
+  let source = '- [ ] Test ` [state:: Ignore] ` <!-- lode-task:doing --> ^id';
+  for (const name of names) {
+    const cycle = {};
+    source = applyTaskEdits(source, planTaskEdit(source, 3, 'done', cycle, names));
+    assert.equal(cycle.label, name);
+    const [task] = scanTasks('Work.md', source);
+    assert.equal(task.checked, false);
+    assert.equal(task.title, 'Test ` [state:: Ignore] `');
+    const groups = parseTaskQuery(`status is ${name}\ngroup by status`, '')([task], new Map());
+    assert.equal(groups[0].label, name);
+    assert.match(applyTaskEdits(source, planTaskEdit(source, 3, 'done')), /^- \[x\]/);
+  }
+  const done = applyTaskEdits(source, planTaskEdit(source, 3, 'doing', {}, names));
+  assert.match(done, /^- \[x\].*✅ .* \^id$/);
+  assert.ok(!done.includes('Waiting for review'));
 });
 
 test('contact timelines scope and update activity, people, and open tasks by explicit links', () => {
@@ -173,6 +287,19 @@ test('calendar and agenda distinguish date kinds and combine dates on the same d
   assert.deepEqual(taskEvents(tasks, 'all').get('2026-12-15').map(({ kinds }) => kinds), [['due', 'scheduled']]);
   assert.equal(taskEvents(tasks, 'all').get('2026-12-16')[0].task.title, 'B');
   assert.equal(taskEvents(tasks, 'due').size, 1);
+});
+
+test('recurring tasks preserve Windows line endings beside runbook checklists', () => {
+  const source = '- [ ] Check 🔁 every day 📅 2026-12-10\r\n\r\n```lode-runbook\r\nid: run\r\nSteps\r\n- [ ] Local only\r\n```\r\n';
+  const tasks = scanTasks('Check.md', source);
+  assert.equal(tasks.length, 1);
+  const result = applyTaskEdits(source, changeTaskStatus(tasks[0], 'done', '2026-12-10'));
+  assert.ok(result.endsWith('\r\n- [ ] Check 🔁 every day 📅 2026-12-11' + source.slice(source.indexOf('\r\n'))));
+  const last = '# Intro\r\n' + tasks[0].line;
+  const [task] = scanTasks('Check.md', last);
+  assert.ok(applyTaskEdits(last, changeTaskStatus(task, 'done', '2026-12-10'))
+    .endsWith('\r\n- [ ] Check 🔁 every day 📅 2026-12-11'));
+  assert.equal(scanTasks('Check.md', result).length, 2);
 });
 
 test('recurring completion keeps the old task and subtree, appends one successor, and handles reopening', () => {

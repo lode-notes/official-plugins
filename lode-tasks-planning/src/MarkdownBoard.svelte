@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate';
   import { onMount, tick } from 'svelte';
   import { parseMarkdownBoard, moveBoardCard, type CardPosition, type MarkdownBoard } from './markdown-board';
   import type { NoteAccess } from './state.svelte';
@@ -13,7 +14,7 @@
   let error = $state('');
   let feedback = $state('');
 
-  const cardLabel = (text: string) => text.split(/\r?\n/u, 1)[0].trim() || 'Untitled card';
+  const cardLabel = (text: string) => text.split(/\r?\n/u, 1)[0].trim() || t('Untitled card');
   const message = (failure: unknown) => failure instanceof Error ? failure.message : String(failure);
   const isSamePosition = (from: CardPosition, to: CardPosition) =>
     from.lane === to.lane && (to.index === from.index || to.index === from.index + 1);
@@ -82,14 +83,14 @@
 <div class="markdown-board">
   {#if error}
     <p role="alert" class="board-error">{error}</p>
-    <p><button type="button" onclick={() => void load(true)}>Reload board</button></p>
+    <p><button type="button" onclick={() => void load(true)}>{t('Reload board')}</button></p>
   {/if}
   {#if feedback}<p role="status">{feedback}</p>{/if}
   {#if !board}
-    {#if busy}<p role="status">Reading Markdown board…</p>
-    {:else if !error}<p>This note does not have Markdown board frontmatter.</p>{/if}
+    {#if busy}<p role="status">{t('Reading Markdown board…')}</p>
+    {:else if !error}<p>{t('This note does not have Markdown board frontmatter.')}</p>{/if}
   {:else if !board.lanes.length}
-    <p>This board has no columns. Add a level-two heading in the Markdown note to create a column.</p>
+    <p>{t('This board has no columns. Add a level-two heading in the Markdown note to create a column.')}</p>
   {:else}
     {#if moving}
       {@const from = moving}
@@ -100,25 +101,25 @@
         void move(from, { lane, index });
       }}>
         <label>
-          Move {cardLabel(board.lanes[from.lane].cards[from.index].text)}
-          <select aria-label="Destination" bind:this={destinationInput} bind:value={target}>
-            <option value="" disabled>Choose a position</option>
+          {t('Move')} {cardLabel(board.lanes[from.lane].cards[from.index].text)}
+          <select aria-label={t('Destination')} bind:this={destinationInput} bind:value={target}>
+            <option value="" disabled>{t('Choose a position')}</option>
             {#each board.lanes as lane, laneIndex}
               <optgroup label={lane.title}>
                 {#each lane.cards as card, index}
                   {#if !isSamePosition(from, { lane: laneIndex, index })}
-                    <option value={`${laneIndex}:${index}`}>Before {cardLabel(card.text)}</option>
+                    <option value={`${laneIndex}:${index}`}>{t('Before')} {cardLabel(card.text)}</option>
                   {/if}
                 {/each}
                 {#if !isSamePosition(from, { lane: laneIndex, index: lane.cards.length })}
-                  <option value={`${laneIndex}:${lane.cards.length}`}>End of {lane.title}</option>
+                  <option value={`${laneIndex}:${lane.cards.length}`}>{t('End of')} {lane.title}</option>
                 {/if}
               </optgroup>
             {/each}
           </select>
         </label>
-        <button type="submit" disabled={!target || busy}>Move card</button>
-        <button type="button" onclick={() => { moving = undefined; }}>Cancel</button>
+        <button type="submit" disabled={!target || busy}>{t('Move card')}</button>
+        <button type="button" onclick={() => { moving = undefined; }}>{t('Cancel')}</button>
       </form>
     {/if}
     <div class="board-lanes">
@@ -133,13 +134,13 @@
           <h3>{lane.title} <span>{lane.cards.length}</span></h3>
           {#each lane.cards as card, index}
             <button type="button" class="board-card" class:checked={card.checked} disabled={busy}
-              aria-label={`Move ${cardLabel(card.text)}${card.checked ? ' (completed)' : ''}`}
+              aria-label={card.checked ? t('Move {card} (completed)', { card: cardLabel(card.text) }) : t('Move {card}', { card: cardLabel(card.text) })}
               data-card-index={index} draggable={!busy}
               ondragstart={(event) => dragStart(event, { lane: laneIndex, index })}
               ondragend={() => { dragging = undefined; }}
               onclick={() => void selectCard({ lane: laneIndex, index })}>
               <span aria-hidden="true">{card.checked ? '☑' : '☐'}</span>
-              <span>{card.text || 'Untitled card'}</span>
+              <span>{card.text || t('Untitled card')}</span>
             </button>
           {/each}
         </section>

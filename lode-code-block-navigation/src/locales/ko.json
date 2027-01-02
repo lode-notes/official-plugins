@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(익명)",
+  "(lambda)": "(람다)",
+  "Close": "닫기",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "코드 블록 탐색에는 Vim 코드 탐색 지원이 포함된 Lode 빌드가 필요합니다.",
+  "Code breadcrumbs": "코드 탐색 경로",
+  "Code outline": "코드 개요",
+  "Expand Selection by Syntax": "구문별로 선택 확장",
+  "Expected {token}": "예상되는 {token}",
+  "Jump to Function": "기능으로 이동",
+  "Line {line}": "라인 {line}",
+  "No functions in supported code blocks": "지원되는 코드 블록에는 기능이 없습니다.",
+  "No functions or classes in supported code blocks.": "지원되는 코드 블록에는 함수나 클래스가 없습니다.",
+  "Search functions": "함수 검색",
+  "Syntax error": "구문 오류",
+  "Toggle Code Outline": "Toggle 코드 개요",
+  "Toggle Function or Class Fold": "토글 함수 또는 클래스 접기",
+  "class · line {line}": "클래스 · 라인 {line}",
+  "code symbol method outline": "코드 기호 방법 개요",
+  "function · line {line}": "기능 · 라인 {line}",
+  "{scope} · Line {line}": "{scope} · 라인 {line}"
+}

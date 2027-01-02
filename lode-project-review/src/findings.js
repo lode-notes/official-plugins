@@ -2,7 +2,7 @@ const word = /[\p{L}\p{N}\p{M}_]+/gu;
 const noProse = new Set(['FencedCode', 'CodeBlock', 'InlineCode', 'HTMLBlock', 'HTMLTag',
   'CommentBlock', 'Comment', 'ObsidianBlockComment', 'ObsidianInlineComment', 'InlineMath', 'DisplayMath',
   'Link', 'Image', 'WikiLink', 'WikiImage', 'Autolink', 'URL', 'NoteTag', 'PluginBlockFence', 'PluginBlockLiteral']);
-const taskDate = /(?<!\S)(?:📅[ \t]+(\d{4}-\d{2}-\d{2})(?=\s|$)|\[due[ \t]*::[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*\])/giu;
+const taskDate = /(?<!\S)(?:📅[ \t]+(\d{4}-\d{2}-\d{2})(?=[.,;:!?)]?(?:\s|$))|\[due[ \t]*::[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*\])/giu;
 
 export function localDay(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -25,7 +25,7 @@ export function indexTitles(notes) {
     if (!entry) continue;
     const { title } = entry;
     const first = title.match(word)?.[0];
-    if (!first || !title.startsWith(first) || !/[\p{L}\p{N}\p{M}_]$/u.test(title) || title.length < 3) continue;
+    if (!first || !title.startsWith(first) || !/[\p{L}\p{N}\p{M}_]$/u.test(title) || [...title].length < 3) continue;
     const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const pattern = new RegExp(`${escaped}(?![\\p{L}\\p{N}\\p{M}_])`, 'iyu');
     const key = first.toLowerCase();
@@ -36,7 +36,7 @@ export function indexTitles(notes) {
   return index;
 }
 
-export function noteFindings(path, source, { links, titles, parse, today, broken = true, overdue = true, suggested = true }) {
+export function noteFindings(path, source, { links, titles, parse, today, broken = true, overdue = true, suggested = true, stats }) {
   const results = [];
   const occurrences = new Map();
   const destinations = new Set(suggested ? links.flatMap(({ destination }) => destination ? [destination.path] : []) : []);
@@ -56,11 +56,12 @@ export function noteFindings(path, source, { links, titles, parse, today, broken
     }
   }
 
-  if (!overdue && !suggested) return results;
+  if (!stats && !overdue && !suggested) return results;
   const { tree, bodyStart } = parse(source);
   tree.iterate({ enter(node) {
     if (noProse.has(node.name)) return false;
     const from = bodyStart + node.from;
+    if (stats && node.name === 'Task' && source.startsWith('[ ]', from)) stats.open++;
     if (overdue && node.name === 'Task' && source.startsWith('[ ]', from)) {
       const lineEnd = source.indexOf('\n', from);
       const end = lineEnd < 0 ? source.length : lineEnd;
@@ -86,15 +87,23 @@ export function noteFindings(path, source, { links, titles, parse, today, broken
       }
       if (due && due < today) add('overdue', line.trim(), from, end, line.trim(), due);
     }
-    if (!suggested || node.name !== 'Paragraph') return;
+    const task = node.name === 'Task';
+    if (!suggested || (!task && node.name !== 'Paragraph')) return;
     const text = source.slice(from, bodyStart + node.to);
     const ignored = [];
     node.node.cursor().iterate((child) => {
-      if (noProse.has(child.name)) {
+      if (child.name === 'TaskMarker' || noProse.has(child.name)) {
         ignored.push({ from: child.from - node.from, to: child.to - node.from });
         return false;
       }
     });
+    if (task) {
+      // Keep calendar metadata out of prose even when the date is malformed.
+      for (const match of text.matchAll(/(?<!\S)📅[ \t]+\d{4}-\d{2}-\d{2}\S*/gu)) {
+        ignored.push({ from: match.index, to: match.index + match[0].length });
+      }
+      ignored.sort((a, b) => a.from - b.from);
+    }
     let end = 0;
     let excluded = 0;
     for (const match of text.matchAll(word)) {
@@ -119,8 +128,8 @@ export function noteFindings(path, source, { links, titles, parse, today, broken
   return results;
 }
 
-export async function scanIndex(index, notes, parse, signal, { broken = true, overdue = true, suggested = true } = {}) {
-  if (!broken && !overdue && !suggested) return [];
+export async function scanIndex(index, notes, parse, signal, { broken = true, overdue = true, suggested = true, stats } = {}) {
+  if (!stats && !broken && !overdue && !suggested) return [];
   const titles = suggested ? indexTitles(index.notes) : undefined;
   const today = localDay();
   const findings = [];
@@ -129,12 +138,14 @@ export async function scanIndex(index, notes, parse, signal, { broken = true, ov
     signal.throwIfAborted();
     const source = raw.replace(/^\ufeff/u, '').replace(/\r\n?/g, '\n');
     const links = broken || suggested ? await notes.links(path, source) : [];
-    for (const finding of noteFindings(path, source, { links, titles, parse, today, broken, overdue, suggested })) findings.push(finding);
+    signal.throwIfAborted();
+    for (const finding of noteFindings(path, source, { links, titles, parse, today, broken, overdue, suggested, stats })) findings.push(finding);
     if (performance.now() >= yieldAt) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       yieldAt = performance.now() + 16;
     }
   }
+  signal.throwIfAborted();
   return findings.sort((a, b) => a.kind.localeCompare(b.kind) || a.detail.localeCompare(b.detail)
     || a.path.localeCompare(b.path) || a.from - b.from);
 }

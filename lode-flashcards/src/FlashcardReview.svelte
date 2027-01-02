@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import { onMount, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import type { Readable } from 'svelte/store';
@@ -34,6 +35,7 @@
   let ready = $state(false);
   let saving = $state(false);
   let error = $state('');
+  const ratingLabels = { Again: t('Again'), Hard: t('Hard'), Good: t('Good'), Easy: t('Easy') };
   let notice = $state('');
   let practicing = $state(false);
   const practiced = new SvelteSet<string>();
@@ -110,7 +112,7 @@
       reviews = saved;
       updateClock();
       ready = true;
-    } catch { if (mounted) error = 'Could not read saved reviews.'; }
+    } catch { if (mounted) error = t('Could not read saved reviews.'); }
     finally { if (mounted) loading = false; }
   }
 
@@ -165,9 +167,9 @@
       revealed = undefined;
       updateClock();
       if (result.undo) lastRating = result.undo;
-      if (result.status === 'stale') notice = 'The card schedule changed in another window.';
-      if (result.status === 'limited' && due.length) notice = 'You reached today’s limit for this card.';
-    } catch { if (mounted) error = 'Could not save the review. Try rating this card again.'; }
+      if (result.status === 'stale') notice = t('The card schedule changed in another window.');
+      if (result.status === 'limited' && due.length) notice = t('You reached today’s limit for this card.');
+    } catch { if (mounted) error = t('Could not save the review. Try rating this card again.'); }
     finally { if (mounted) saving = false; }
     await tick();
     (revealButton ?? undoButton)?.focus();
@@ -195,11 +197,11 @@
       if (result.status === 'saved') {
         revealed = due.find(({ id }) => id === rating.id);
         startTiming();
-        notice = 'Rating undone.';
+        notice = t('Rating undone.');
       } else {
-        notice = 'The card schedule changed in another window. The rating could not be undone.';
+        notice = t('The card schedule changed in another window. The rating could not be undone.');
       }
-    } catch { if (mounted) error = 'Could not undo the rating. Try again.'; }
+    } catch { if (mounted) error = t('Could not undo the rating. Try again.'); }
     finally { if (mounted) saving = false; }
     await tick();
     (gradeButtons?.querySelector('button') ?? revealButton ?? practiceButton)?.focus();
@@ -211,65 +213,71 @@
 
 <div class="review">
   {#if loading}
-    <p role="status">Loading review schedule…</p>
+    <p role="status">{t('Loading review schedule…')}</p>
   {:else if !ready}
     <p class="modal-error" role="alert">{error}</p>
-    <button class="secondary" onclick={load}>Retry</button>
+    <button class="secondary" onclick={load}>{t('Retry')}</button>
   {:else}
-    <label for="flashcard-tag">{practicing ? 'Practice tag' : 'Review tag'}</label>
+    <label for="flashcard-tag">{practicing ? t('Practice tag') : t('Review tag')}</label>
     <select id="flashcard-tag" bind:value={tag} disabled={saving} onchange={resetQueue}>
-      <option value="">All tags</option>
+      <option value="">{t('All tags')}</option>
       {#each tags as { key, name } (key)}<option value={key}>#{name}</option>{/each}
     </select>
     <button class="secondary" type="button" bind:this={practiceButton} disabled={saving} onclick={togglePractice}>
-      {practicing ? 'Back to review' : 'Practice by tag'}
+      {practicing ? t('Back to review') : t('Practice by tag')}
     </button>
-    <p class="muted" role="status">{queue.length} {practicing ? 'left to practice' : 'due'} · {cards.length} {cards.length === 1 ? 'card' : 'cards'}{snapshot.indexing ? ' · Indexing notes…' : ''}</p>
+    <p class="muted" role="status">
+      {practicing ? t('{count} left to practice', { count: queue.length }) : t('{count} due', { count: queue.length })}
+      · {cards.length === 1 ? t('1 card') : t('{count} cards', { count: cards.length })}
+      {#if snapshot.indexing} · {t('Indexing notes…')}{/if}
+    </p>
     {#if !practicing && settings.dailyMinutes}
-      <p class="muted">{Math.max(0, Math.ceil(settings.dailyMinutes - spentMs / minute))} min left in today’s time budget.</p>
+      <p class="muted">{t('{count} min left in today’s time budget.', { count: Math.max(0, Math.ceil(settings.dailyMinutes - spentMs / minute)) })}</p>
     {/if}
     {#if !practicing && lastRating}
-      <button class="secondary" type="button" bind:this={undoButton} disabled={saving} onclick={undo}>Undo last rating</button>
+      <button class="secondary" type="button" bind:this={undoButton} disabled={saving} onclick={undo}>{t('Undo last rating')}</button>
     {/if}
     {#if deck.conflicts}
-      <p class="muted">{deck.conflicts} {deck.conflicts === 1 ? 'card ID has' : 'card IDs have'} conflicting copies. Remove the copied marker to save a separate card.</p>
+      <p class="muted">{deck.conflicts === 1
+        ? t('One card ID has conflicting copies. Remove the copied marker to save a separate card.')
+        : t('{count} card IDs have conflicting copies. Remove the copied marker to save a separate card.', { count: deck.conflicts })}</p>
     {/if}
     {#if notice}<p role="status">{notice}</p>{/if}
     {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
     {#if card}
-      <article class="flashcard" aria-label="Current flashcard">
+      <article class="flashcard" aria-label={t('Current flashcard')}>
         <h3>{card.question}</h3>
         {#if showingAnswer}<p class="answer">{card.answer}</p>{/if}
       </article>
       {#if showingAnswer && practicing}
         <button class="primary" type="button" bind:this={nextButton} onclick={advancePractice}>
-          {queue.length === 1 ? 'Finish practice' : 'Next card'}
+          {queue.length === 1 ? t('Finish practice') : t('Next card')}
         </button>
       {:else if showingAnswer}
-        <div class="grades" role="group" aria-label="Rate your recall" bind:this={gradeButtons}>
+        <div class="grades" role="group" aria-label={t('Rate your recall')} bind:this={gradeButtons}>
           {#each ratings as rating (rating)}
             <button type="button" class:primary={rating === 'Good'} class:secondary={rating !== 'Good'} disabled={saving} onclick={() => grade(rating)}>
-              {rating}
+              {ratingLabels[rating]}
               {#if settings.showIntervals}<small>{intervalLabel(reviewInterval(rating, reviews.get(card.id)?.interval, settings.preset))}</small>{/if}
             </button>
           {/each}
         </div>
       {:else}
-        <button class="primary" type="button" bind:this={revealButton} onclick={reveal}>Reveal answer</button>
+        <button class="primary" type="button" bind:this={revealButton} onclick={reveal}>{t('Reveal answer')}</button>
       {/if}
-      <button class="source muted" type="button" disabled={saving} title={card.path} onclick={() => void openSource(card)}>Open {card.path.split('/').at(-1)?.replace(/\.md$/i, '')}</button>
+      <button class="source muted" type="button" disabled={saving} title={card.path} onclick={() => void openSource(card)}>{t('Open {note}', { note: card.path.split('/').at(-1)?.replace(/\.md$/i, '') })}</button>
     {:else if !snapshot.indexing && !deck.cards.length}
-      <p>On a note line, run <strong>Turn line into flashcard</strong>.</p>
+      <p>{t('On a note line, run')} <strong>{t('Turn line into flashcard')}</strong>.</p>
     {:else if practicing}
       {#if !snapshot.indexing}
-        <p>{cards.length ? 'Practice complete.' : 'No flashcards match this tag.'}</p>
+        <p>{cards.length ? t('Practice complete.') : t('No flashcards match this tag.')}</p>
       {/if}
     {:else if outOfTime}
-      <p>You reached today’s time budget. You can still practice by tag.</p>
+      <p>{t('You reached today’s time budget. You can still practice by tag.')}</p>
     {:else if allDue.length}
-      <p>You reached today’s limit. More cards will be available tomorrow.</p>
+      <p>{t('You reached today’s limit. More cards will be available tomorrow.')}</p>
     {:else if Number.isFinite(nextDue)}
-      <p>No cards are due. Next review {time.format(nextDue)}.</p>
+      <p>{t('No cards are due. Next review: {date}.', { date: time.format(nextDue) })}</p>
     {/if}
   {/if}
 </div>

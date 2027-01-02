@@ -111,8 +111,8 @@ const ImageGrids = (() => {
       handle.className = 'lode-image-grid-handle';
       handle.draggable = true;
       handle.textContent = '⠿';
-      handle.title = 'Drag to reorder. Use Left or Right to move one place.';
-      handle.setAttribute('aria-label', `Reorder image ${index + 1}: ${label}`);
+      handle.title = t('Drag to reorder. Use Left or Right to move one place.');
+      handle.setAttribute('aria-label', t('Reorder image {number}: {label}', { number: index + 1, label }));
       handle.addEventListener('keydown', (event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
@@ -169,7 +169,7 @@ const ImageGrids = (() => {
     context.markdown.registerSerializer('grid', (block) => serializeGrid(context.document, block));
     if (!context.editor.capture) return;
     context.commands.register('create', {
-      title: 'Create image grid',
+      title: t('Create image grid'),
       available: ({ kind, view, selection }) => kind === 'note' && view !== 'read' &&
         selection.split('\n').filter((line) => /^ {0,3}!\[/u.test(line)).length >= 2 ? true : null,
       run: (action) => createGrid(context, panes(), action),

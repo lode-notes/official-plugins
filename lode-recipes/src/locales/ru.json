@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 элемент",
+  "Directions": "Инструкции",
+  "One fewer serving": "На одну порцию меньше",
+  "One more serving": "На одну порцию больше",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "Рецепту требуется название, строка, начинающаяся с «Servings:» (1–{max}), и хотя бы один ингредиент.",
+  "Reset servings": "Сбросить количество повторений",
+  "{count} fewer servings": "{count} меньше порций",
+  "{count} more servings": "{count} больше порций",
+  "{count} servings": "{count} порции"
+}

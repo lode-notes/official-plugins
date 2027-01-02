@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate';
   import { untrack } from 'svelte';
   import { defaultTasks } from './settings';
   import { taskPriorities } from './metadata';
@@ -28,10 +29,10 @@
 </script>
 
 <form class="task-form" onsubmit={(event) => { event.preventDefault(); onsubmit({ title, priority, assignee, due, scheduled, start, repeat, id, dependencies }, path || undefined); }}>
-  <h3>{task ? 'Edit task' : 'Add task'}</h3>
-  <label>Task title <input required maxlength="2000" bind:value={title} /></label>
+  <h3>{task ? t('Edit task') : t('Add task')}</h3>
+  <label>{t('Task title')} <input required maxlength="2000" bind:value={title} /></label>
   {#if !task}
-    <label>Save in
+    <label>{t('Save in')}
       <select bind:value={path}>
         <option value="">{inbox}</option>
         {#each notes as { path: note } (note)}
@@ -41,30 +42,30 @@
     </label>
   {/if}
   <div class="fields">
-    <label>Due date <input type="date" min="0001-01-01" max="9999-12-31" bind:value={due} /></label>
-    <label>Scheduled date <input type="date" min="0001-01-01" max="9999-12-31" bind:value={scheduled} /></label>
-    <label>Start date <input type="date" min="0001-01-01" max="9999-12-31" bind:value={start} /></label>
-    <label>Priority <select bind:value={priority}>
+    <label>{t('Due date')} <input type="date" min="0001-01-01" max="9999-12-31" bind:value={due} /></label>
+    <label>{t('Scheduled date')} <input type="date" min="0001-01-01" max="9999-12-31" bind:value={scheduled} /></label>
+    <label>{t('Start date')} <input type="date" min="0001-01-01" max="9999-12-31" bind:value={start} /></label>
+    <label>{t('Priority')} <select bind:value={priority}>
       {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
     </select></label>
-    <label>Assignee <input bind:value={assignee} /></label>
+    <label>{t('Assignee')} <input bind:value={assignee} /></label>
   </div>
-  <label>Repeat <input placeholder="No recurrence" list={choices} maxlength="120" bind:value={repeat} /></label>
+  <label>{t('Repeat')} <input placeholder={t('No recurrence')} list={choices} maxlength="120" bind:value={repeat} /></label>
   <datalist id={choices}>{#each repeatPresets as rule (rule)}<option value={rule}></option>{/each}</datalist>
   <details class="muted">
-    <summary>Repeat rule examples</summary>
-    <p>Try <code>every week on Monday and Thursday</code>. Add <code>when done</code> to repeat from completion. See <a href="https://docs.lodenotes.com/workflows/tasks/#store-dates-and-recurrence-in-markdown" target="_blank" rel="noreferrer">how recurrence is stored in Markdown</a>.</p>
+    <summary>{t('Repeat rule examples')}</summary>
+    <p>{t('Try')} <code>every week on Monday and Thursday</code>{t('. Add')} <code>when done</code> {t('to repeat from completion. See')} <a href="https://docs.lodenotes.com/workflows/tasks/#store-dates-and-recurrence-in-markdown" target="_blank" rel="noreferrer">{t('how recurrence is stored in Markdown')}</a>.</p>
   </details>
   <details open={Boolean(task?.parts.fields.id || task?.parts.fields.dependencies)}>
-    <summary>Task dependencies</summary>
+    <summary>{t('Task dependencies')}</summary>
     <div class="fields">
-      <label>Task ID <input placeholder="review-draft" maxlength="80" bind:value={id} /></label>
-      <label>Prerequisite task IDs <input placeholder="draft, fact-check" maxlength="500" bind:value={dependencies} /></label>
+      <label>{t('Task ID')} <input placeholder={t('review-draft')} maxlength="80" bind:value={id} /></label>
+      <label>{t('Prerequisite task IDs')} <input placeholder={t('draft, fact-check')} maxlength="500" bind:value={dependencies} /></label>
     </div>
   </details>
   <div class="task-actions">
-    <button class="primary" type="submit" disabled={busy || !title.trim()}>{task ? 'Save task' : 'Add task'}</button>
-    <button class="secondary" type="button" disabled={busy} onclick={oncancel}>Cancel</button>
+    <button class="primary" type="submit" disabled={busy || !title.trim()}>{task ? t('Save task') : t('Add task')}</button>
+    <button class="secondary" type="button" disabled={busy} onclick={oncancel}>{t('Cancel')}</button>
   </div>
 </form>
 

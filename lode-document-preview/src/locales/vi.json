@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "Đoạn {number}",
+  "Slide {number}": "Slide thuyết trình {number}",
+  "Office file exceeds the scan limit": "Tệp văn phòng vượt quá giới hạn quét",
+  "Search match · Read only": "Tìm kiếm phù hợp · Chỉ đọc",
+  "Opening Office search match…": "Đang mở kết quả tìm kiếm trong tài liệu Microsoft Office…",
+  "This location has changed. Search again to find it.": "Vị trí này đã thay đổi. Tìm kiếm lại để tìm thấy nó.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "Không thể mở vị trí này. Kiểm tra xem tệp vẫn tồn tại và plugin có quyền truy cập đọc tệp đính kèm.",
+  "Document preview": "Xem trước tài liệu",
+  "RTF · Read only": "RTF · Chỉ đọc",
+  "Opening rich text…": "Đang mở văn bản có định dạng…",
+  "This file is larger than the 4 MiB preview limit.": "Tệp này lớn hơn giới hạn xem trước 4 MiB.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "Không thể đọc tập tin này. Kiểm tra xem nó có tồn tại không và plugin có quyền truy cập đọc tệp đính kèm.",
+  "This document has no content that can be previewed.": "Tài liệu này không có nội dung có thể được xem trước.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "Không thể xem trước RTF này. Nó có thể bị hỏng hoặc sử dụng định dạng không được hỗ trợ.",
+  "Embedded image": "Hình ảnh nhúng"
+}

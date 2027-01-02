@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(анонімно)",
+  "(lambda)": "(лямбда)",
+  "Close": "Закрити",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "Для навігації блоками коду потрібна збірка Lode із підтримкою навігації коду Vim.",
+  "Code breadcrumbs": "Шлях навігації в коді",
+  "Code outline": "Схема коду",
+  "Expand Selection by Syntax": "Розгорнути вибір за синтаксисом",
+  "Expected {token}": "Очікується {token}",
+  "Jump to Function": "Перейти до функції",
+  "Line {line}": "Лінія {line}",
+  "No functions in supported code blocks": "Немає функцій у підтримуваних блоках коду",
+  "No functions or classes in supported code blocks.": "Немає функцій або класів у підтримуваних блоках коду.",
+  "Search functions": "Пошук функцій",
+  "Syntax error": "Синтаксична помилка",
+  "Toggle Code Outline": "Перемкнути схему коду",
+  "Toggle Function or Class Fold": "Згортання функції або класу",
+  "class · line {line}": "клас · лінія {line}",
+  "code symbol method outline": "схема методу символу коду",
+  "function · line {line}": "функція · лінія {line}",
+  "{scope} · Line {line}": "{scope} · Лінія {line}"
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import { untrack } from 'svelte';
   import InboxRules from './InboxRules.svelte';
   import { queueFilters, queueOrders } from './model';
@@ -47,46 +48,46 @@
     folder = session.settings.folder;
   });
 }}>
-  <label>Watched folder <input bind:value={folder} placeholder="Project-relative path" required disabled={locked} /></label>
-  <button type="submit" class="primary" disabled={locked || !folder.trim()}>{session.projectFolder ? 'Update folder' : 'Watch folder'}</button>
+  <label>{t('Watched folder')} <input bind:value={folder} placeholder={t('Project-relative path')} required disabled={locked} /></label>
+  <button type="submit" class="primary" disabled={locked || !folder.trim()}>{session.projectFolder ? t('Update folder') : t('Watch folder')}</button>
   {#if session.mounts}
     <button type="button" class="secondary" disabled={locked} onclick={() => configure(() => session.watchExternal())}>
-      {session.settings.external ? 'Change external folder…' : 'Watch external folder…'}
+      {session.settings.external ? t('Change external folder…') : t('Watch external folder…')}
     </button>
   {/if}
   {#if session.settings.external}
-    <button type="button" class="secondary" disabled={locked} onclick={() => configure(() => session.stopExternal())}>Stop watching external folder</button>
+    <button type="button" class="secondary" disabled={locked} onclick={() => configure(() => session.stopExternal())}>{t('Stop watching external folder')}</button>
   {/if}
   {#if session.watchedFolder}
     <button type="button" class="secondary" disabled={locked} onclick={togglePause}>
-      {session.settings.paused ? 'Resume watching' : 'Pause watching'}
+      {session.settings.paused ? t('Resume watching') : t('Pause watching')}
     </button>
   {/if}
   {#if !showRules}
-    <button type="button" class="secondary" aria-expanded={rulesOpen} onclick={() => rulesOpen = !rulesOpen}>Conversion rules</button>
+    <button type="button" class="secondary" aria-expanded={rulesOpen} onclick={() => rulesOpen = !rulesOpen}>{t('Conversion rules')}</button>
   {/if}
 </form>
 {#if session.settings.external}
-  <p class="muted">External source: <strong>{session.settings.external.name}</strong> (read-only). Originals stay outside the project.</p>
+  <p class="muted">{t('External source:')} <strong>{session.settings.external.name}</strong> {t('(read-only). Originals stay outside the project.')}</p>
 {/if}
 {#if session.error}<p class="modal-error" role="alert">{session.error}</p>{/if}
 {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
 {#if rulesOpen}<InboxRules {session} />{/if}
 {#if showRules}
   <form class="inbox-tools" onsubmit={saveQueuePreferences} onchange={() => { queueSaved = false; }}>
-    <label>Default queue filter
+    <label>{t('Default queue filter')}
       <select bind:value={queueFilter}>
         {#each Object.entries(queueFilters) as [id, label] (id)}<option value={id}>{label}</option>{/each}
       </select>
     </label>
-    <label>Queue order
+    <label>{t('Queue order')}
       <select bind:value={queueOrder}>
         {#each Object.entries(queueOrders) as [id, label] (id)}<option value={id}>{label}</option>{/each}
       </select>
     </label>
-    <button type="submit" class="secondary">Save queue preferences</button>
+    <button type="submit" class="secondary">{t('Save queue preferences')}</button>
   </form>
-  {#if queueSaved}<p role="status">Queue preferences saved.</p>{/if}
+  {#if queueSaved}<p role="status">{t('Queue preferences saved.')}</p>{/if}
   {#if queueError}<p class="modal-error" role="alert">{queueError}</p>{/if}
 {/if}
 

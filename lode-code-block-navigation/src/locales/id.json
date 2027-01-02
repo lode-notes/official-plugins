@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(anonim)",
+  "(lambda)": "(lambda)",
+  "Close": "Tutup",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "Navigasi Blok Kode memerlukan build Lode dengan dukungan navigasi kode Vim.",
+  "Code breadcrumbs": "Jalur navigasi kode",
+  "Code outline": "Garis besar kode",
+  "Expand Selection by Syntax": "Perluas Pilihan berdasarkan Sintaks",
+  "Expected {token}": "{token} yang diharapkan",
+  "Jump to Function": "Lompat ke Fungsi",
+  "Line {line}": "Jalur {line}",
+  "No functions in supported code blocks": "Tidak ada fungsi di blok kode yang didukung",
+  "No functions or classes in supported code blocks.": "Tidak ada fungsi atau kelas dalam blok kode yang didukung.",
+  "Search functions": "Cari fungsi",
+  "Syntax error": "Kesalahan sintaksis",
+  "Toggle Code Outline": "Alihkan Garis Besar Kode",
+  "Toggle Function or Class Fold": "Alihkan Fungsi atau Lipatan Kelas",
+  "class · line {line}": "kelas · baris {line}",
+  "code symbol method outline": "garis besar metode simbol kode",
+  "function · line {line}": "fungsi · baris {line}",
+  "{scope} · Line {line}": "{scope} · Jalur {line}"
+}

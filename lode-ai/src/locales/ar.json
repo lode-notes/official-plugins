@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "سطر الأوامر (إخراج النص)",
+  "Command line (JSON output)": "سطر الأوامر (مخرج JSON)",
+  "Download command-line script": "قم بتنزيل البرنامج النصي لسطر الأوامر",
   "AI search answer": "إجابة بحث الذكاء الاصطناعي",
   "Action": "العمل",
   "After": "بعد",
@@ -98,5 +101,15 @@
   "Waiting": "في انتظار",
   "Workflow progress": "تقدم سير العمل",
   "Workflow: {name}. Numbered steps run in order.": "سير العمل: {name}. يتم تشغيل الخطوات المرقمة بالترتيب.",
-  "{path}, line {line}": "{path}، السطر {line}"
+  "{path}, line {line}": "{path}، السطر {line}",
+  "Entire project": "المشروع بأكمله",
+  "New note and edit proposals are allowed.": "يُسمح بالملاحظة الجديدة ومقترحات التعديل.",
+  "New note proposals are allowed.": "يُسمح بمقترحات الملاحظات الجديدة.",
+  "Read-only access.": "الوصول للقراءة فقط.",
+  "Daily note for {date}": "المذكرة اليومية ليوم {date}",
+  "Batch · Notes: {count}": "الدفعة · الملاحظات: {count}",
+  "Edits and drafts": "التعديلات والمسودات",
+  "Drafts": "المسودات",
+  "Read only": "اقرأ فقط",
+  "PDF attachments": "مرفقات PDF"
 }

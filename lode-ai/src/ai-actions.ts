@@ -1,5 +1,5 @@
 import { parser, TaskList } from '@lezer/markdown';
-import { aiContextBytes, utf8Size } from './ai-context.ts';
+import { aiContextBytes, utf8Size, validEditText } from './ai-context.ts';
 
 const taskParser = parser.configure(TaskList);
 const checkbox = /^\[[ xX]\][ \t]+\S/u;
@@ -49,7 +49,7 @@ export function taskActionContext(markdown: string) {
 export function taskActionEdit(context: ReturnType<typeof taskActionContext>, data: unknown) {
   if (!data || typeof data !== 'object' || !('task' in data) || !('text' in data) ||
       typeof data.task !== 'number' || !Number.isInteger(data.task) || typeof data.text !== 'string' ||
-      /[\r\n\0\u2028\u2029]/u.test(data.text) || !checkbox.test(data.text)) return;
+      !validEditText(data.text) || /[\r\n\u2028\u2029]/u.test(data.text) || !checkbox.test(data.text)) return;
   const item = context.items[data.task - 1];
   if (!item || item.text === data.text || utf8Size(data.text) > 8192) return;
   const { expected } = context;

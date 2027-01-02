@@ -9,6 +9,14 @@
   "permissions": ["app:trusted", "vault:read", "vault:write", "attachments:read", "attachments:write"],
   "settings": [
     {
+      "id": "language",
+      "label": "Interface language",
+      "description": "Choose the language for citation suggestions, export messages, and Markdown bibliographies.",
+      "type": "select",
+      "options": ["en", "ar", "bn", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt", "ru", "th", "uk", "vi", "zh-CN", "zh-TW"],
+      "default": "en"
+    },
+    {
       "id": "library-path",
       "label": "Zotero library path",
       "description": "Project-relative path to a Zotero CSL JSON or Better CSL JSON export.",

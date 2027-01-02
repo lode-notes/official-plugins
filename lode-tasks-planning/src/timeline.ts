@@ -1,10 +1,15 @@
 import { taskPriorities } from './metadata';
 import type { PlannedTask, TaskDateField } from './tasks';
+import { t } from './translate.js';
 
 export type PlanningDate = 'all' | TaskDateField;
 export interface TaskEvent { task: PlannedTask; kinds: TaskDateField[] }
 
-export const taskDateLabels = { due: 'Due', scheduled: 'Scheduled', start: 'Starts' };
+export const taskDateLabels = {
+  get due() { return t('Due'); },
+  get scheduled() { return t('Scheduled'); },
+  get start() { return t('Starts'); },
+};
 const rank = new Map(taskPriorities.map(({ id }, index) => [id, index]));
 
 export function taskKey(task: PlannedTask) {

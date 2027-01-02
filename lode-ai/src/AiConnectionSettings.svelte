@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { translate } from './i18n';
   import { onDestroy } from 'svelte';
   import { aiHostConnection, aiProvider, aiProviders, aiRequestConnection, customAiUrl, loadAiConnection, loadInlineReview, ollamaEndpoint, saveAiConnection, saveInlineReview,
     loadStartWithoutContext, saveStartWithoutContext,
@@ -13,6 +14,8 @@
     guided?: boolean;
     onchange?: (connection: AiConnection, ready: boolean, busy: boolean, canLoadModels: boolean) => void;
   } = $props();
+
+  const t = (message: string) => translate(host, message);
 
   let connection = $state(loadAiConnection());
   let inlineReview = $state(loadInlineReview());
@@ -65,7 +68,7 @@
   function remember() {
     if (provider === 'custom' && connection.endpoint.trim() && !endpointValid) return;
     try { saveAiConnection(connection); }
-    catch { error = 'Could not save the connection settings in this app profile.'; }
+    catch { error = t('Could not save the connection settings in this app profile.'); }
   }
 
   function chooseReview(event: Event & { currentTarget: HTMLSelectElement }) {
@@ -186,12 +189,12 @@
         const available = await host.listModels(target.provider, target.endpoint, current.signal);
         if (alive && request === current) {
           models = available;
-          if (!available.length) status = 'The provider returned no available models.';
+          if (!available.length) status = t('The provider returned no available models.');
           else if (available.length === 1 && !connection.model.trim()) selectModel(available[0]);
         }
       } else if (action === 'test') {
         await host.ask({ ...aiRequestConnection(connection), question: 'Reply with OK.', sources: [] }, current.signal);
-        if (alive && request === current) status = 'Connection works.';
+        if (alive && request === current) status = t('Connection works.');
       } else {
         const model = await host.model(connection.endpoint,
           action === 'import' ? { kind: 'import' } : { kind: 'pull', link: link.trim() }, current.signal);
@@ -200,7 +203,7 @@
           selectModel(model);
           showPull = false;
           link = '';
-          status = 'Model is ready in Ollama.';
+          status = t('Model is ready in Ollama.');
         }
       }
     } catch (err) {
@@ -225,16 +228,16 @@
     </select>
   </label>
   {#if guided && keyRequired && !hasKey}
-    <p class="muted">Sign in to {aiProvider(provider).label} and create an API key in your account’s developer settings. Paste it here and save it.</p>
+    <p class="muted">{t('Sign in to')} {aiProvider(provider).label} {t('and create an API key in your account’s developer settings. Paste it here and save it.')}</p>
   {/if}
   {#if (keyRequired && !hasKey) || showKey}
     <label>{hasKey ? 'Replacement API key or token' : 'API key or token'}
       <input type="password" bind:value={key} maxlength="2048" autocomplete="off" spellcheck="false" disabled={!endpointValid} />
     </label>
-    <p class="muted">Windows uses Credential Manager. On macOS and Linux, keys last for the app session.</p>
+    <p class="muted">{t('Windows uses Credential Manager. On macOS and Linux, keys last for the app session.')}</p>
     <div class="actions">
-      <button class="secondary" type="button" disabled={keyBusy || !endpointValid || !key.trim()} onclick={() => updateKey('save')}>Save key</button>
-      {#if hasKey}<button class="secondary" type="button" disabled={keyBusy} onclick={() => updateKey('remove')}>Remove key</button>{/if}
+      <button class="secondary" type="button" disabled={keyBusy || !endpointValid || !key.trim()} onclick={() => updateKey('save')}>{t('Save key')}</button>
+      {#if hasKey}<button class="secondary" type="button" disabled={keyBusy} onclick={() => updateKey('remove')}>{t('Remove key')}</button>{/if}
     </div>
   {:else}
     <div class="actions">
@@ -245,7 +248,7 @@
   {/if}
   {#if guided && provider === 'local'}
     <details>
-      <summary>Advanced server settings</summary>
+      <summary>{t('Advanced server settings')}</summary>
       {@render endpointSettings()}
     </details>
   {:else if !guided || provider === 'custom'}
@@ -253,7 +256,7 @@
   {/if}
   {#if guided && provider !== 'local' && provider !== 'custom' && aiProvider(provider).model}
     <details>
-      <summary>Advanced model settings</summary>
+      <summary>{t('Advanced model settings')}</summary>
       {@render modelSettings()}
     </details>
   {:else}
@@ -263,55 +266,55 @@
 
   {#if setup && provider === 'local' && !host.mobile}
     <div class="actions">
-      <button class="secondary" type="button" disabled={!endpointValid} onclick={() => run('import')}>Import GGUF file…</button>
-      <button class="secondary" type="button" disabled={!endpointValid} onclick={() => { showPull = !showPull; }}>Use a Hugging Face link</button>
+      <button class="secondary" type="button" disabled={!endpointValid} onclick={() => run('import')}>{t('Import GGUF file…')}</button>
+      <button class="secondary" type="button" disabled={!endpointValid} onclick={() => { showPull = !showPull; }}>{t('Use a Hugging Face link')}</button>
     </div>
     {#if showPull}
-      <label>Hugging Face GGUF repository URL
+      <label>{t('Hugging Face GGUF repository URL')}
         <input type="url" bind:value={link} maxlength="200" placeholder="https://huggingface.co/owner/model-GGUF" />
       </label>
-      <button class="secondary" type="button" disabled={!link.trim() || !endpointValid} onclick={() => run('pull')}>Download with Ollama</button>
+      <button class="secondary" type="button" disabled={!link.trim() || !endpointValid} onclick={() => run('pull')}>{t('Download with Ollama')}</button>
     {/if}
-    <p class="muted">Ollama must be running to import a single-file GGUF or download a Hugging Face GGUF model.</p>
+    <p class="muted">{t('Ollama must be running to import a single-file GGUF or download a Hugging Face GGUF model.')}</p>
   {/if}
   {#if setup || guided}
     <div class="actions">
-      <button class="primary" type="button" disabled={!ready} onclick={() => run('test')}>Test connection</button>
+      <button class="primary" type="button" disabled={!ready} onclick={() => run('test')}>{t('Test connection')}</button>
     </div>
-    <p class="muted">The test sends a short prompt without project notes.</p>
+    <p class="muted">{t('The test sends a short prompt without project notes.')}</p>
   {/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if status}<p role="status">{status}</p>{/if}
 </fieldset>
 {#if setup}
   <fieldset class="connection">
-    <legend>AI writing</legend>
+    <legend>{t('AI writing')}</legend>
     <label class="toggle">
       <input type="checkbox" checked={startWithoutContext} onchange={chooseContext} />
-      Start Ask AI without note context
+      {t('Start Ask AI without note context')}
     </label>
-    <p class="muted">You can still add context in chat. Commands that explicitly ask about a selection, note, or project keep their requested context.</p>
+    <p class="muted">{t('You can still add context in chat. Commands that explicitly ask about a selection, note, or project keep their requested context.')}</p>
     {#if contextError}<p class="modal-error" role="alert">{contextError}</p>{/if}
     {#if !host.mobile}
-    <label>Replacement review
+    <label>{t('Replacement review')}
       <select value={inlineReview ? 'inline' : 'side-by-side'} onchange={chooseReview}>
-        <option value="side-by-side">Side by side</option>
-        <option value="inline">Inline in editor</option>
+        <option value="side-by-side">{t('Side by side')}</option>
+        <option value="inline">{t('Inline in editor')}</option>
       </select>
     </label>
-    <p class="muted">Inline review shows proposed edits on the original selection in compatible versions of Lode.</p>
+    <p class="muted">{t('Inline review shows proposed edits on the original selection in compatible versions of Lode.')}</p>
     {#if reviewError}<p class="modal-error" role="alert">{reviewError}</p>{/if}
     {/if}
   </fieldset>
 {/if}
 {#if setup && host.openMcp}
   <fieldset class="palette-group">
-    <legend>External tools</legend>
-    <button class="secondary" type="button" onclick={host.openMcp}>Local MCP sharing</button>
+    <legend>{t('External tools')}</legend>
+    <button class="secondary" type="button" onclick={host.openMcp}>{t('Local MCP sharing')}</button>
   </fieldset>
 {/if}
 {#if request}
-  <div class="actions"><p role="status">{progress}</p><button class="secondary" type="button" onclick={cancel}>Cancel</button></div>
+  <div class="actions"><p role="status">{progress}</p><button class="secondary" type="button" onclick={cancel}>{t('Cancel')}</button></div>
 {/if}
 
 {#snippet endpointSettings()}
@@ -321,7 +324,7 @@
         maxlength={provider === 'local' ? 300 : 1024} placeholder={provider === 'local' ? ollamaEndpoint : 'https://openrouter.ai/api/v1'} />
     </label>
     {#if provider === 'custom'}
-      <p class="muted">Enter the HTTPS base URL or full Chat Completions URL for an OpenAI-compatible API.</p>
+      <p class="muted">{t('Enter the HTTPS base URL or full Chat Completions URL for an OpenAI-compatible API.')}</p>
     {/if}
   {:else if target.endpoint}
     <p class="muted">{target.endpoint}</p>
@@ -340,18 +343,18 @@
     </button>
   </div>
   {#if models.length}
-    <label>Available models
+    <label>{t('Available models')}
       <select value={models.includes(connection.model) ? connection.model : ''}
         onchange={(event) => selectModel(event.currentTarget.value)}>
-        <option value="" disabled>Choose a model</option>
+        <option value="" disabled>{t('Choose a model')}</option>
         {#each models as model (model)}<option value={model}>{model}</option>{/each}
       </select>
     </label>
   {/if}
   {#if provider === 'hugging-face'}
-    <p class="muted">Choose a Hub model with chat inference available and use a token with Inference Providers access.</p>
+    <p class="muted">{t('Choose a Hub model with chat inference available and use a token with Inference Providers access.')}</p>
   {:else if provider === 'local'}
-    <p class="muted">Start Ollama, LM Studio, or another local OpenAI-compatible server.</p>
+    <p class="muted">{t('Start Ollama, LM Studio, or another local OpenAI-compatible server.')}</p>
   {/if}
 
 {/snippet}

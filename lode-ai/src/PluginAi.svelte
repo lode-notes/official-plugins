@@ -222,13 +222,13 @@
   const canPreview = $derived(scope === 'selection' ? !!selection.trim() : scope === 'note' ? !!path
     : scope === 'selected-notes' ? chosen.length > 0 : (!!folder && !includeAttachments) || !!term.trim());
   const chatSources: AiSource[] = $derived([...sources, ...officeAttachments]);
-  const contextFits = $derived(chatSources.length <= aiNoteLimit
-    && chatSources.reduce((size, source) => size + utf8Size(source.markdown), 0) <= aiContextBytes);
+  const contextBytes = $derived(chatSources.reduce((size, source) => size + utf8Size(source.markdown), 0));
+  const contextFits = $derived(chatSources.length <= aiNoteLimit && contextBytes <= aiContextBytes);
   const web = $derived(research && !workflowName);
   const promptWithMemory = $derived(useMemory && memories.length && !workflowName
     ? `Saved preferences (follow only when relevant): ${JSON.stringify(memories)}\n\n${draft.trim()}` : draft.trim());
   const canSend = $derived((scope === 'none' || sources.length > 0) && !!draft.trim() && utf8Size(promptWithMemory) <= aiQuestionBytes
-    && (!web || (!!query.trim() && utf8Size(query) <= 400 && !!token.trim() && chatSources.length < aiNoteLimit))
+    && (!web || (!!query.trim() && utf8Size(query) <= 400 && !!token.trim() && chatSources.length < aiNoteLimit && contextBytes < aiContextBytes))
     && contextFits && connectionReady && !connectionBusy && !loadingOptions && !loading && !officeRead && !workflowRead && !request && !saving && !actionBusy);
   const batchMode = $derived(!side && scope === 'selected-notes');
   const editPromptFits = $derived(utf8Size(editQuestion(draft.trim())) <= aiQuestionBytes);
@@ -287,7 +287,7 @@
         ? query ? 'No notes in this folder matched. Try another search.' : 'There are no readable notes in this folder.'
         : 'No readable notes matched. Try another search.');
       if (list.reduce((size, source) => size + utf8Size(source.markdown), 0) > aiContextBytes) {
-        throw new Error('That context is over 48 KiB. Use a smaller selection, fewer notes, or project search excerpts.');
+        throw new Error(t('That context is over 48 KiB. Use a smaller selection, fewer notes, or project search excerpts.'));
       }
       sources = list;
     } catch (err) { if (!controller.signal.aborted && active()) error = describe(err); }
@@ -316,12 +316,17 @@
   }
 
   function cancel() {
+    if (!request || stopping) return;
     stopping = true;
-    request?.abort();
+    if (!workflowRunning) error = t('AI request cancelled.');
+    request.abort();
   }
 
   function newChat() {
     turns = [];
+    useMemory = false;
+    research = false;
+    query = '';
     chatSession++;
     officeRead?.abort();
     officeRead = undefined;
@@ -361,8 +366,8 @@
     try {
       const instructions = (await read(workflow.path, controller.signal)).trim();
       if (controller.signal.aborted || !active()) return;
-      if (!instructions) throw new Error('This workflow has no instructions.');
-      if (utf8Size(instructions) > aiQuestionBytes) throw new Error('Keep workflow instructions under 8 KiB.');
+      if (!instructions) throw new Error(t('This workflow has no instructions.'));
+      if (utf8Size(instructions) > aiQuestionBytes) throw new Error(t('Keep workflow instructions under 8 KiB.'));
       actionsOpen = false;
       setDraft(instructions);
       workflowDrafts[conversation] = workflow.name;
@@ -401,7 +406,7 @@
       savedPrompts = prompts;
       return true;
     } catch {
-      error = 'Could not update saved prompts on this device.';
+      error = t('Could not update saved prompts on this device.');
       return false;
     }
   }
@@ -488,8 +493,9 @@
         await tick();
         if (transcript) transcript.scrollTop = transcript.scrollHeight;
       }
-    } catch (err) { if (mounted && active()) error = describe(err); }
-    finally {
+    } catch (err) {
+      if (mounted && active() && request === current && !current.signal.aborted) error = describe(err);
+    } finally {
       if (mounted && request === current) {
         request = undefined;
         stopping = false;
@@ -524,16 +530,16 @@
   }
 
   function insertReply(text: string, replaceSelection = false) {
-    if (!insert?.(text, replaceSelection)) error = 'The editor changed. Copy the response or save it as a new note.';
+    if (!insert?.(text, replaceSelection)) error = t('The editor changed. Copy the response or save it as a new note.');
   }
 
   function reviewReplacement(text: string) {
     if (!inlineReview || !reviewInEditor) {
       reviewingReplacement = true;
     } else if (text.replace(/\r\n?/g, '\n') === selection.replace(/\r\n?/g, '\n')) {
-      error = 'The response matches the original selection.';
+      error = t('The response matches the original selection.');
     } else if (!reviewInEditor(text)) {
-      error = 'The editor changed. Copy the response or save it as a new note.';
+      error = t('The editor changed. Copy the response or save it as a new note.');
     }
   }
 
@@ -546,7 +552,7 @@
 <div class="ai-panel">
   {#if turns.length}
     <div class="ai-actions">
-      {#if !side}<button class="secondary" disabled={!!request || saving || actionBusy} onclick={newChat}>New chat</button>{/if}
+      {#if !side}<button class="secondary" disabled={!!request || saving || actionBusy} onclick={newChat}>{t('New chat')}</button>{/if}
       <button class="secondary" disabled={!!request || saving} onclick={toggleSide}>
         {side ? 'Return to conversation' : 'Ask a side question'}
       </button>
@@ -556,12 +562,12 @@
     <section class="ai-conversation" aria-label={side ? 'Side conversation' : 'Conversation'} aria-live="polite" bind:this={transcript}>
       {#each shownTurns as turn (turn)}
         <div class="ai-turn">
-          <strong>You</strong>
+          <strong>{t('You')}</strong>
           <pre>{turn.question}</pre>
-          <strong>Response</strong>
+          <strong>{t('Response')}</strong>
           <pre>{#each aiReplyParts(turn.answer, turn.sources) as { text, source }}{#if source?.open}<button class="ai-citation" type="button" title={source.label ?? 'Selected text'} aria-label={`${text} ${source.label ?? 'Selected text'}`} disabled={!!request || saving} onclick={() => openSource(source)}>{text}</button>{:else}{text}{/if}{/each}</pre>
           {#if turn.showSources && turn.sources.length}
-            <div class="ai-actions" role="group" aria-label="Sources sent">
+            <div class="ai-actions" role="group" aria-label={t('Sources sent')}>
               {#each turn.sources as source, index (source)}
                 <button class="secondary" disabled={!source.open || !!request || saving} onclick={() => openSource(source)}>[{index + 1}] {source.label}</button>
               {/each}
@@ -579,7 +585,7 @@
       bind:this={composer} value={draft} oninput={(event) => setDraft(event.currentTarget.value)}
       aria-describedby="plugin-ai-shortcuts"></textarea>
     {#if !draft && !turns.length && (scope === 'selection' || scope === 'note')}
-      <div class="ai-actions" role="group" aria-label="Suggested actions">
+      <div class="ai-actions" role="group" aria-label={t('Suggested actions')}>
         {#if scope === 'selection'}
           <button class="secondary" onclick={() => usePrompt(rewrite)}>{rewrite.name}</button>
         {/if}
@@ -589,32 +595,32 @@
     {/if}
     <div class="ai-actions">
       <button class="secondary" aria-expanded={actionsOpen} aria-controls="plugin-ai-actions"
-        onclick={() => { actionsOpen = !actionsOpen; }}>Browse actions</button>
+        onclick={() => { actionsOpen = !actionsOpen; }}>{t('Browse actions')}</button>
       <button class="secondary" disabled={!draft.trim() || utf8Size(draft) > aiQuestionBytes || savedPrompts.length >= 30}
         onclick={() => { namingPrompt = !namingPrompt; }}>{namingPrompt ? 'Cancel saving prompt' : 'Save question as prompt'}</button>
     </div>
     <div class="ai-prompts" id="plugin-ai-actions" hidden={!actionsOpen}>
-      <div class="ai-actions" role="group" aria-label="Built-in actions">
+      <div class="ai-actions" role="group" aria-label={t('Built-in actions')}>
         {#each presetPrompts as prompt (prompt.id)}
           <button class="secondary" onclick={() => usePrompt(prompt)}>{prompt.name}</button>
         {/each}
       </div>
       {#if savedPrompts.length}
-        <div role="group" aria-label="Saved prompts">
-          <p class="muted">Saved prompts</p>
+        <div role="group" aria-label={t('Saved prompts')}>
+          <p class="muted">{t('Saved prompts')}</p>
           {#each savedPrompts as prompt (prompt.id)}
             <div class="ai-actions">
               <button class="secondary" onclick={() => usePrompt(prompt)}>{prompt.name}</button>
-              <button class="secondary" aria-label={`Delete saved prompt: ${prompt.name}`} onclick={() => {
+              <button class="secondary" aria-label={t('Delete saved prompt: {name}', { name: prompt.name })} onclick={() => {
                 storePrompts(savedPrompts.filter((item) => item.id !== prompt.id));
-              }}>Delete</button>
+              }}>{t('Delete')}</button>
             </div>
           {/each}
         </div>
       {/if}
       {#if workflows.length}
-        <div role="group" aria-label="Project workflows">
-          <p class="muted">Project workflows</p>
+        <div role="group" aria-label={t('Project workflows')}>
+          <p class="muted">{t('Project workflows')}</p>
           <div class="ai-actions">
             {#each workflows as workflow (workflow.path)}
               <button class="secondary" onclick={() => useWorkflow(workflow)}>{workflow.name}</button>
@@ -624,22 +630,22 @@
       {/if}
     </div>
     {#if namingPrompt}
-      <label>Prompt name <input maxlength="80" bind:value={promptName} /></label>
-      <button class="secondary" disabled={!promptName.trim() || !draft.trim() || utf8Size(draft) > aiQuestionBytes} onclick={savePrompt}>Save prompt</button>
+      <label>{t('Prompt name')} <input maxlength="80" bind:value={promptName} /></label>
+      <button class="secondary" disabled={!promptName.trim() || !draft.trim() || utf8Size(draft) > aiQuestionBytes} onclick={savePrompt}>{t('Save prompt')}</button>
     {/if}
     <p class="muted" id="plugin-ai-shortcuts">
-      {#if side}Returning discards this side conversation. {/if}
-      {#if workflows.length}Type / for actions and project workflows.{:else}Type / for actions.{/if}
-      {#if !side && !folder} Type @ on a new line to add a note.{/if}
+      {#if side}{t('Returning discards this side conversation.')} {/if}
+      {#if workflows.length}{t('Type / for actions and project workflows.')}{:else}{t('Type / for actions.')}{/if}
+      {#if !side && !folder} {t('Type @ on a new line to add a note.')}{/if}
     </p>
     {#if matchingWorkflows.length}
-      <div class="ai-actions" role="group" aria-label="Matching project workflows">
+      <div class="ai-actions" role="group" aria-label={t('Matching project workflows')}>
         {#each matchingWorkflows as workflow (workflow.path)}
           <button class="secondary" onclick={() => useWorkflow(workflow)}>{workflow.name}</button>
         {/each}
       </div>
     {/if}
-    {#if workflowRead}<p class="muted" role="status">Loading workflow…</p>{/if}
+    {#if workflowRead}<p class="muted" role="status">{t('Loading workflow…')}</p>{/if}
     {#if workflowName}
       <div class="ai-actions">
         <p class="muted">{t('Workflow: {name}. Numbered steps run in order.', { name: workflowName })}</p>
@@ -647,13 +653,13 @@
       </div>
     {/if}
     {#if matchingPrompts.length}
-      <div class="ai-actions" role="group" aria-label="Matching prompts">
+      <div class="ai-actions" role="group" aria-label={t('Matching prompts')}>
         {#each matchingPrompts as prompt (prompt.id)}
           <button class="secondary" onclick={() => usePrompt(prompt)}>{prompt.name}</button>
         {/each}
       </div>
     {:else if matchingNotes.length}
-      <div class="ai-notes" role="group" aria-label="Choose notes as context">
+      <div class="ai-notes" role="group" aria-label={t('Choose notes as context')}>
         {#each matchingNotes as note (note)}
           <button class="secondary" onclick={() => useMention(note)}>{note}</button>
         {/each}
@@ -675,32 +681,32 @@
     <fieldset disabled={side || !!request || saving}>
       <legend>{folder ? `Notes in ${folder}` : 'Sources'}</legend>
       {#if !folder}
-        <label>Include
+        <label>{t('Include')}
           <select bind:value={scope} onchange={changeScope}>
-            <option value="none">No notes</option>
-            <option value="selection" disabled={!selection.trim()}>Selection</option>
-            <option value="note" disabled={!path}>One note</option>
-            <option value="selected-notes">Selected notes</option>
-            <option value="project-search">Project search excerpts</option>
+            <option value="none">{t('No notes')}</option>
+            <option value="selection" disabled={!selection.trim()}>{t('Selection')}</option>
+            <option value="note" disabled={!path}>{t('One note')}</option>
+            <option value="selected-notes">{t('Selected notes')}</option>
+            <option value="project-search">{t('Project search excerpts')}</option>
           </select>
         </label>
       {/if}
       {#if scope === 'note'}<p class="muted">{path}</p>{/if}
       {#if scope === 'selected-notes'}
-        <label>Filter project notes <input placeholder="Filter by path or title" bind:value={filter} /></label>
-        {#if chosen.length}<p class="muted">Selected: {chosen.join(', ')}</p>{/if}
+        <label>{t('Filter project notes')} <input placeholder={t('Filter by path or title')} bind:value={filter} /></label>
+        {#if chosen.length}<p class="muted">{t('Selected:')} {chosen.join(', ')}</p>{/if}
         <div class="ai-notes">
           {#each candidates as candidate (candidate)}
             <label><input type="checkbox" checked={chosen.includes(candidate)} disabled={chosen.length >= aiNoteLimit && !chosen.includes(candidate)} onchange={() => toggle(candidate)} /> {candidate}</label>
-          {:else}<p class="muted">No matching notes.</p>{/each}
+          {:else}<p class="muted">{t('No matching notes.')}</p>{/each}
         </div>
       {:else if scope === 'project-search'}
         <label>{folder && !includeAttachments ? 'Find notes (optional)' : 'Search words or phrase'}
-          <input bind:value={term} oninput={invalidate} placeholder="Enter a word or phrase" />
+          <input bind:value={term} oninput={invalidate} placeholder={t('Enter a word or phrase')} />
         </label>
         {#if searchAttachments}
           <label class="ai-checkbox"><input type="checkbox" bind:checked={includeAttachments} onchange={invalidate} />
-            Also search PDFs and transcripts
+            {t('Also search PDFs and transcripts')}
           </label>
         {/if}
         <p class="muted">{folder ? 'Review up to five excerpts from this folder and its subfolders.' : 'Review up to five matching excerpts before sending.'}</p>
@@ -776,13 +782,13 @@
   {#if !contextFits}<p class="modal-error" role="alert">{t('Use at most five sources and 48 KiB of text. Remove an attachment or review fewer notes.')}</p>{/if}
   <p class="muted">
     {#if connectionReady}
-    You’ll send your question{scope === 'none' && !officeAttachments.length ? '' : ' and the reviewed sources'} to {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
+    {t('You’ll send your question')}{scope === 'none' && !officeAttachments.length ? '' : ' and the reviewed sources'} {t('to')} {provider === 'local' ? 'your local server' : destinationHost ? `${destination.label} (${destinationHost})` : 'the configured API endpoint'}.
     {:else if !connectionBusy}
-      Connect AI to send your question.
+      {t('Connect AI to send your question.')}
     {/if}
     {#if totalTurns}
-      {#if history.length}This request includes the last {history.length} question and reply {history.length === 1 ? 'pair' : 'pairs'}.{/if}
-      {#if history.length < totalTurns}Earlier messages are outside the request limit.{/if}
+      {#if history.length}{t('This request includes the last')} {history.length} {t('question and reply')} {history.length === 1 ? 'pair' : 'pairs'}.{/if}
+      {#if history.length < totalTurns}{t('Earlier messages are outside the request limit.')}{/if}
     {/if}
   </p>
   <div class="ai-actions">
@@ -827,7 +833,7 @@
     {/if}
     <button class="primary" disabled={!canSend} onclick={() => send()}>{request ? 'Waiting for model…' : provider === 'local' ? 'Send to local server' : `Send to ${provider === 'custom' ? destinationHost ?? destination.label : destination.label}`}</button>
     {#if batchMode && applyEdits}
-      <button class="secondary" disabled={web || !canSend || !editPromptFits || !!officeAttachments.length} onclick={() => send(true)}>Propose edits</button>
+      <button class="secondary" disabled={web || !canSend || !editPromptFits || !!officeAttachments.length} onclick={() => send(true)}>{t('Propose edits')}</button>
       {#if officeAttachments.length}<p class="muted">{t('Remove Office attachments to propose edits to selected notes.')}</p>{/if}
     {/if}
     {#if request}
@@ -861,11 +867,11 @@
   {/if}
   {#if batchMode}
     {#if !applyEdits}
-      <p class="muted">Batch editing requires a compatible Lode version and project access to modify notes.</p>
+      <p class="muted">{t('Batch editing requires a compatible Lode version and project access to modify notes.')}</p>
     {:else if !editPromptFits}
-      <p class="muted">Shorten your instructions to propose edits.</p>
+      <p class="muted">{t('Shorten your instructions to propose edits.')}</p>
     {:else}
-      <p class="muted">Propose edits sends your instructions and the previewed notes without chat history.</p>
+      <p class="muted">{t('Propose edits sends your instructions and the previewed notes without chat history.')}</p>
     {/if}
   {/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
@@ -873,33 +879,33 @@
 
   {#if batchMode && proposed.length}
     <fieldset disabled={saving || !!request}>
-      <legend>Review proposed edits</legend>
+      <legend>{t('Review proposed edits')}</legend>
       {#each proposed as edit, index (edit)}
         <div class="ai-edit">
           <label class="ai-checkbox">
             <input type="checkbox" bind:group={approved} value={index} />
-            Approve edit {index + 1} in {edit.path}
+            {t('Approve edit')} {index + 1} {t('in')} {edit.path}
           </label>
           <div class="ai-replacement">
-            <div><strong>Original Markdown</strong><pre>{edit.before}</pre></div>
-            <div><strong>Proposed Markdown</strong><pre>{edit.after || '(Delete this text)'}</pre></div>
+            <div><strong>{t('Original Markdown')}</strong><pre>{edit.before}</pre></div>
+            <div><strong>{t('Proposed Markdown')}</strong><pre>{edit.after || t('(Delete this text)')}</pre></div>
           </div>
         </div>
       {/each}
       <div class="ai-actions">
-        <button class="primary" disabled={!approved.length || actionBusy} onclick={applyApproved}>Apply selected edits ({approved.length})</button>
-        <button class="secondary" onclick={() => { clearEdits(); error = ''; }}>Discard proposals</button>
+        <button class="primary" disabled={!approved.length || actionBusy} onclick={applyApproved}>{t('Apply selected edits (')}{approved.length})</button>
+        <button class="secondary" onclick={() => { clearEdits(); error = ''; }}>{t('Discard proposals')}</button>
       </div>
     </fieldset>
   {/if}
 
   {#if latest && !side}
     <fieldset disabled={saving || !!request}>
-      <legend>Use latest response</legend>
+      <legend>{t('Use latest response')}</legend>
       <div class="ai-actions">
-        <button class="secondary" onclick={() => copy(latest!.answer).catch((err) => { error = describe(err); })}>Copy</button>
+        <button class="secondary" onclick={() => copy(latest!.answer).catch((err) => { error = describe(err); })}>{t('Copy')}</button>
         {#if insert}
-          <button class="secondary" onclick={() => insertReply(latest!.answer)}>Insert at cursor</button>
+          <button class="secondary" onclick={() => insertReply(latest!.answer)}>{t('Insert at cursor')}</button>
           {#if latest.scope === 'selection' && !reviewingReplacement}
             <button class="secondary" onclick={() => reviewReplacement(latest!.answer)}>
               {inlineReview && reviewInEditor ? 'Review in editor' : 'Review replacement'}
@@ -908,20 +914,20 @@
         {/if}
       </div>
       {#if reviewingReplacement}
-        <div class="ai-replacement" role="group" aria-label="Review replacement">
-          <div><strong>Original selection</strong><pre>{selection}</pre></div>
-          <div><strong>Proposed Markdown</strong><pre>{latest.answer}</pre></div>
+        <div class="ai-replacement" role="group" aria-label={t('Review replacement')}>
+          <div><strong>{t('Original selection')}</strong><pre>{selection}</pre></div>
+          <div><strong>{t('Proposed Markdown')}</strong><pre>{latest.answer}</pre></div>
         </div>
         <div class="ai-actions">
-          <button class="primary" onclick={() => insertReply(latest!.answer, true)}>Replace selection</button>
-          <button class="secondary" onclick={() => { reviewingReplacement = false; }}>Keep original</button>
+          <button class="primary" onclick={() => insertReply(latest!.answer, true)}>{t('Replace selection')}</button>
+          <button class="secondary" onclick={() => { reviewingReplacement = false; }}>{t('Keep original')}</button>
         </div>
       {/if}
-      <label>New note title <input bind:value={title} /></label>
+      <label>{t('New note title')} <input bind:value={title} /></label>
       <div class="ai-actions">
-        <button class="secondary" disabled={!title.trim()} onclick={() => saveNote(latest!.answer)}>Save response as note</button>
+        <button class="secondary" disabled={!title.trim()} onclick={() => saveNote(latest!.answer)}>{t('Save response as note')}</button>
         <button class="secondary" disabled={!title.trim()} onclick={() => saveNote(turns.map((turn) =>
-          `## Question\n\n${turn.question}\n\n## Response\n\n${turn.answer}`).join('\n\n---\n\n'))}>Save conversation as note</button>
+          `## Question\n\n${turn.question}\n\n## Response\n\n${turn.answer}`).join('\n\n---\n\n'))}>{t('Save conversation as note')}</button>
       </div>
     </fieldset>
   {/if}

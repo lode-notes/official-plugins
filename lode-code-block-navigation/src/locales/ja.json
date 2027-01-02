@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(匿名)",
+  "(lambda)": "(ラムダ)",
+  "Close": "閉じる",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "コード ブロック ナビゲーションには、Vim コード ナビゲーション サポートを備えた Lode ビルドが必要です。",
+  "Code breadcrumbs": "コードのパンくずリスト",
+  "Code outline": "コードの概要",
+  "Expand Selection by Syntax": "構文別に選択を展開する",
+  "Expected {token}": "予想される{token}",
+  "Jump to Function": "機能へジャンプ",
+  "Line {line}": "{line}行",
+  "No functions in supported code blocks": "サポートされているコード ブロックに関数がありません",
+  "No functions or classes in supported code blocks.": "サポートされているコード ブロックには関数やクラスがありません。",
+  "Search functions": "関数を検索",
+  "Syntax error": "構文エラー",
+  "Toggle Code Outline": "コードアウトラインの切り替え",
+  "Toggle Function or Class Fold": "関数またはクラスの折りたたみを切り替えます",
+  "class · line {line}": "クラス・ライン {line}",
+  "code symbol method outline": "コードシンボル方式の概要",
+  "function · line {line}": "関数・行 {line}",
+  "{scope} · Line {line}": "{scope} · ライン {line}"
+}

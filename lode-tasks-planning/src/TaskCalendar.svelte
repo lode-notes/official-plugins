@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './translate';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import { calendarDate, monthWeeks, templateDate } from './markdown';
@@ -23,13 +24,13 @@
 
 <div class="task-calendar">
   <div class="calendar-controls">
-    <button type="button" class="icon-button" aria-label="Previous month" disabled={value === '0001-01'} onclick={() => move(-1)}><ChevronLeft size={16} /></button>
-    <input type="month" value={value} min="0001-01" max="9999-12" aria-label="Task calendar month"
+    <button type="button" class="icon-button" aria-label={t('Previous month')} disabled={value === '0001-01'} onclick={() => move(-1)}><ChevronLeft size={16} /></button>
+    <input type="month" value={value} min="0001-01" max="9999-12" aria-label={t('Task calendar month')}
       onchange={(event) => {
         const parsed = /^(\d{4})-(0[1-9]|1[0-2])$/u.exec(event.currentTarget.value);
         if (parsed && Number(parsed[1]) > 0) onmonth(calendarDate(Number(parsed[1]), Number(parsed[2]) - 1, 1));
       }} />
-    <button type="button" class="icon-button" aria-label="Next month" disabled={value === '9999-12'} onclick={() => move(1)}><ChevronRight size={16} /></button>
+    <button type="button" class="icon-button" aria-label={t('Next month')} disabled={value === '9999-12'} onclick={() => move(1)}><ChevronRight size={16} /></button>
   </div>
   <div class="calendar-grid">
     {#each weekdays as day}<span class="weekday">{day}</span>{/each}
@@ -39,7 +40,7 @@
         {@const tasks = events.get(key) ?? []}
         {#if day.getMonth() === month.getMonth()}
           <button type="button" aria-pressed={key === selected} aria-current={key === today ? 'date' : undefined}
-            aria-label={format.format(day) + ', ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks')}
+            aria-label={tasks.length === 1 ? t('{date}, 1 task', { date: format.format(day) }) : t('{date}, {count} tasks', { date: format.format(day), count: tasks.length })}
             class:drop-target={key === dropDay} onclick={() => onselect(key)}
             ondragover={(event) => ondragover(event, key)} ondrop={(event) => ondrop(event, key)}
             ondragleave={(event) => {
@@ -47,7 +48,7 @@
             }}>
             <span class="calendar-number">{day.getDate()}{#if tasks.length}<small>{tasks.length}</small>{/if}</span>
             {#each tasks.slice(0, 2) as event}
-              <span class="calendar-title" title={event.task.title}>{event.task.title || 'Untitled task'}</span>
+              <span class="calendar-title" title={event.task.title}>{event.task.title || t('Untitled task')}</span>
             {/each}
           </button>
         {:else}<span class="other" aria-hidden="true"></span>{/if}

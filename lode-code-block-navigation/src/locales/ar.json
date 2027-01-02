@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(مجهول)",
+  "(lambda)": "(لامدا)",
+  "Close": "يغلق",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "يتطلب التنقل في Code Block إنشاء Lode مع دعم التنقل في رمز Vim.",
+  "Code breadcrumbs": "مسار رموز الشفرة",
+  "Code outline": "الخطوط العريضة للكود",
+  "Expand Selection by Syntax": "قم بتوسيع التحديد حسب بناء الجملة",
+  "Expected {token}": "المتوقع {token}",
+  "Jump to Function": "انتقل إلى الوظيفة",
+  "Line {line}": "الخط {line}",
+  "No functions in supported code blocks": "لا توجد وظائف في كتل التعليمات البرمجية المدعومة",
+  "No functions or classes in supported code blocks.": "لا توجد وظائف أو فئات في كتل التعليمات البرمجية المدعومة.",
+  "Search functions": "البحث عن دوال",
+  "Syntax error": "خطأ في بناء الجملة",
+  "Toggle Code Outline": "تبديل مخطط التعليمات البرمجية",
+  "Toggle Function or Class Fold": "تبديل الوظيفة أو طية الفئة",
+  "class · line {line}": "الطبقة · الخط {line}",
+  "code symbol method outline": "مخطط طريقة رمز الرمز",
+  "function · line {line}": "وظيفة · خط {line}",
+  "{scope} · Line {line}": "{scope} · الخط {line}"
+}

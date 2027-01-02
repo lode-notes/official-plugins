@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { mount, unmount } from 'svelte';
 import { writable } from 'svelte/store';
 import FlashcardForm from './FlashcardForm.svelte';
@@ -40,10 +41,10 @@ interface Host {
 
 export function activate(api: Host) {
   const { notes, markdown: { parse }, editor: { capture } } = api;
-  if (!notes?.watchTags || !parse || !capture) throw new Error('Update Lode to use Flashcard Review.');
+  if (!notes?.watchTags || !parse || !capture) throw new Error(t('Update Lode to use Flashcard Review.'));
   const tagStore = writable<readonly ProjectTag[]>([]);
   const review = async (initialTag?: string) => {
-    await api.dialogs.open({ title: 'Flashcard Review', mount(root, { close }) {
+    await api.dialogs.open({ title: t('Flashcard Review'), mount(root, { close }) {
       const component = mount(FlashcardReview, { target: root, props: {
         watchIndex: notes.watchIndex, parse, tagStore, project: api.project, initialTag, settings: loadSettings(api.project),
         onopen: async ({ path, from, line }) => {
@@ -61,11 +62,11 @@ export function activate(api: Host) {
     let editor: ReturnType<NonNullable<Host['editor']['capture']>>;
     try {
       editor = capture(pane);
-      if (!editor || editor.ranges.length !== 1) throw new Error('Choose one line to make a flashcard.');
+      if (!editor || editor.ranges.length !== 1) throw new Error(t('Choose one line to make a flashcard.'));
       const { anchor, head } = editor.ranges[0];
       draft = prepareFlashcard(editor.markdown, { from: Math.min(anchor, head), to: Math.max(anchor, head) }, parse);
     } catch (error) {
-      await api.dialogs.open({ title: 'Create flashcard', mount(root) {
+      await api.dialogs.open({ title: t('Create flashcard'), mount(root) {
         const alert = root.ownerDocument.createElement('p');
         alert.className = 'modal-error';
         alert.setAttribute('role', 'alert');
@@ -75,7 +76,7 @@ export function activate(api: Host) {
       return;
     }
     const captured = editor;
-    await api.dialogs.open({ title: draft.id ? 'Edit flashcard' : 'Create flashcard', mount(root, { close }) {
+    await api.dialogs.open({ title: draft.id ? t('Edit flashcard') : t('Create flashcard'), mount(root, { close }) {
       const component = mount(FlashcardForm, { target: root, props: { draft, onapply: ({ anchor, ...change }) => {
         const applied = captured.apply([change], { ranges: [{ anchor, head: anchor }], mainIndex: 0 });
         if (applied) close();
@@ -85,12 +86,12 @@ export function activate(api: Host) {
     } });
   };
 
-  api.commands.register('flashcard-review', { title: 'Review flashcards', keywords: 'study cards spaced repetition recall due tag', run: () => review() });
+  api.commands.register('flashcard-review', { title: t('Review flashcards'), keywords: 'study cards spaced repetition recall due tag', run: () => review() });
   api.commands.register('create-flashcard', {
-    title: 'Turn line into flashcard', keywords: 'create edit question answer study selection', available: canCreate, run: create,
+    title: t('Turn line into flashcard'), keywords: 'create edit question answer study selection', available: canCreate, run: create,
   });
   api.menus.register('create-flashcard', 'editor', (context) =>
-    canCreate(context) ? [{ label: 'Turn line into flashcard', run: create }] : []);
+    canCreate(context) ? [{ label: t('Turn line into flashcard'), run: create }] : []);
 
   const registeredTags = new Map<string, { name: string; cleanup?: Cleanup }>();
   notes.watchTags((tags) => {
@@ -109,7 +110,7 @@ export function activate(api: Host) {
         if (api.signal.aborted || registeredTags.get(key) !== entry) return;
         const id = Array.from(new Uint8Array(digest, 0, 16), (byte) => byte.toString(16).padStart(2, '0')).join('');
         entry.cleanup = api.commands.register('tag-' + id, {
-          title: 'Review flashcards · #' + name,
+          title: t('Review flashcards · #{tag}', { tag: name }),
           keywords: 'start study by tag',
           run: () => review(key),
         });
@@ -117,7 +118,7 @@ export function activate(api: Host) {
     }
   });
 
-  api.settingsPages.register('preferences', { title: 'Review settings', mount(root) {
+  api.settingsPages.register('preferences', { title: t('Review settings'), mount(root) {
     const component = mount(FlashcardSettings, { target: root, props: { project: api.project } });
     return () => { void unmount(component); };
   } });

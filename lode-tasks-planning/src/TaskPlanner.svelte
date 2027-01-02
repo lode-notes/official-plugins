@@ -13,7 +13,8 @@
   import { agendaRanges, loadSettings, maxPlannerFilterName, planningDates, saveSettings } from './settings';
   import type { InboxDateFilter, PlannerFilters, PlannerView, SavedPlannerFilter } from './settings';
   import type { PlanningState } from './state.svelte';
-  import { taskPriorities, taskStatuses } from './metadata';
+  import { taskPriorities, plannerStates } from './metadata';
+  import { t } from './translate';
   import type { TaskStatus } from './metadata';
   import { taskDate } from './recurrence';
   import { changeTaskStatus, editTaskCard, editTaskDetails, moveTaskDate, newTaskLine } from './tasks';
@@ -32,10 +33,10 @@
   } = $props();
 
   const views = [
-    { id: 'inbox', title: 'Inbox', icon: Inbox },
-    { id: 'calendar', title: 'Calendar', icon: CalendarDays },
-    { id: 'agenda', title: 'Agenda', icon: List },
-    { id: 'board', title: 'Kanban', icon: Columns2 },
+    { id: 'inbox', title: t('Inbox'), icon: Inbox },
+    { id: 'calendar', title: t('Calendar'), icon: CalendarDays },
+    { id: 'agenda', title: t('Agenda'), icon: List },
+    { id: 'board', title: t('Kanban'), icon: Columns2 },
   ] as const;
   const dragType = 'application/x-lode-planned-task';
   type BoardDrop = { status: TaskStatus; target?: string; edge?: 'before' | 'after' };
@@ -47,7 +48,7 @@
   const settings = untrack(() => loadSettings(project));
   let view = $state<PlannerView>(untrack(() => initialCalendarDate ? 'calendar' : initialFilter ? 'inbox' : settings.view));
   let filters = $state<PlannerFilters>({
-    query: '', priority: '', showDone: settings.showDone, dateMode: settings.dateMode,
+    query: '', priority: '', status: '', showDone: settings.showDone, dateMode: settings.dateMode,
     inboxFilter: untrack(() => initialFilter ?? ''), dependencyFilter: '',
   });
   let savedFilters = $state.raw(settings.savedFilters);
@@ -77,11 +78,13 @@
     const words = filters.query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
     return sortedTasks.filter((task) => {
       if (filters.priority && task.priority !== filters.priority) return false;
+      if (filters.status && task.status !== filters.status) return false;
       const text = [task.title, task.path, task.repeat, task.assignee].join(' ').toLowerCase();
       return words.every((word) => text.includes(word));
     });
   });
-  const visible = $derived(matches.filter((task) => filters.showDone || !task.checked));
+  const visible = $derived(matches.filter((task) => filters.status === 'done' || filters.showDone || !task.checked));
+  const taskStatuses = $derived(plannerStates(settings.states, sortedTasks));
   const boardKeys = $derived(boardTaskKeys(planning.tasks));
   const lanes = $derived(taskStatuses.map((lane) => ({
     ...lane, tasks: sortLane(sortedTasks.filter((task) => task.status === lane.id), boardKeys, boardOrder[lane.id]),
@@ -159,19 +162,19 @@
     event.preventDefault();
     const name = filterName.trim();
     if (changeSavedFilters((current) => {
-      if (!name || name.length > maxPlannerFilterName) throw new Error('Enter a name for the saved filter.');
+      if (!name || name.length > maxPlannerFilterName) throw new Error(t('Enter a name for the saved filter.'));
       if (current.some((filter) => filter.name.toLowerCase() === name.toLowerCase())) {
-        throw new Error('A saved filter already uses that name.');
+        throw new Error(t('A saved filter already uses that name.'));
       }
       return [...current, { ...filters, view, name }];
-    }, 'Filter saved.')) {
+    }, t('Filter saved.'))) {
       selectedFilter = name;
       void toggleFilterName();
     }
   }
 
   function removeFilter() {
-    if (changeSavedFilters((current) => current.filter(({ name }) => name !== selectedFilter), 'Filter removed.')) {
+    if (changeSavedFilters((current) => current.filter(({ name }) => name !== selectedFilter), t('Filter removed.'))) {
       selectedFilter = '';
     }
   }
@@ -209,7 +212,7 @@
       if (current.task) await planning.saveEdits(current.task, editTaskDetails(current.task, details));
       else await planning.addTask(newTaskLine(details), path ?? settings.inbox);
       form = undefined;
-    }, current.task ? 'Task saved' : 'Task added');
+    }, current.task ? t('Task saved') : t('Task added'));
   }
 
   function statusTask(task: PlannedTask, status: TaskStatus) {
@@ -217,7 +220,7 @@
   }
 
   function saveCardDetails(task: PlannedTask, details: CardDetails) {
-    return mutate(() => planning.saveEdits(task, editTaskCard(task, details)), 'Task saved');
+    return mutate(() => planning.saveEdits(task, editTaskCard(task, details)), t('Task saved'));
   }
 
   function beginDrag(event: DragEvent, task: PlannedTask, field?: TaskDateField) {
@@ -279,7 +282,7 @@
       await planning.saveEdits(task, changeTaskStatus(task, status));
       saveBoardOrder(project, next);
       boardOrder = next;
-    }, 'Card moved to ' + lane.label + '.');
+    }, t('Card moved to {lane}.', { lane: lane.label }));
   }
 
   function dragOverDay(event: DragEvent, date: string) {
@@ -303,7 +306,7 @@
 {#snippet taskRows(items: readonly PlannedTask[], label: string)}
   <ul class="task-rows" aria-label={label}>
     {#each items as task (taskKey(task))}
-      <TaskCard {task} {today} {busy} blocked={blocked.get(task)} onstatus={statusTask} onedit={edit} {onopen} />
+      <TaskCard {taskStatuses} {task} {today} {busy} blocked={blocked.get(task)} onstatus={statusTask} onedit={edit} {onopen} />
     {/each}
   </ul>
 {/snippet}
@@ -312,7 +315,7 @@
   <ul class="task-rows" aria-label={label}>
     {#each items as item (taskKey(item.task))}
       {@const singleDate = calendar && item.kinds.length === 1 ? item.kinds[0] : undefined}
-      <TaskCard task={item.task} {today} {busy} blocked={blocked.get(item.task)} onstatus={statusTask} onedit={edit} {onopen}
+      <TaskCard {taskStatuses} task={item.task} {today} {busy} blocked={blocked.get(item.task)} onstatus={statusTask} onedit={edit} {onopen}
         draggable={Boolean(singleDate) && !busy}
         ondragstart={singleDate ? (event, task) => beginDrag(event, task, singleDate) : undefined} ondragend={endDrag}>
         {#snippet eventLabel()}
@@ -335,7 +338,7 @@
 
 <div class="task-planner">
   <div class="planner-header">
-    <nav aria-label="Task views">
+    <nav aria-label={t('Task views')}>
       {#each views as item (item.id)}
         {@const Icon = item.icon}
         <button type="button" aria-pressed={view === item.id} class="secondary"
@@ -343,48 +346,52 @@
       {/each}
     </nav>
     <div class="planner-actions">
-      <button type="button" class="icon-button" title="Refresh task index" aria-label="Refresh task index"
+      <button type="button" class="icon-button" title={t('Refresh task index')} aria-label={t('Refresh task index')}
         disabled={busy} onclick={() => mutate(() => planning.notes.refresh())}><RefreshCw size={16} /></button>
-      <button type="button" class="primary" disabled={busy || Boolean(form)} onclick={() => edit()}><Plus size={15} /> Add task</button>
+      <button type="button" class="primary" disabled={busy || Boolean(form)} onclick={() => edit()}><Plus size={15} /> {t('Add task')}</button>
     </div>
   </div>
   <div class="planner-filters">
-    <input type="search" placeholder="Filter tasks" aria-label="Filter tasks" bind:value={filters.query} oninput={filtersChanged} />
-    <select aria-label="Filter by priority" bind:value={filters.priority} onchange={filtersChanged}>
-      <option value="">All priorities</option>
-      {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label} priority</option>{/each}
+    <input type="search" placeholder={t('Filter tasks')} aria-label={t('Filter tasks')} bind:value={filters.query} oninput={filtersChanged} />
+    <select aria-label={t('Filter by task state')} bind:value={filters.status} onchange={filtersChanged}>
+      <option value="">{t('All states')}</option>
+      {#each taskStatuses as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
     </select>
-    {#if view !== 'board'}<label><input type="checkbox" bind:checked={filters.showDone} onchange={filtersChanged} /> Show completed</label>{/if}
+    <select aria-label={t('Filter by priority')} bind:value={filters.priority} onchange={filtersChanged}>
+      <option value="">{t('All priorities')}</option>
+      {#each taskPriorities as item (item.id)}<option value={item.id}>{item.label} {t('priority')}</option>{/each}
+    </select>
+    {#if view !== 'board'}<label><input type="checkbox" bind:checked={filters.showDone} onchange={filtersChanged} /> {t('Show completed')}</label>{/if}
     {#if view === 'inbox'}
-      <select aria-label="Filter by date" bind:value={filters.inboxFilter} onchange={filtersChanged}>
-        <option value="">All dates</option><option value="today">Today</option>
-        <option value="upcoming">Upcoming</option><option value="overdue">Overdue</option>
+      <select aria-label={t('Filter by date')} bind:value={filters.inboxFilter} onchange={filtersChanged}>
+        <option value="">{t('All dates')}</option><option value="today">{t('Today')}</option>
+        <option value="upcoming">{t('Upcoming')}</option><option value="overdue">{t('Overdue')}</option>
       </select>
-      <select aria-label="Filter by dependencies" bind:value={filters.dependencyFilter} onchange={filtersChanged}>
-        <option value="">All dependencies</option><option value="unblocked">Unblocked</option><option value="blocked">Blocked</option>
+      <select aria-label={t('Filter by dependencies')} bind:value={filters.dependencyFilter} onchange={filtersChanged}>
+        <option value="">{t('All dependencies')}</option><option value="unblocked">{t('Unblocked')}</option><option value="blocked">{t('Blocked')}</option>
       </select>
     {/if}
     {#if view === 'calendar' || view === 'agenda'}
-      <select aria-label="Planning dates" bind:value={filters.dateMode} onchange={filtersChanged}>
+      <select aria-label={t('Planning dates')} bind:value={filters.dateMode} onchange={filtersChanged}>
         {#each Object.entries(planningDates) as [id, label] (id)}<option value={id}>{label}</option>{/each}
       </select>
     {/if}
   </div>
 
-  <div class="planner-filters" role="group" aria-label="Saved planner filters">
+  <div class="planner-filters" role="group" aria-label={t('Saved planner filters')}>
     {#if savedFilters.length}
-      <select class="saved-filter-name" aria-label="Saved filters" value={selectedFilter} onchange={(event) => applyFilter(event.currentTarget.value)}>
-        <option value="" disabled>Saved filters</option>
+      <select class="saved-filter-name" aria-label={t('Saved filters')} value={selectedFilter} onchange={(event) => applyFilter(event.currentTarget.value)}>
+        <option value="" disabled>{t('Saved filters')}</option>
         {#each savedFilters as saved (saved.name)}<option value={saved.name}>{saved.name}</option>{/each}
       </select>
     {/if}
-    <button type="button" class="secondary" bind:this={saveFilterButton} aria-expanded={namingFilter} onclick={toggleFilterName}>Save current filters</button>
-    {#if selectedFilter}<button type="button" class="secondary" onclick={removeFilter}>Remove saved filter</button>{/if}
+    <button type="button" class="secondary" bind:this={saveFilterButton} aria-expanded={namingFilter} onclick={toggleFilterName}>{t('Save current filters')}</button>
+    {#if selectedFilter}<button type="button" class="secondary" onclick={removeFilter}>{t('Remove saved filter')}</button>{/if}
     {#if namingFilter}
       <form class="planner-filters" onsubmit={saveFilter}>
-        <label>Filter name <input class="saved-filter-name" bind:this={filterNameInput} bind:value={filterName} maxlength={maxPlannerFilterName} required /></label>
-        <button type="submit" class="primary">Save filter</button>
-        <button type="button" class="secondary" onclick={toggleFilterName}>Cancel</button>
+        <label>{t('Filter name')} <input class="saved-filter-name" bind:this={filterNameInput} bind:value={filterName} maxlength={maxPlannerFilterName} required /></label>
+        <button type="submit" class="primary">{t('Save filter')}</button>
+        <button type="button" class="secondary" onclick={toggleFilterName}>{t('Cancel')}</button>
       </form>
     {/if}
   </div>
@@ -397,17 +404,17 @@
   {/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
   {#if feedback}<p class="planner-count" role="status">{feedback}</p>{/if}
-  {#if planning.snapshot.indexing}<p class="muted planner-count" role="status">Indexing notes…</p>{/if}
-  {#if planning.snapshot.skipped}<p class="muted planner-count">Index skipped {planning.snapshot.skipped} {planning.snapshot.skipped === 1 ? 'item' : 'items'}.</p>{/if}
+  {#if planning.snapshot.indexing}<p class="muted planner-count" role="status">{t('Indexing notes…')}</p>{/if}
+  {#if planning.snapshot.skipped}<p class="muted planner-count">{planning.snapshot.skipped === 1 ? t('Index skipped 1 item.') : t('Index skipped {count} items.', { count: planning.snapshot.skipped })}</p>{/if}
 
   {#if view === 'inbox'}
-    <p class="muted planner-count" role="status">{inbox.length} {inbox.length === 1 ? 'task' : 'tasks'}{overdue ? ' · ' + overdue + ' overdue' : ''}</p>
+    <p class="muted planner-count" role="status">{inbox.length === 1 ? t('1 task') : t('{count} tasks', { count: inbox.length })}{overdue ? ' · ' + t('{count} overdue', { count: overdue }) : ''}</p>
     {#if inbox.length}
-      {@render taskRows(inbox.slice(0, limit), 'Task inbox')}
-      {#if inbox.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>Show more tasks</button>{/if}
-    {:else}<p class="muted">No matching tasks.</p>{/if}
+      {@render taskRows(inbox.slice(0, limit), t('Task inbox'))}
+      {#if inbox.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>{t('Show more tasks')}</button>{/if}
+    {:else}<p class="muted">{t('No matching tasks.')}</p>{/if}
   {:else if view === 'board'}
-    <div class="kanban" aria-label="Task Kanban">
+    <div class="kanban" aria-label={t('Task Kanban')}>
       {#each columns as lane (lane.id)}
         <section class="kanban-lane" class:drop-target={boardDrop?.status === lane.id} aria-label={lane.label}
           ondragover={(event) => dragOver(event, lane.id)} ondrop={(event) => drop(event, lane.id)}
@@ -415,24 +422,24 @@
             if (boardDrop?.status === lane.id && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) boardDrop = undefined;
           }}>
           <h3>{lane.label} <small class="muted">{lane.tasks.length}</small></h3>
-          <ul class="task-rows" aria-label={lane.label + ' tasks'}>
+          <ul class="task-rows" aria-label={t('{lane} tasks', { lane: lane.label })}>
             {#each lane.tasks.slice(0, limit) as task, index (boardKeys.get(task))}
-              <TaskCard {task} {today} {busy} blocked={blocked.get(task)}
+              <TaskCard {taskStatuses} {task} {today} {busy} blocked={blocked.get(task)}
                 draggable={!busy && !planning.snapshot.indexing} dropEdge={boardDrop?.target === taskKey(task) ? boardDrop?.edge : undefined}
                 onstatus={statusTask} onedit={edit} {onopen} onsavedetails={saveCardDetails}
                 ondragstart={beginDrag} ondragend={endDrag}>
                 {#snippet boardActions()}
-                  <button type="button" class="secondary" aria-label={'Move up: ' + task.title}
+                  <button type="button" class="secondary" aria-label={t('Move up: {title}', { title: task.title })}
                     disabled={busy || planning.snapshot.indexing || index === 0}
                     onclick={() => moveCard(task, { status: lane.id, target: taskKey(lane.tasks[index - 1]), edge: 'before' })}>↑</button>
-                  <button type="button" class="secondary" aria-label={'Move down: ' + task.title}
+                  <button type="button" class="secondary" aria-label={t('Move down: {title}', { title: task.title })}
                     disabled={busy || planning.snapshot.indexing || index === lane.tasks.length - 1}
                     onclick={() => moveCard(task, { status: lane.id, target: taskKey(lane.tasks[index + 1]), edge: 'after' })}>↓</button>
                 {/snippet}
               </TaskCard>
             {/each}
           </ul>
-          {#if lane.tasks.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>Show more tasks</button>{/if}
+          {#if lane.tasks.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>{t('Show more tasks')}</button>{/if}
         </section>
       {/each}
     </div>
@@ -440,42 +447,42 @@
     <TaskCalendar {today} {month} selected={day} {events} firstDay={settings.weekStart} onmonth={chooseMonth}
       onselect={(value) => { day = value; limit = pageSize; }} {dropDay}
       ondragover={dragOverDay} ondrop={dropOnDay} ondragleave={(date) => { if (dropDay === date) dropDay = undefined; }} />
-    <section aria-label="Selected calendar date">
+    <section aria-label={t('Selected calendar date')}>
       <h3>{readableDay.format(selectedDate)}</h3>
       {#if onjournal}
-        <div class="journal-actions" role="group" aria-label="Journal notes for selected date">
-          <button type="button" class="secondary" disabled={busy || Boolean(form)} onclick={() => onjournal?.('daily', selectedDate)}>Open daily note</button>
-          <button type="button" class="secondary" disabled={busy || Boolean(form)} onclick={() => onjournal?.('weekly', selectedDate)}>Open weekly note</button>
+        <div class="journal-actions" role="group" aria-label={t('Journal notes for selected date')}>
+          <button type="button" class="secondary" disabled={busy || Boolean(form)} onclick={() => onjournal?.('daily', selectedDate)}>{t('Open daily note')}</button>
+          <button type="button" class="secondary" disabled={busy || Boolean(form)} onclick={() => onjournal?.('weekly', selectedDate)}>{t('Open weekly note')}</button>
         </div>
       {/if}
       {#if selectedEvents.length}
-        {@render datedRows(selectedEvents.slice(0, limit), 'Calendar tasks', true)}
-        {#if selectedEvents.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>Show more tasks</button>{/if}
-      {:else}<p class="muted">No tasks on this date.</p>{/if}
+        {@render datedRows(selectedEvents.slice(0, limit), t('Calendar tasks'), true)}
+        {#if selectedEvents.length > limit}<button type="button" class="secondary more" onclick={() => limit += pageSize}>{t('Show more tasks')}</button>{/if}
+      {:else}<p class="muted">{t('No tasks on this date.')}</p>{/if}
     </section>
   {:else}
     <div class="planner-filters agenda-controls">
-      <button type="button" class="icon-button" aria-label="Previous agenda range" onclick={() => shiftAgenda(-agendaLength)}><ChevronLeft size={16} /></button>
-      <input type="date" min="0001-01-01" max="9999-12-31" aria-label="Agenda start date" value={agendaStart} onchange={(event) => {
+      <button type="button" class="icon-button" aria-label={t('Previous agenda range')} onclick={() => shiftAgenda(-agendaLength)}><ChevronLeft size={16} /></button>
+      <input type="date" min="0001-01-01" max="9999-12-31" aria-label={t('Agenda start date')} value={agendaStart} onchange={(event) => {
         if (taskDate(event.currentTarget.value)) { agendaStart = event.currentTarget.value; limit = pageSize; }
       }} />
-      <button type="button" class="icon-button" aria-label="Next agenda range" onclick={() => shiftAgenda(agendaLength)}><ChevronRight size={16} /></button>
-      <button type="button" class="secondary" onclick={() => { agendaStart = today; limit = pageSize; }}>Today</button>
-      <select aria-label="Agenda range" bind:value={agendaLength} onchange={() => limit = pageSize}>
-        {#each agendaRanges as days (days)}<option value={days}>{days} days</option>{/each}
+      <button type="button" class="icon-button" aria-label={t('Next agenda range')} onclick={() => shiftAgenda(agendaLength)}><ChevronRight size={16} /></button>
+      <button type="button" class="secondary" onclick={() => { agendaStart = today; limit = pageSize; }}>{t('Today')}</button>
+      <select aria-label={t('Agenda range')} bind:value={agendaLength} onchange={() => limit = pageSize}>
+        {#each agendaRanges as days (days)}<option value={days}>{t('{days} days', { days })}</option>{/each}
       </select>
     </div>
     {#if agendaCount}
       {#each agendaDays.filter((entry) => entry.tasks.length) as entry (templateDate(entry.date))}
         <section aria-label={readableDay.format(entry.date)}>
           <h3>{readableDay.format(entry.date)}</h3>
-          {@render datedRows(entry.tasks.slice(0, limit), 'Agenda tasks')}
+          {@render datedRows(entry.tasks.slice(0, limit), t('Agenda tasks'))}
         </section>
       {/each}
       {#if agendaDays.some((entry) => entry.tasks.length > limit)}
-        <button type="button" class="secondary more" onclick={() => limit += pageSize}>Show more tasks</button>
+        <button type="button" class="secondary more" onclick={() => limit += pageSize}>{t('Show more tasks')}</button>
       {/if}
-    {:else}<p class="muted">No dated tasks in this range.</p>{/if}
+    {:else}<p class="muted">{t('No dated tasks in this range.')}</p>{/if}
   {/if}
 </div>
 
@@ -494,7 +501,7 @@
   .task-rows { display: grid; gap: 5px; list-style: none; padding: 0; margin: 0; }
   .date-drag-handle { border: 1px solid var(--line); border-radius: var(--lode-control-radius); padding-inline: 4px; }
   .date-drag-handle[draggable='true'] { cursor: grab; }
-  .kanban { display: grid; grid-template-columns: repeat(3, minmax(190px, 1fr)); align-items: start; gap: 8px; overflow-x: auto; }
+  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); align-items: start; gap: 8px; overflow-x: auto; }
   .kanban-lane { border: 1px solid var(--line); border-radius: var(--lode-control-radius); padding: 7px; min-height: 110px; min-width: 0; }
   .kanban-lane h3 { display: flex; justify-content: space-between; }
   .drop-target { background: var(--highlight); border-color: var(--accent); }

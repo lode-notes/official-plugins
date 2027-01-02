@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.encrypted-text",
+  "name": "Encrypted Text",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Encrypt selected text offline and reveal it in a temporary dialog. Keep the rest of the Markdown readable.",
+  "platforms": ["desktop", "mobile"],
+  "permissions": ["app:trusted", "editor:read", "editor:write"]
+}

@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { PluginDocumentConversion, PluginPdfProgress, PluginProjectFile, PluginProjectFiles, ProjectHost, ProjectIndex } from '../../shared/project-host';
 import { isSettledFileName, parentPath, pollWatchedFolder, portableFolder } from '../../shared/project-workflows';
 import { fingerprintFile } from './fingerprint';
@@ -80,7 +81,7 @@ export class InboxSession {
   }
 
   private assertActive() {
-    if (this.stopped) throw new Error('The import project is no longer active.');
+    if (this.stopped) throw new Error(t('The import project is no longer active.'));
   }
 
   setIndex(index: ProjectIndex) { this.index = index; }
@@ -114,7 +115,7 @@ export class InboxSession {
 
   async watch(folder: string) {
     this.assertActive();
-    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
+    if (this.busy || this.activePath || this.batch) throw new Error(t('Finish or cancel the current import first.'));
     const valid = portableFolder(folder, false);
     for (const rule of this.settings.rules) inboxDestination(rule.destination, valid);
     this.busy = true;
@@ -130,8 +131,8 @@ export class InboxSession {
 
   async watchExternal() {
     this.assertActive();
-    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
-    if (!this.mounts) throw new Error('External folders require a compatible desktop build of Lode.');
+    if (this.busy || this.activePath || this.batch) throw new Error(t('Finish or cancel the current import first.'));
+    if (!this.mounts) throw new Error(t('External folders require a compatible desktop build of Lode.'));
     this.busy = true;
     try {
       const external = await this.mounts.request('read', { outsideProject: true });
@@ -144,7 +145,7 @@ export class InboxSession {
 
   stopExternal() {
     this.assertActive();
-    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
+    if (this.busy || this.activePath || this.batch) throw new Error(t('Finish or cancel the current import first.'));
     this.changeSource({ ...this.settings, folder: '', external: undefined });
   }
 
@@ -162,7 +163,7 @@ export class InboxSession {
 
   setPaused(paused: boolean) {
     this.assertActive();
-    if (this.busy || this.activePath || this.batch) throw new Error('Finish or cancel the current import first.');
+    if (this.busy || this.activePath || this.batch) throw new Error(t('Finish or cancel the current import first.'));
     if (paused === this.settings.paused) return;
     this.configure({ ...this.settings, paused });
     if (!paused) return this.start();
@@ -174,7 +175,7 @@ export class InboxSession {
   setRules(rules: InboxRule[], automatic = this.settings.automatic) {
     this.assertActive();
     for (const rule of rules) {
-      if (!rule.name.trim()) throw new Error('Every rule needs a name.');
+      if (!rule.name.trim()) throw new Error(t('Every rule needs a name.'));
       inboxDestination(rule.destination, this.projectFolder);
     }
     this.configure({ ...this.settings, rules, automatic });
@@ -207,7 +208,7 @@ export class InboxSession {
     const external = this.settings.external;
     try {
       if (external && !this.externalSource) {
-        if (!this.mounts) throw new Error('External folders require a compatible desktop build of Lode.');
+        if (!this.mounts) throw new Error(t('External folders require a compatible desktop build of Lode.'));
         const source = await openExternalSource(this.mounts, external.id, job.signal);
         if (job.signal.aborted) {
           source.close();
@@ -244,8 +245,9 @@ export class InboxSession {
       if (this.activePath && !this.items.some((item) => item.file.path === this.activePath && item.state === 'preparing')) this.job?.abort();
       this.error = '';
     } catch (error) {
-      if (!job.signal.aborted) this.error = 'Could not scan the inbox. ' + message(error) +
-        (external ? ' Choose the external folder again if access has ended.' : '');
+      if (!job.signal.aborted) this.error = external
+        ? t('Could not scan the inbox. {detail} Choose the external folder again if access has ended.', { detail: message(error) })
+        : t('Could not scan the inbox. {detail}', { detail: message(error) });
     } finally {
       if (this.scanJob === job) {
         this.scanJob = undefined;
@@ -272,8 +274,8 @@ export class InboxSession {
       inboxDestination(rule.destination, this.projectFolder);
       const external = this.settings.external;
       const fileLimit = external ? externalFileLimit : inboxFileLimit;
-      if (file.size > fileLimit) throw new Error(external ? 'Choose an external file no larger than 16 MiB.' : 'Choose a file no larger than 100 MiB.');
-      if (item.format !== 'pdf' && item.format !== 'image' && file.size > inboxTextLimit) throw new Error('Choose a text, HTML, Markdown, or table file no larger than 8 MiB.');
+      if (file.size > fileLimit) throw new Error(external ? t('Choose an external file no larger than 16 MiB.') : t('Choose a file no larger than 100 MiB.'));
+      if (item.format !== 'pdf' && item.format !== 'image' && file.size > inboxTextLimit) throw new Error(t('Choose a text, HTML, Markdown, or table file no larger than 8 MiB.'));
       const bytes = await (this.externalSource ?? this.files).read(file, item.format === 'pdf' || item.format === 'image' ? fileLimit : inboxTextLimit, signal);
       signal.throwIfAborted();
       let offset = 0;
@@ -297,7 +299,7 @@ export class InboxSession {
         return;
       }
       if (external && item.format === 'image' && rule.ocr === 'off') {
-        throw new Error('Choose a rule with OCR to import an external image.');
+        throw new Error(t('Choose a rule with OCR to import an external image.'));
       }
       const { prepareInboxDraft } = await import('./convert');
       const draft = await prepareInboxDraft(file, item.format, bytes, rule, this.conversion, signal, (progress) => {
@@ -342,10 +344,10 @@ export class InboxSession {
 
   async stage(files: readonly File[]) {
     this.assertActive();
-    if (!this.projectFolder) throw new Error('Set a watched project folder before adding files.');
-    if (this.busy || this.activePath) throw new Error('Finish the current import before adding files.');
+    if (!this.projectFolder) throw new Error(t('Set a watched project folder before adding files.'));
+    if (this.busy || this.activePath) throw new Error(t('Finish the current import before adding files.'));
     const accepted = files.filter((file) => inboxFormat(file.name) && file.size <= inboxFileLimit);
-    if (!accepted.length) throw new Error('Choose a supported file no larger than 100 MiB.');
+    if (!accepted.length) throw new Error(t('Choose a supported file no larger than 100 MiB.'));
     this.busy = true;
     let added = 0;
     try {
@@ -355,7 +357,7 @@ export class InboxSession {
         added++;
       }
     } catch (error) {
-      throw new Error('Added ' + added + ' before a file could not be staged. ' + message(error));
+      throw new Error(t('Added {count} before a file could not be staged. {detail}', { count: added, detail: message(error) }));
     } finally {
       this.busy = false;
       await this.scan();
@@ -366,17 +368,17 @@ export class InboxSession {
   async commit(item: InboxItem) {
     this.assertActive();
     if (this.busy || this.activePath || item.state !== 'review' || !item.draft || !item.receipt || !this.items.includes(item)) return;
-    if (this.index.indexing) throw new Error('Wait for project indexing to finish before importing this file.');
+    if (this.index.indexing) throw new Error(t('Wait for project indexing to finish before importing this file.'));
     this.busy = true;
     try {
       const receipt = item.receipt;
       const requested = outputPath(item.draft.title, item.draft.destination, this.projectFolder);
       const folder = await this.files.ensureFolder(parentPath(requested));
       if ((await (this.externalSource ?? this.files).stat(item.file.path)).stamp !== item.file.stamp) {
-        throw new Error('The source file changed. Scan again and review the new version.');
+        throw new Error(t('The source file changed. Scan again and review the new version.'));
       }
       this.assertActive();
-      if (this.index.indexing) throw new Error('Wait for project indexing to finish before importing this file.');
+      if (this.index.indexing) throw new Error(t('Wait for project indexing to finish before importing this file.'));
       const output = this.findReceipt(receipt);
       if (output) {
         this.put(item.file, { output, draft: undefined, state: 'duplicate' });

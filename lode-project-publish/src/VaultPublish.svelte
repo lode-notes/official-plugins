@@ -1,14 +1,16 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import type { ProjectPublishApi } from './host';
   import { loadProfiles, saveProfiles, updateProfile, type PublishProfile } from './profiles';
   import { readPublishNote, saveSite } from './export';
   import type { BrowserPreview } from './preview';
+  import type { LivePublisher } from './publish-live';
   import { buildSite } from './site';
   import type { PublishedSite, PublishOptions } from './site';
 
-  let { api, initialNote, preview, close }: {
-    api: ProjectPublishApi; initialNote?: string; preview?: BrowserPreview; close: () => void;
+  let { api, initialNote, preview, live, close }: {
+    api: ProjectPublishApi; initialNote?: string; preview?: BrowserPreview; live?: LivePublisher; close: () => void;
   } = $props();
   const project = untrack(() => api.project);
   const host = untrack(() => api.projectPublish);
@@ -41,7 +43,8 @@
   const showLanguageSwitcher = untrack(() => api.settings?.['show-language-switcher'] !== false);
   let sidebar = $state('');
   let redirects = $state('');
-  let busy = $state<'prepare' | 'write' | 'preview'>();
+  let busy = $state<'prepare' | 'write' | 'preview' | 'live'>();
+  let livePath = $state('');
   let review = $state.raw<PublishedSite>();
   let reviewedOptions: PublishOptions;
   let output = $state('');
@@ -97,7 +100,7 @@
       });
       saveProfiles(project, next);
       profiles = next;
-      profileStatus = `Profile “${profileName.trim()}” saved.`;
+      profileStatus = t('Profile “{name}” saved.', { name: profileName.trim() });
       closeProfileForm();
     } catch (failure) {
       profileError = message(failure);
@@ -157,69 +160,87 @@
       busy = undefined;
     }
   }
+
+  async function startLive() {
+    if (!live || !review || busy || signal.aborted) return;
+    busy = 'live';
+    error = '';
+    try {
+      livePath = await live.start({ ...reviewedOptions, paths: review.notes }) ?? livePath;
+    } catch (failure) {
+      if (!signal.aborted) error = message(failure);
+    } finally {
+      busy = undefined;
+    }
+  }
 </script>
 
 {#if review}
+  {#if livePath}<p class="export-path" role="status"><code>{livePath}</code></p>{/if}
   <div class="modal-form" aria-busy={!!busy}>
     {#if output}
-      <p role="status"><strong>Website exported.</strong> {mobileApp ? 'Unzip it, then open the homepage or upload the whole site to your static host.' : 'Open index.html or upload the whole folder to your static host.'}</p>
+      <p role="status"><strong>{t('Website exported.')}</strong> {mobileApp ? t('Unzip it, then open the homepage or upload the whole site to your static host.') : t('Open index.html or upload the whole folder to your static host.')}</p>
       <p class="export-path"><code>{output}</code></p>
     {:else}
-      <p>Ready to export <strong>{review.notes.length} {review.notes.length === 1 ? 'note' : 'notes'}</strong> and <strong>{review.images.size} {review.images.size === 1 ? 'image' : 'images'}</strong>.</p>
+      <p>{t('Ready to export {notes} and {images}.', {
+        notes: review.notes.length === 1 ? t('1 note') : t('{count} notes', { count: review.notes.length }),
+        images: review.images.size === 1 ? t('1 image') : t('{count} images', { count: review.images.size }),
+      })}</p>
       <details>
-        <summary>Notes included in the export</summary>
+        <summary>{t('Notes included in the export')}</summary>
         <ul>{#each review.notes as path}<li>{path}</li>{/each}</ul>
       </details>
       {#if review.excluded.length}
         <details>
-          <summary>{review.excluded.length} {review.excluded.length === 1 ? 'note marked' : 'notes marked'} <code>publish: false</code></summary>
+          <summary>{review.excluded.length} {review.excluded.length === 1 ? t('note marked') : t('notes marked')} <code>publish: false</code></summary>
           <ul>{#each review.excluded as path}<li>{path}</li>{/each}</ul>
         </details>
       {/if}
       {#if review.warnings.length}
         <details open>
-          <summary>Skipped sidebar links or old URLs</summary>
+          <summary>{t('Skipped sidebar links or old URLs')}</summary>
           <ul>{#each review.warnings as warning}<li>{warning}</li>{/each}</ul>
         </details>
       {/if}
       {#if review.images.size}
         <details>
-          <summary>Images included in the export</summary>
+          <summary>{t('Images included in the export')}</summary>
           <ul>{#each review.images.keys() as path}<li>{path}</li>{/each}</ul>
         </details>
       {/if}
-      <p class="muted">{mobileApp ? 'The website will be saved as a ZIP.' : 'Choose where to create the site folder.'}</p>
+      <p class="muted">{mobileApp ? t('The website will be saved as a ZIP.') : t('Choose where to create the site folder.')}</p>
     {/if}
     {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
     <div class="publish-actions">
-      <button type="button" class="secondary" disabled={!!busy} onclick={() => { review = undefined; error = ''; }}>{output ? 'Change selection' : 'Back to selection'}</button>
-      {#if preview}<button type="button" class="secondary" disabled={!!busy} onclick={openPreview}>{busy === 'preview' ? 'Opening…' : 'Open live preview in browser'}</button>{/if}
-      {#if !output}<button type="button" class="primary" disabled={!!busy} onclick={write}>{busy === 'write' ? 'Exporting…' : mobileApp ? 'Export website ZIP' : 'Export website'}</button>{/if}
+      <button type="button" class="secondary" disabled={!!busy} onclick={() => { review = undefined; error = ''; }}>{output ? t('Change selection') : t('Back to selection')}</button>
+      {#if preview}<button type="button" class="secondary" disabled={!!busy} onclick={openPreview}>{busy === 'preview' ? t('Opening…') : t('Open live preview in browser')}</button>{/if}
+      {#if live}<button type="button" class="secondary" disabled={!!busy} onclick={startLive}>{busy === 'live' ? t('Preparing…') : t('Start live publishing')}</button>{/if}
+      {#if !output}<button type="button" class="primary" disabled={!!busy} onclick={write}>{busy === 'write' ? t('Exporting…') : mobileApp ? t('Export website ZIP') : t('Export website')}</button>{/if}
     </div>
   </div>
 {:else}
   <div class="modal-form" aria-busy={!!busy}>
     <form class="publish-fields" onsubmit={prepare}>
       {#if profiles.length}
-        <label>Export profile <select value="" disabled={!!busy} onchange={(event) => {
+        <label>{t('Export profile')} <select value="" disabled={!!busy} onchange={(event) => {
           const profile = profiles.find(({ name }) => name === event.currentTarget.value);
           if (profile) applyProfile(profile);
           event.currentTarget.value = '';
         }}>
-          <option value="" disabled>Choose export profile</option>
+          <option value="" disabled>{t('Choose export profile')}</option>
           {#each profiles as profile (profile.name)}<option value={profile.name}>{profile.name}</option>{/each}
         </select></label>
       {/if}
-      <label for="publish-title">Website title</label>
+      <label for="publish-title">{t('Website title')}</label>
       <input id="publish-title" type="text" placeholder={host.projectName} bind:value={title} maxlength="160" disabled={!!busy} />
-      <label for="publish-filter">Find notes to include</label>
+      <label for="publish-filter">{t('Find notes to include')}</label>
       <input id="publish-filter" type="search" bind:value={query} disabled={!!busy} />
       <fieldset class="publish-selection" disabled={!!busy}>
-        <legend>Notes to publish</legend>
+        <legend>{t('Notes to publish')}</legend>
         <div class="publish-actions">
-          <button type="button" class="secondary" disabled={!visible.length} onclick={() => select(visible.map(({ path }) => path), true)}>Select shown</button>
-          <button type="button" class="secondary" disabled={!selected.length} onclick={() => { selection = new Set(); }}>Clear selection</button>
-          <span role="status">{selected.length} selected</span>
+          <button type="button" class="secondary" disabled={!visible.length} onclick={() => select(visible.map(({ path }) => path), true)}>{t('Select shown')}</button>
+          <button type="button" class="secondary" disabled={!selected.length} onclick={() => { selection = new Set(); }}>{t('Clear selection')}</button>
+          <span role="status">{selected.length} {t('selected')}</span>
         </div>
         {#if visible.length}
           <ul class="publish-list">
@@ -228,26 +249,26 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">No notes match.</p>
+          <p class="muted">{t('No notes match.')}</p>
         {/if}
       </fieldset>
-      <label class="publish-option"><input type="checkbox" bind:checked={includeImages} disabled={!!busy} /> Include referenced local images</label>
-      <p class="muted">The export skips notes marked <code>publish: false</code>.</p>
+      <label class="publish-option"><input type="checkbox" bind:checked={includeImages} disabled={!!busy} /> {t('Include referenced local images')}</label>
+      <p class="muted">{t('The export skips notes marked')} <code>publish: false</code>.</p>
       {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
       <div class="publish-actions">
-        <button class="primary" type="submit" disabled={!!busy || !selected.length}>{busy ? 'Preparing…' : 'Review export'}</button>
+        <button class="primary" type="submit" disabled={!!busy || !selected.length}>{busy ? t('Preparing…') : t('Review export')}</button>
         <button class="secondary" type="button" bind:this={profileButton} aria-expanded={namingProfile}
-          disabled={!!busy || !selected.length} onclick={() => namingProfile ? closeProfileForm() : openProfileForm()}>Save selection as profile</button>
+          disabled={!!busy || !selected.length} onclick={() => namingProfile ? closeProfileForm() : openProfileForm()}>{t('Save selection as profile')}</button>
       </div>
     </form>
     {#if namingProfile}
       <form class="publish-fields" onsubmit={saveSelection}>
-        <label for="publish-profile-name">Profile name</label>
+        <label for="publish-profile-name">{t('Profile name')}</label>
         <input id="publish-profile-name" type="text" bind:this={profileNameInput} bind:value={profileName} maxlength="80" required disabled={!!busy} />
         {#if profileError}<p class="modal-error" role="alert">{profileError}</p>{/if}
         <div class="publish-actions">
-          <button class="primary" type="submit" disabled={!!busy || !selected.length}>Save profile</button>
-          <button class="secondary" type="button" disabled={!!busy} onclick={closeProfileForm}>Cancel</button>
+          <button class="primary" type="submit" disabled={!!busy || !selected.length}>{t('Save profile')}</button>
+          <button class="secondary" type="button" disabled={!!busy} onclick={closeProfileForm}>{t('Cancel')}</button>
         </div>
       </form>
     {/if}

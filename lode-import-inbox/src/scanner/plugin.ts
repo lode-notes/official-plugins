@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 import { mount, unmount } from 'svelte';
 import type { ProjectHost } from '../../../shared/project-host';
 import Scanner from './Scanner.svelte';
@@ -29,8 +30,8 @@ export type ScannerHost = Pick<ProjectHost, 'platform' | 'projectFiles' | 'conve
 export function activateScanner(api: ScannerHost) {
   const { projectFiles, conversion } = api;
   if (!projectFiles || !conversion || !api.editor?.capture) return;
-  const title = 'Scan into current note';
-  const needsEditor = 'Open a Markdown note in editing mode to scan into it.';
+  const title = t('Scan into current note');
+  const needsEditor = t('Open a Markdown note in editing mode to scan into it.');
   const available = ({ kind, view }: NoteContext) => kind === 'note' && view !== 'read';
   let settings = api.settings;
   api.onSettingsChange?.((values) => { settings = values; });
@@ -78,7 +79,7 @@ export function activateScanner(api: ScannerHost) {
             if (!editor.apply([{ from: end, to: end, insert: separator + link + '\n' }])) throw new Error(needsEditor);
           } catch (cause) {
             const reason = cause instanceof Error ? cause.message : String(cause);
-            throw new Error(`Saved ${contactPath ?? scanPath} in the project. The note link could not be added. ${reason}`);
+            throw new Error(t('Saved {path} in the project. The note link could not be added. {reason}', { path: contactPath ?? scanPath, reason }));
           }
         },
       } });

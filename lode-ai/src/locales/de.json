@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Befehlszeile (Textausgabe)",
+  "Command line (JSON output)": "Befehlszeile (JSON-Ausgabe)",
+  "Download command-line script": "Laden Sie das Befehlszeilenskript herunter",
   "AI search answer": "Antwort auf die KI-Suche",
   "Action": "Aktion",
   "After": "Nachher",
@@ -98,5 +101,15 @@
   "Waiting": "Warten",
   "Workflow progress": "Workflow-Fortschritt",
   "Workflow: {name}. Numbered steps run in order.": "Arbeitsablauf: {name}. Nummerierte Schritte werden der Reihe nach ausgeführt.",
-  "{path}, line {line}": "{path}, Zeile {line}"
+  "{path}, line {line}": "{path}, Zeile {line}",
+  "Entire project": "Gesamtes Projekt",
+  "New note and edit proposals are allowed.": "Neue Notiz- und Bearbeitungsvorschläge sind zulässig.",
+  "New note proposals are allowed.": "Neue Notizvorschläge sind zulässig.",
+  "Read-only access.": "Nur lesender Zugriff.",
+  "Daily note for {date}": "Tagesnotiz für den {date}",
+  "Batch · Notes: {count}": "Charge · Notizen: {count}",
+  "Edits and drafts": "Bearbeitungen und Entwürfe",
+  "Drafts": "Entwürfe",
+  "Read only": "Nur lesen",
+  "PDF attachments": "PDF-Anhänge"
 }

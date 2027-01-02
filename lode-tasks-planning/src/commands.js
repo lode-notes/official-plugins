@@ -1,3 +1,4 @@
+import { t } from '../../shared/translate.js';
 import { starter } from './inline-board.js';
 
 export default {
@@ -5,7 +6,7 @@ export default {
     async 'insert-board'({ editor, notice }) {
       const draft = await editor.snapshot();
       if (!draft) {
-        await notice('Open a Markdown note in Source mode or Live Preview.');
+        await notice(t('Open a Markdown note in Source mode or Live Preview.'));
         return;
       }
       const from = draft.markdown.length;

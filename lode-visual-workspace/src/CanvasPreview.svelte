@@ -105,25 +105,25 @@
   <header>
     <h2>{host.fileName(path)}</h2>
     {#if embedded}
-      <button class="secondary" onclick={() => open(path)}>Open canvas</button>
+      <button class="secondary" onclick={() => open(path)}>{t('Open canvas')}</button>
     {:else}
-      {#if canvas}<span class="muted">{canvas.nodes.length} cards</span>{/if}
-      {#if copy}<button class="secondary" onclick={() => copy?.(host.canvasEmbedLink(path))}>Copy embed link</button>{/if}
-      <button class="secondary" onclick={() => revision++}>Reload canvas</button>
-      <button class="secondary" onclick={saveCopy}>Save a copy</button>
+      {#if canvas}<span class="muted">{canvas.nodes.length} {t('cards')}</span>{/if}
+      {#if copy}<button class="secondary" onclick={() => copy?.(host.canvasEmbedLink(path))}>{t('Copy embed link')}</button>{/if}
+      <button class="secondary" onclick={() => revision++}>{t('Reload canvas')}</button>
+      <button class="secondary" onclick={saveCopy}>{t('Save a copy')}</button>
       {#if host.saveCanvasPng || projectFiles}
         <button class="secondary" disabled={!canvas?.nodes.length} onclick={exportPng}>{t('Export PNG')}</button>
       {/if}
-      {#if onedit}<button class="secondary" onclick={onedit}>Edit canvas</button>{/if}
+      {#if onedit}<button class="secondary" onclick={onedit}>{t('Edit canvas')}</button>{/if}
     {/if}
   </header>
   {#if exportError || editError}<p role="alert">{exportError || editError}</p>{/if}
   {#if error}
-    <p role="alert">Could not preview canvas. {error}</p>
+    <p role="alert">{t('Could not preview canvas.')} {error}</p>
   {:else if !canvas}
-    <p class="muted" role="status">Loading canvas…</p>
+    <p class="muted" role="status">{t('Loading canvas…')}</p>
   {:else}
-    {#if canvas.skipped}<p class="muted" role="status">{canvas.skipped} skipped (invalid or unsupported).</p>{/if}
+    {#if canvas.skipped}<p class="muted" role="status">{canvas.skipped} {t('skipped (invalid or unsupported).')}</p>{/if}
     {#if canvas.nodes.length}
       <SpatialView bind:this={spatial} label={`${host.fileName(path)} preview`} nodes={canvas.nodes} edges={canvas.edges} wheelZoom={!embedded}>
         {#snippet card(id)}
@@ -144,22 +144,22 @@
                  <div class="canvas-markdown file-body" data-spatial-scroll>
                    <strong>{host.isMarkdown(node.text) ? host.noteTitle(node.text) : host.fileName(node.text)}{node.subpath ?? ''}</strong>
                    {#if found}
-                     <button class="secondary" title={node.text} onclick={() => open(node.text, node.subpath)}>Open file</button>
+                     <button class="secondary" title={node.text} onclick={() => open(node.text, node.subpath)}>{t('Open file')}</button>
                      {#key JSON.stringify([node.text, node.subpath])}
                        <CanvasFileContent {host} {context} path={node.text} subpath={node.subpath} />
                      {/key}
-                   {:else}<small>File not found in this project</small>{/if}
+                   {:else}<small>{t('File not found in this project')}</small>{/if}
                  </div>
               {:else}
-                <small>Web link</small>
+                <small>{t('Web link')}</small>
                 <strong>{node.text}</strong>
-                {#if webLink(node.text)}<button class="secondary" onclick={() => navigate({ target: node.text, wiki: false })}>Open link</button>{/if}
+                {#if webLink(node.text)}<button class="secondary" onclick={() => navigate({ target: node.text, wiki: false })}>{t('Open link')}</button>{/if}
               {/if}
             </div>
           {/if}
         {/snippet}
       </SpatialView>
-    {:else}<p class="muted">No cards to show.</p>{/if}
+    {:else}<p class="muted">{t('No cards to show.')}</p>{/if}
   {/if}
 </div>
 

@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { pronunciationTarget, readingEdits, suggestReadings } from './pronunciation.js';
 import { arabicReadings, arabicTarget } from './arabic.js';
 
@@ -5,17 +6,18 @@ export const opaque = /^(?:Ruby|InlineCode|FencedCode|CodeBlock|(?:Inline|Displa
 
 async function openReview(api, target, japanese) {
   return api.dialogs.open({
-    title: 'Review pronunciation',
+    title: t('Review pronunciation'),
     mount(root, { close, signal }) {
       const document = root.ownerDocument;
       const form = document.createElement('form');
       const language = document.createElement('select');
       const languageLabel = document.createElement('label');
-      languageLabel.textContent = 'Reading language ';
-      languageLabel.append(language);
+      languageLabel.append(t('Reading language'), language);
+      const labels = { Arabic: t('Arabic'), Japanese: t('Japanese'), Mandarin: t('Mandarin') };
       for (const name of target.arabic ? ['Arabic'] : target.hasKana ? ['Japanese'] : ['Mandarin', 'Japanese']) {
         const option = document.createElement('option');
-        option.value = option.textContent = name;
+        option.value = name;
+        option.textContent = labels[name];
         language.append(option);
       }
       language.value = target.arabic ? 'Arabic'
@@ -29,12 +31,12 @@ async function openReview(api, target, japanese) {
       const dismiss = document.createElement('button');
       dismiss.type = 'button';
       dismiss.className = 'secondary';
-      dismiss.textContent = 'Dismiss';
+      dismiss.textContent = t('Dismiss');
       dismiss.onclick = () => close();
       const apply = document.createElement('button');
       apply.type = 'submit';
       apply.className = 'primary';
-      apply.textContent = 'Accept readings';
+      apply.textContent = t('Accept readings');
       actions.append(dismiss, apply);
       form.append(languageLabel, status, fields, actions);
       root.append(form);
@@ -49,7 +51,7 @@ async function openReview(api, target, japanese) {
         inputs = [];
         fields.replaceChildren();
         updateAccept();
-        status.textContent = 'Looking up readings…';
+        status.textContent = t('Looking up readings…');
         try {
           let suggestions;
           if (selected === 'Arabic') {
@@ -61,13 +63,13 @@ async function openReview(api, target, japanese) {
           }
           if (signal.aborted || current !== request) return;
           parts = suggestions;
-          status.textContent = 'Check the suggestions, or type your own readings. Blank fields are skipped.';
+          status.textContent = t('Check the suggestions, or type your own readings. Blank fields are skipped.');
         } catch {
           if (signal.aborted || current !== request) return;
           parts = target.arabic ? arabicReadings(target.text, '', false) : [{ from: 0, text: target.text, reading: '' }];
           status.textContent = target.arabic
-            ? 'Mishkal could not look up readings. Check the local setup in the Writing Tools guide, or enter a reading yourself.'
-            : 'Could not look up readings. You can enter one yourself.';
+            ? t('Mishkal could not look up readings. Check the local setup in the Writing Tools guide, or enter a reading yourself.')
+            : t('Could not look up readings. You can enter one yourself.');
         }
         inputs = parts.map(({ text, reading }) => {
           const label = document.createElement('label');
@@ -161,7 +163,7 @@ export function activatePronunciation(api) {
           const button = api.document.createElement('button');
           button.type = 'button';
           button.className = 'secondary lode-pronunciation-prompt';
-          button.textContent = 'Suggest pronunciation';
+          button.textContent = t('Suggest pronunciation');
           button.setAttribute('aria-haspopup', 'dialog');
           button.onmousedown = (event) => event.preventDefault();
           button.onclick = async () => {

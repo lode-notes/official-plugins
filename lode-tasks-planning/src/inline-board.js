@@ -1,3 +1,5 @@
+import { t } from './translate.js';
+
 export const blockName = 'lode-tools.tasks-planning/board';
 export const legacyBlockName = 'lode-tools.kanban/board';
 export const archiveName = 'Archive';
@@ -26,7 +28,7 @@ export function parseBoard(body) {
     const title = heading.exec(line)?.[1];
     if (title) {
       const key = title.toLowerCase();
-      if (names.has(key)) throw new Error('Column names must be unique. Check line ' + (index + 1) + '.');
+      if (names.has(key)) throw new Error(t('Column names must be unique. Check line {line}.', { line: index + 1 }));
       names.add(key);
       lane = { title, heading: line, archive: key === archiveKey, cards: [] };
       lanes.push(lane);
@@ -37,7 +39,7 @@ export function parseBoard(body) {
     } else if (card && /^(?: {4}|\t)/u.test(line)) {
       card.push(line);
     } else if (line.trim()) {
-      throw new Error('Use a column heading, checkbox card, or indented card detail on line ' + (index + 1) + '.');
+      throw new Error(t('Use a column heading, checkbox card, or indented card detail on line {line}.', { line: index + 1 }));
     }
   }
   return lanes;
@@ -65,10 +67,10 @@ export function readBoardAt(doc, position, expectedBody) {
 
 export function column(lanes, title, except) {
   const name = title.trim();
-  if (!name || /[\r\n]/u.test(name)) throw new Error('Enter a column name on one line.');
+  if (!name || /[\r\n]/u.test(name)) throw new Error(t('Enter a column name on one line.'));
   const key = name.toLowerCase();
   if (key === archiveKey || lanes.some((lane) => lane !== except && lane.title.toLowerCase() === key)) {
-    throw new Error('Choose a unique column name. Archive is reserved.');
+    throw new Error(t('Choose a unique column name. Archive is reserved.'));
   }
   return { title: name, heading: '## ' + name, archive: false, cards: except?.cards ?? [] };
 }
@@ -83,7 +85,7 @@ export function cardChecked(card) {
 
 export function cardWithText(source, original) {
   const [title, ...details] = source.replace(/\r\n?/gu, '\n').trim().split('\n');
-  if (!title.trim()) throw new Error('Enter a title for the card.');
+  if (!title.trim()) throw new Error(t('Enter a title for the card.'));
   const mark = original?.[0][3] ?? ' ';
   return ['- [' + mark + '] ' + title.trimEnd(), ...details.map((line) => '    ' + line)];
 }

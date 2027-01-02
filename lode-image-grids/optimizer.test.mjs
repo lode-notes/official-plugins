@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { t } from './src/translate.js';
 
 const source = await readFile(new URL('./optimizer.js', import.meta.url), 'utf8');
 function load(document) {
   return runInNewContext(source.replace('return { activate };', 'return { activate, checkSource, encode, validSize };')
-    + '\nImageOptimizer;', { document });
+    + '\nImageOptimizer;', { document, t });
 }
 
 test('offers the action only for supported attachment paths', async () => {

@@ -1,7 +1,7 @@
 import { Lexer } from 'marked';
 import type { Token, Tokens } from 'marked';
 import { chartFileFormat, chartLanguage, chartTableMarker, delimitedRows, frontmatter,
-  numericTableValue, tableFormulaComment, type ChartFileFormat } from './source.ts';
+  tableFormulaComment, type ChartFileFormat } from './source.ts';
 
 export const chartTypes = ['bar', 'line', 'scatter'] as const;
 export type ChartType = typeof chartTypes[number];
@@ -20,7 +20,7 @@ function column(value: unknown): value is Column {
   return typeof name === 'string' && Number.isSafeInteger(occurrence) && occurrence! >= 1;
 }
 
-export const sameColumn = (a: Column, b: Column) => a.name === b.name && a.occurrence === b.occurrence;
+export { chartPoints, sameColumn } from './plot.ts';
 
 export function parseChartConfig(text: string): ChartConfig {
   const config: Partial<ChartConfig> | null = JSON.parse(text);
@@ -146,20 +146,4 @@ export function chartDraft(note: string, selection: ChartSelection) {
   }
 
   return { table, insert };
-}
-
-export function chartPoints(config: ChartChoices, data: Dataset) {
-  const xIndex = data.columns.findIndex((ref) => sameColumn(config.x, ref));
-  const yIndex = data.columns.findIndex((ref) => sameColumn(config.y, ref));
-  if (xIndex < 0 || yIndex < 0) throw new Error('A saved axis column is missing. Restore the header or update the chart settings in Source view.');
-  const points: { label: string; x: number; y: number }[] = [];
-  let valid = 0;
-  for (const [index, row] of data.rows.entries()) {
-    const label = row[xIndex]?.trim() ?? '';
-    const x = config.type === 'scatter' ? numericTableValue(label) : index;
-    const y = numericTableValue(row[yIndex]?.trim() ?? '');
-    if (!label || !Number.isFinite(x) || !Number.isFinite(y)) continue;
-    if (++valid <= 1000) points.push({ label, x, y });
-  }
-  return { points, skipped: data.rows.length - valid, valid };
 }

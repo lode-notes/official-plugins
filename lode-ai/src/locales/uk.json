@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Командний рядок (виведення тексту)",
+  "Command line (JSON output)": "Командний рядок (вихід JSON)",
+  "Download command-line script": "Завантажте сценарій командного рядка",
   "AI search answer": "Відповідь на пошук ШІ",
   "Action": "Дія",
   "After": "Після",
@@ -98,5 +101,15 @@
   "Waiting": "Очікування",
   "Workflow progress": "Перебіг робочого процесу",
   "Workflow: {name}. Numbered steps run in order.": "Робочий процес: {name}. Пронумеровані кроки виконуються по порядку.",
-  "{path}, line {line}": "{path}, рядок {line}"
+  "{path}, line {line}": "{path}, рядок {line}",
+  "Entire project": "Весь проект",
+  "New note and edit proposals are allowed.": "Нові примітки та пропозиції редагування дозволені.",
+  "New note proposals are allowed.": "Нові пропозиції приміток дозволені.",
+  "Read-only access.": "Доступ лише для читання.",
+  "Daily note for {date}": "Щоденна довідка за {date}",
+  "Batch · Notes: {count}": "Пакет · Примітки: {count}",
+  "Edits and drafts": "Правки та чернетки",
+  "Drafts": "Чернетки",
+  "Read only": "Тільки для читання",
+  "PDF attachments": "PDF вкладення"
 }

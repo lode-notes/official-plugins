@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { SyntaxNode, Tree } from '@lezer/common';
 
 export type ParseMarkdown = (source: string) => { bodyStart: number; tree: Tree };
@@ -38,13 +39,13 @@ export function prepareFlashcard(source: string, selection: { from: number; to: 
   const start = selection.from > 0 ? source.lastIndexOf('\n', selection.from - 1) + 1 : 0;
   const newline = source.indexOf('\n', selection.from);
   const end = newline < 0 ? source.length : newline;
-  if (selection.to > end && selection.to !== end + 1) throw new Error('Select a single line to make a flashcard.');
+  if (selection.to > end && selection.to !== end + 1) throw new Error(t('Select a single line to make a flashcard.'));
   const line = source.slice(start, end);
   const parsed = splitLine(line);
-  if (!parsed.question && !parsed.answer) throw new Error('Choose a line with text to make a flashcard.');
+  if (!parsed.question && !parsed.answer) throw new Error(t('Choose a line with text to make a flashcard.'));
   const { bodyStart, tree } = parse(source);
   if (start < bodyStart || !allowedPosition(tree, start + parsed.prefix.length - bodyStart)) {
-    throw new Error('Choose a text line outside frontmatter, code, tables, or comments.');
+    throw new Error(t('Choose a text line outside frontmatter, code, tables, or comments.'));
   }
   return { ...parsed, from: start, to: end };
 }
@@ -53,7 +54,7 @@ export function flashcardEdit(draft: FlashcardDraft, fields: FlashcardText) {
   const question = fields.question.trim();
   const answer = fields.answer.trim();
   if ([question, answer].some((field) => !field || field.length > flashcardFieldLimit || /[\r\n\0]|<!--\s*lode-card:/u.test(field))) {
-    throw new Error(`Enter a single-line question and answer, each up to ${flashcardFieldLimit} characters.`);
+    throw new Error(t('Enter a single-line question and answer, each up to {limit} characters.', { limit: flashcardFieldLimit }));
   }
   const id = draft.id ?? crypto.randomUUID();
   const insert = `${draft.prefix}${question.replaceAll(separator, escapedSeparator)}${separator}${answer} <!-- lode-card:${id} -->${draft.suffix}`;

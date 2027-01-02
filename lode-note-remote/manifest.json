@@ -1,0 +1,10 @@
+{
+  "id": "lode-tools.note-remote",
+  "name": "Note Remote",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Link individual notes to GitHub files and safely push, pull, or sync revisions on demand.",
+  "platforms": ["desktop"],
+  "permissions": ["app:trusted", "vault:read", "vault:modify", "secrets:device"]
+}

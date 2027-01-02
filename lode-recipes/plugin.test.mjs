@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
-const sandbox = { Intl: undefined };
+const es = JSON.parse(await readFile(new URL('./src/locales/es.json', import.meta.url), 'utf8'));
+const sandbox = { Intl: undefined, recipeLocales: { es } };
 runInNewContext(await readFile(new URL('./plugin.js', import.meta.url), 'utf8'), sandbox);
 const plugin = sandbox.LodePlugin.default;
 
@@ -11,6 +12,14 @@ const source = 'Pancakes\r\nServings: 4\r\n1 1/2 | cups flour\r\n3/4 | cup milk\
 const render = (action, state, text = source, settings = {}) => plugin.render.card({
   kind: 'block', path: 'Breakfast.md', text, settings,
   interaction: action ? { action, state } : null,
+});
+
+test('localizes recipe UI while preserving Markdown content and serving counts', () => {
+  const card = render(undefined, undefined, source, { language: 'es' });
+  assert.ok(card.text.includes(es['{count} servings'].replace('{count}', '4')));
+  assert.ok(card.text.includes(es.Directions));
+  assert.ok(card.text.includes('Cook until golden.'));
+  assert.equal(card.buttons.find(({ action }) => action === 'more')?.label, es['One more serving']);
 });
 
 test('scales written quantities from the original recipe and preserves directions', () => {

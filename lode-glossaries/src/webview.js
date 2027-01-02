@@ -1,8 +1,8 @@
+import { t } from './translate.js';
 import { findDefinition, glossaryTarget, isReference } from './glossary.js';
 import { registerAutomaticLinks } from './automatic-links.js';
 
 const referenceSelector = '[data-lode-glossary-reference]';
-const decoder = new TextDecoder('utf-8', { fatal: true });
 
 export function activate(api) {
   api.addStyle(`
@@ -18,6 +18,14 @@ export function activate(api) {
       line-height: 1.4;
       vertical-align: .1em;
       cursor: pointer;
+    }
+    @media (pointer: coarse) {
+      button.lode-glossary-toggle {
+        min-width: 32px;
+        min-height: 32px;
+        font-size: 1em;
+        vertical-align: middle;
+      }
     }
     .lode-glossary-definition:not([hidden]) {
       margin-inline-start: .35em;
@@ -53,31 +61,31 @@ export function activate(api) {
         toggle.type = 'button';
         toggle.className = 'lode-glossary-toggle';
         toggle.textContent = 'ⓘ';
-        toggle.title = `Definition of ${label}`;
+        toggle.title = t('Definition of {label}', { label });
         toggle.setAttribute('aria-label', toggle.title);
         toggle.setAttribute('aria-expanded', 'false');
         toggle.setAttribute('aria-controls', definition.id);
 
         let activation = 0;
-        toggle.addEventListener('click', async () => {
+        toggle.addEventListener('click', async (event) => {
+          event.stopPropagation();
           const request = ++activation;
           const open = definition.hidden;
           toggle.setAttribute('aria-expanded', String(open));
           definition.hidden = !open;
-          definition.textContent = open ? 'Loading definition…' : '';
+          definition.textContent = open ? t('Loading definition…') : '';
           if (!open) return;
           let result;
           try {
-            const bytes = await api.files.read(target.path);
-            result = findDefinition(decoder.decode(bytes), target.heading);
+            result = findDefinition(await api.notes.read(target.path), target.heading);
             if (result?.includes('&')) {
               const text = document.createElement('textarea');
               text.innerHTML = result.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
               result = text.value;
             }
-            result ||= 'No definition paragraph found under this heading.';
+            result ||= t('No definition paragraph found under this heading.');
           } catch {
-            result = 'Could not read the glossary note.';
+            result = t('Could not read the glossary note.');
           }
           if (!signal.aborted && request === activation) definition.textContent = result;
         }, { signal });

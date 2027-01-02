@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Dòng lệnh (xuất văn bản)",
+  "Command line (JSON output)": "Dòng lệnh (đầu ra JSON)",
+  "Download command-line script": "Tải xuống tập lệnh dòng lệnh",
   "AI search answer": "Câu trả lời tìm kiếm AI",
   "Action": "hành động",
   "After": "Sau khi",
@@ -98,5 +101,15 @@
   "Waiting": "Đang chờ",
   "Workflow progress": "Tiến độ công việc",
   "Workflow: {name}. Numbered steps run in order.": "Quy trình làm việc: {name}. Các bước được đánh số chạy theo thứ tự.",
-  "{path}, line {line}": "{path}, dòng {line}"
+  "{path}, line {line}": "{path}, dòng {line}",
+  "Entire project": "Toàn bộ dự án",
+  "New note and edit proposals are allowed.": "Đề xuất ghi chú và chỉnh sửa mới được cho phép.",
+  "New note proposals are allowed.": "Đề xuất ghi chú mới được cho phép.",
+  "Read-only access.": "Truy cập chỉ đọc.",
+  "Daily note for {date}": "Ghi chú hàng ngày cho ngày {date}",
+  "Batch · Notes: {count}": "Lô · Ghi chú: {count}",
+  "Edits and drafts": "Chỉnh sửa và dự thảo",
+  "Drafts": "Bản nháp",
+  "Read only": "Chỉ đọc",
+  "PDF attachments": "Tệp đính kèm PDF"
 }

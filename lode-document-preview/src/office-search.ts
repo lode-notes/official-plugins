@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type {
   PluginAttachmentDestination, PluginProjectFiles, PluginSettings, TrustedPluginDesktop,
 } from '@lode/plugin-sdk';
@@ -8,7 +9,9 @@ const fileLimit = 32 * 1024 * 1024;
 
 function label(location: OfficeLocation) {
   if (location.kind === 'cell') return `${location.sheet}!${location.address}`;
-  return location.kind === 'paragraph' ? `Paragraph ${location.number}` : `Slide ${location.number}`;
+  return location.kind === 'paragraph'
+    ? t('Paragraph {number}', { number: location.number })
+    : t('Slide {number}', { number: location.number });
 }
 
 function locator(location: OfficeLocation) {
@@ -19,7 +22,7 @@ function locator(location: OfficeLocation) {
 async function read(files: PluginProjectFiles, path: string, format: OfficeFormat, signal: AbortSignal) {
   signal.throwIfAborted();
   const file = await files.stat(path);
-  if (file.size > fileLimit) throw new Error('Office file exceeds the scan limit');
+  if (file.size > fileLimit) throw new Error(t('Office file exceeds the scan limit'));
   const bytes = await files.read(file, fileLimit, signal);
   return extractOfficeText(bytes, format, signal);
 }
@@ -54,13 +57,13 @@ async function showMatch(root: HTMLElement, files: PluginProjectFiles, format: O
   title.textContent = path.split('/').at(-1) ?? path;
   title.dir = 'auto';
   const badge = document.createElement('span');
-  badge.textContent = 'Search match · Read only';
+  badge.textContent = t('Search match · Read only');
   toolbar.append(title, badge);
   const scroll = document.createElement('div');
   scroll.className = 'lode-document-preview-scroll';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
-  status.textContent = 'Opening Office search match…';
+  status.textContent = t('Opening Office search match…');
   scroll.append(status);
   reader.append(toolbar, scroll);
   root.replaceChildren(reader);
@@ -70,7 +73,7 @@ async function showMatch(root: HTMLElement, files: PluginProjectFiles, format: O
     signal.throwIfAborted();
     const target = blocks.findIndex(({ location }) => locator(location) === destination?.locator);
     if (target < 0) {
-      status.textContent = 'This location has changed. Search again to find it.';
+      status.textContent = t('This location has changed. Search again to find it.');
       return;
     }
     let selected: HTMLElement | undefined;
@@ -94,7 +97,7 @@ async function showMatch(root: HTMLElement, files: PluginProjectFiles, format: O
     focus?.scrollIntoView?.({ block: 'center' });
     selected?.focus({ preventScroll: true });
   } catch {
-    if (!signal.aborted) status.textContent = 'Could not open this location. Check that the file still exists and the plugin has attachment read access.';
+    if (!signal.aborted) status.textContent = t('Could not open this location. Check that the file still exists and the plugin has attachment read access.');
   }
 }
 

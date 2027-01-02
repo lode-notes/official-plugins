@@ -18,12 +18,17 @@ function scaledQuantity(value, precision) {
 }
 
 function renderCard({ text, interaction, settings = {} }) {
+  const locale = typeof settings.language === 'string' ? settings.language.trim() : 'en';
+  const catalog = typeof recipeLocales !== 'undefined' && Object.hasOwn(recipeLocales, locale)
+    ? recipeLocales[locale] : undefined;
+  const t = (message, values = {}) => (catalog?.[message] ?? message)
+    .replace(/\{(\w+)\}/g, (placeholder, name) => String(values[name] ?? placeholder));
   const [title, servingLine, ...lines] = text.trim().split(/\r?\n/u);
   const base = Number(/^Servings:\s*(\d+)$/iu.exec(servingLine?.trim())?.[1]);
   const divider = lines.findIndex((line) => line.trim() === '---');
   const ingredients = (divider < 0 ? lines : lines.slice(0, divider)).map((line) => line.trim()).filter(Boolean);
   if (!title?.trim() || !Number.isInteger(base) || base < 1 || base > maximumServings || !ingredients.length) {
-    return { text: 'Recipe needs a title, a Servings line (1–999), and at least one ingredient.\n\n' + text };
+    return { text: t('Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.', { max: maximumServings }) + '\n\n' + text };
   }
 
   const previous = Number(interaction?.state);
@@ -46,13 +51,13 @@ function renderCard({ text, interaction, settings = {} }) {
   });
   const directions = divider < 0 ? '' : lines.slice(divider + 1).join('\n').trim();
   return {
-    text: [title.trim(), servings + (servings === 1 ? ' serving' : ' servings'), '', ...scaled,
-      ...(directions ? ['', 'Directions', directions] : [])].join('\n'),
+    text: [title.trim(), servings === 1 ? t('1 serving') : t('{count} servings', { count: servings }), '', ...scaled,
+      ...(directions ? ['', t('Directions'), directions] : [])].join('\n'),
     state: String(servings),
     buttons: [
-      ...(fewer ? [{ label: fewer === 1 ? 'One fewer serving' : `${fewer} fewer servings`, action: 'less' }] : []),
-      ...(more ? [{ label: more === 1 ? 'One more serving' : `${more} more servings`, action: 'more' }] : []),
-      ...(servings !== base ? [{ label: 'Reset servings', action: 'reset' }] : []),
+      ...(fewer ? [{ label: fewer === 1 ? t('One fewer serving') : t('{count} fewer servings', { count: fewer }), action: 'less' }] : []),
+      ...(more ? [{ label: more === 1 ? t('One more serving') : t('{count} more servings', { count: more }), action: 'more' }] : []),
+      ...(servings !== base ? [{ label: t('Reset servings'), action: 'reset' }] : []),
     ],
   };
 }

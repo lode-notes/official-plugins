@@ -1,0 +1,17 @@
+{
+  "id": "lode-tools.advanced-tables",
+  "name": "Advanced Tables",
+  "author": "Lode",
+  "version": "0.1.0",
+  "apiVersion": 15,
+  "description": "Filter, clean up and present Markdown tables with saved views, pinned rows and columns, custom styles and summaries.",
+  "platforms": ["desktop", "mobile"],
+  "permissions": ["app:trusted", "vault:read"],
+  "settings": [
+    { "id": "language", "type": "text", "label": "Plugin language", "description": "en, ar, bn, de, es, fr, hi, id, it, ja, ko, nl, pl, pt, ru, th, uk, vi, zh-CN, zh-TW", "default": "en" },
+    { "id": "frozen", "label": "Frozen columns", "type": "select", "options": ["0", "1", "2", "3"], "default": "0" },
+    { "id": "borders", "label": "Table borders", "type": "select", "options": ["Theme", "Grid", "Rows", "Dashed", "None"], "default": "Theme" },
+    { "id": "match-case", "label": "Match case in filters", "type": "toggle", "default": false },
+    { "id": "expanded", "label": "Show table controls expanded", "type": "toggle", "default": false }
+  ]
+}

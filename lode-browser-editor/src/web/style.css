@@ -1,0 +1,29 @@
+:root { color-scheme: light dark; font: 100% system-ui, sans-serif; }
+body { margin: 0; }
+header { background: #243d35; color: #fff; padding: .75rem 1rem; }
+h1, h2 { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1.1rem; }
+#status { margin: .4rem 0; min-height: 1.4em; }
+main { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); }
+aside, #document { padding: 1rem; min-width: 0; }
+aside { border-inline-end: 1px solid GrayText; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; min-height: 2.5rem; }
+button:disabled { cursor: default; }
+label { display: block; margin-block-end: .3rem; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+#filter, #editor { box-sizing: border-box; width: 100%; }
+#filter { padding: .45rem; }
+#notes { padding: 0; list-style: none; max-height: 70dvh; overflow: auto; }
+#notes button { width: 100%; text-align: start; overflow-wrap: anywhere; }
+#notes [aria-current="true"] { font-weight: bold; }
+#editor { display: block; padding: .6rem; min-height: 55dvh; resize: vertical; font-family: ui-monospace, monospace; }
+#conflict { border: 2px solid #aa792e; padding: .75rem; margin-block-end: 1rem; }
+#server-text { max-height: 30dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#download { margin-block: .75rem; }
+@media (max-width: 42rem) {
+  main { grid-template-columns: 1fr; }
+  aside { border-inline-end: none; border-block-end: 1px solid GrayText; }
+  #notes { max-height: 24dvh; margin-block: .5rem 0; }
+}

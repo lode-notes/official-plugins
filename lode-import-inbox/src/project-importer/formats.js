@@ -1,3 +1,4 @@
+import { t } from '../translate.js';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { unzipSync } from 'fflate';
 import { md5 } from '@noble/hashes/legacy.js';
@@ -43,7 +44,7 @@ function standardLink(url) {
 
 function htmlMarkdown(source, media = new Map()) {
   function render(node, context, depth) {
-    if (depth > 80) throw new Error('A note has more than 80 levels of nested markup.');
+    if (depth > 80) throw new Error(t('A note has more than 80 levels of nested markup.'));
     if (node.type === 'text') return markdownText(node.data.replace(/\u00a0/gu, ' '));
     const tag = node.name;
     const attributes = node.attribs ?? {};
@@ -106,7 +107,7 @@ const assetItem = (path, bytes) => ({ kind: 'attachment', path, bytes });
 function evernote(text) {
   const xml = parseDocument(text, { xmlMode: true });
   const exportNode = child(xml, 'en-export');
-  if (!exportNode) throw new Error('Choose an Evernote ENEX export.');
+  if (!exportNode) throw new Error(t('Choose an Evernote ENEX export.'));
   const used = new Set();
   return children(exportNode, 'note').flatMap((note) => {
     const title = textOf(note, 'title') || 'Untitled';
@@ -146,7 +147,7 @@ function keepData(value) {
 }
 
 function keep(value, path, lookup) {
-  if (!keepData(value)) throw new Error('Choose a Google Keep note JSON export.');
+  if (!keepData(value)) throw new Error(t('Choose a Google Keep note JSON export.'));
   const title = typeof value.title === 'string' && value.title.trim() ? value.title : stemOf(path);
   const list = Array.isArray(value.listContent) ? value.listContent.filter((item) => typeof item?.text === 'string')
     .map(({ text, isChecked }) => (isChecked ? '- [x] ' : '- [ ] ') + markdownText(text).replace(/\n/gu, '\n  ')).join('\n') : '';
@@ -172,7 +173,7 @@ function delimited(text, delimiter) {
   let row = [], cell = '', quoted = false, closed = false;
   for (let index = 0; index <= text.length; index++) {
     const character = text[index] ?? '\n';
-    if (quoted && index === text.length) throw new Error('Close the quoted cell in the spreadsheet.');
+    if (quoted && index === text.length) throw new Error(t('Close the quoted cell in the spreadsheet.'));
     if (quoted) {
       if (character === '"' && text[index + 1] === '"') { cell += '"'; index++; }
       else if (character === '"') { quoted = false; closed = true; }
@@ -187,7 +188,7 @@ function delimited(text, delimiter) {
       }
     } else if (character === '"' && !cell && !closed) quoted = true;
     else {
-      if (closed || character === '"') throw new Error('Check for a misplaced quote in the spreadsheet.');
+      if (closed || character === '"') throw new Error(t('Check for a misplaced quote in the spreadsheet.'));
       cell += character;
     }
   }
@@ -198,7 +199,7 @@ function spreadsheet(text, delimiter) {
   const [header, ...rows] = delimited(text, delimiter);
   const names = header?.map((value) => value.trim()) ?? [];
   if (!names.length || names.some((name) => !name) || new Set(names).size !== names.length || rows.some((row) => row.length !== names.length)) {
-    throw new Error('Use a spreadsheet with unique headers and the same number of cells on each row.');
+    throw new Error(t('Use a spreadsheet with unique headers and the same number of cells on each row.'));
   }
   const used = new Set();
   return rows.map((row, index) => {
@@ -212,15 +213,15 @@ function readZip(bytes) {
   let total = 0, entries = 0;
   const names = new Set();
   return Object.entries(unzipSync(bytes, { filter({ name, originalSize }) {
-    if (++entries > entryLimit) throw new Error('This archive contains more than 1,000 entries. Split the export into smaller archives.');
+    if (++entries > entryLimit) throw new Error(t('This archive contains more than 1,000 entries. Split the export into smaller archives.'));
     if (!name || name === '__proto__' || name.startsWith('/') || /[\\:\0]/u.test(name) || name.split('/').some((segment) => segment === '..' || segment === '.')) {
-      throw new Error('The archive contains an invalid path.');
+      throw new Error(t('The archive contains an invalid path.'));
     }
     if (name.endsWith('/') || name.split('/').some((segment) => segment.startsWith('.') || segment === '__MACOSX')) return false;
-    if (names.has(name)) throw new Error('The archive contains multiple copies of the same path: ' + name);
+    if (names.has(name)) throw new Error(t('The archive contains multiple copies of the same path: {path}', { path: name }));
     names.add(name);
     total += originalSize;
-    if (total > unpackedLimit) throw new Error('The archive expands beyond 3 MiB. Split the export into smaller archives.');
+    if (total > unpackedLimit) throw new Error(t('The archive expands beyond 3 MiB. Split the export into smaller archives.'));
     return true;
   } }));
 }
@@ -287,7 +288,7 @@ function archive(entries, sourcePath) {
   }
 
   const notes = /\.(?:md|markdown|txt)$/iu;
-  if (!entries.some(([path]) => notes.test(path))) throw new Error('Choose a Markdown, TextBundle, or Google Keep export archive.');
+  if (!entries.some(([path]) => notes.test(path))) throw new Error(t('Choose a Markdown, TextBundle, or Google Keep export archive.'));
   const textPack = /\.textpack$/iu.test(sourcePath) || byPath.has('info.json') && entries.some(([path]) => /^text\.(?:md|markdown|txt)$/iu.test(path));
   const used = new Set();
   const output = new Map();
@@ -351,7 +352,7 @@ export function folderExport(entries) {
 }
 
 export function parseExport(source, bytes) {
-  if (bytes.length > inputFileLimit) throw new Error('Choose an export of 2 MiB or less.');
+  if (bytes.length > inputFileLimit) throw new Error(t('Choose an export of 2 MiB or less.'));
   if (/\.(?:zip|textpack)$/iu.test(source)) return archive(readZip(bytes), source);
   const text = decodeText(bytes);
   if (/\.enex$/iu.test(source)) return evernote(text);
@@ -366,5 +367,5 @@ export function parseExport(source, bytes) {
     const title = DomUtils.textContent(DomUtils.findOne((node) => node.name === 'title', dom.children) ?? []).trim() || stemOf(source);
     return [noteItem(portableName(title) + '.md', markdownNote(title, {}, htmlMarkdown(text)))];
   }
-  throw new Error('Choose an ENEX, Keep JSON, CSV, TSV, HTML, ZIP, or TextPack export.');
+  throw new Error(t('Choose an ENEX, Keep JSON, CSV, TSV, HTML, ZIP, or TextPack export.'));
 }

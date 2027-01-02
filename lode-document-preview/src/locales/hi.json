@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "अनुच्छेद {number}",
+  "Slide {number}": "प्रस्तुति स्लाइड {number}",
+  "Office file exceeds the scan limit": "Office फ़ाइल स्कैन सीमा से अधिक है",
+  "Search match · Read only": "खोज मिलान · केवल पढ़ने के लिए",
+  "Opening Office search match…": "Microsoft Office दस्तावेज़ में खोज परिणाम खुल रहा है...",
+  "This location has changed. Search again to find it.": "यह स्थान बदल गया है. इसे ढूंढने के लिए दोबारा खोजें.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "यह स्थान नहीं खुल सका. जांचें कि फ़ाइल अभी भी मौजूद है और प्लगइन के पास अटैचमेंट रीड एक्सेस है।",
+  "Document preview": "दस्तावेज़ पूर्वावलोकन",
+  "RTF · Read only": "आरटीएफ · केवल पढ़ने के लिए",
+  "Opening rich text…": "रिच टेक्स्ट खोला जा रहा है...",
+  "This file is larger than the 4 MiB preview limit.": "यह फ़ाइल 4 MiB पूर्वावलोकन सीमा से बड़ी है.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "इस फ़ाइल को पढ़ा नहीं जा सका. जांचें कि यह मौजूद है और प्लगइन के पास अटैचमेंट रीड एक्सेस है।",
+  "This document has no content that can be previewed.": "इस दस्तावेज़ में ऐसी कोई सामग्री नहीं है जिसका पूर्वावलोकन किया जा सके.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "इस आरटीएफ का पूर्वावलोकन नहीं किया जा सका. यह क्षतिग्रस्त हो सकता है या असमर्थित स्वरूपण का उपयोग कर सकता है।",
+  "Embedded image": "एंबेडेड छवि"
+}

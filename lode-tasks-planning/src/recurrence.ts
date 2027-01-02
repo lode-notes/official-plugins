@@ -1,4 +1,5 @@
 import { calendarDate, shiftDay, templateDate } from './markdown';
+import { t } from './translate.js';
 
 export const repeatPresets = ['every day', 'every weekday', 'every week', 'every 2 weeks', 'every month',
   'every month on the last day', 'every year'] as const;
@@ -78,8 +79,8 @@ export interface TaskDates { due?: string; scheduled?: string; start?: string }
 export function nextOccurrence(dates: TaskDates, repeat: string, done: string): TaskDates {
   const rule = parseRepeat(repeat);
   const completion = taskDate(done);
-  if (!rule) throw new Error('This repeat rule is unsupported. Edit the recurrence before completing the task.');
-  if (!completion) throw new Error('Use a valid completion date.');
+  if (!rule) throw new Error(t('This repeat rule is unsupported. Edit the recurrence before completing the task.'));
+  if (!completion) throw new Error(t('Use a valid completion date.'));
   const anchor = taskDate(dates.due) ?? taskDate(dates.scheduled) ?? taskDate(dates.start) ?? completion;
   const next = nextDate(rule.whenDone ? completion : anchor, rule);
   const relative = (value: string | undefined) => {
@@ -87,10 +88,10 @@ export function nextOccurrence(dates: TaskDates, repeat: string, done: string): 
     if (!old) return;
     const days = Math.round((old.getTime() - anchor.getTime()) / 86_400_000);
     const shifted = shiftDay(next, days);
-    if (shifted.getFullYear() < 1 || shifted.getFullYear() > 9999) throw new Error('The next occurrence is outside the supported date range.');
+    if (shifted.getFullYear() < 1 || shifted.getFullYear() > 9999) throw new Error(t('The next occurrence is outside the supported date range.'));
     return templateDate(shifted);
   };
-  if (next.getFullYear() > 9999) throw new Error('The next occurrence is outside the supported date range.');
+  if (next.getFullYear() > 9999) throw new Error(t('The next occurrence is outside the supported date range.'));
   if (!dates.due && !dates.scheduled && !dates.start) return { due: templateDate(next) };
   return { due: relative(dates.due), scheduled: relative(dates.scheduled), start: relative(dates.start) };
 }

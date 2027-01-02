@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "Параграф {number}",
+  "Slide {number}": "Слайд презентации {number}",
+  "Office file exceeds the scan limit": "Файл Office превышает лимит сканирования",
+  "Search match · Read only": "Поиск соответствия · Только чтение",
+  "Opening Office search match…": "Открытие результата поиска в документе Microsoft Office…",
+  "This location has changed. Search again to find it.": "Это место изменилось. Найдите его еще раз.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "Не удалось открыть это место. Убедитесь, что файл все еще существует и у плагина есть доступ для чтения вложений.",
+  "Document preview": "Предварительный просмотр документа",
+  "RTF · Read only": "RTF · Только чтение",
+  "Opening rich text…": "Открытие форматированного текста…",
+  "This file is larger than the 4 MiB preview limit.": "Размер этого файла превышает лимит предварительного просмотра в 4 МБ.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "Не удалось прочитать этот файл. Убедитесь, что он существует и у плагина есть доступ на чтение вложений.",
+  "This document has no content that can be previewed.": "Этот документ не содержит содержимого, которое можно просмотреть.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "Не удалось просмотреть этот RTF. Возможно, он поврежден или использует неподдерживаемое форматирование.",
+  "Embedded image": "Встроенное изображение"
+}

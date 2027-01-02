@@ -20,9 +20,25 @@ test('web citations open only returned HTTPS pages and respect remaining source 
   assert.deepEqual(opened, ['https://source.test/date']);
 });
 
+test('web excerpts use the remaining bytes without splitting Unicode characters', () => {
+  const results = [{ url: 'https://example.org', content: 'aé😀z' }];
+  for (const [bytes, expected] of [[1, 'a'], [2, 'a'], [3, 'aé'], [7, 'aé😀']]) {
+    const notes = [{ markdown: 'x'.repeat(aiContextBytes - bytes) }];
+    assert.equal(researchSources(results, notes, async () => {})[0]?.markdown, expected);
+  }
+});
+
 test('memory fails closed for corrupt or oversized entries', () => {
   assert.deepEqual(parseMemory('{'), []);
   assert.deepEqual(parseMemory(JSON.stringify([false, ' ', '😀'.repeat(101), 'Use bullets'])), ['Use bullets']);
+});
+
+test('workflow fences can start on a step and inline code does not hide later steps', () => {
+  const example = '```md\n2. Example\n```';
+  assert.deepEqual(splitWorkflow(`1. ${example}\n2. Review\n\`\`\`inline\`\`\`\n3. Finish`), {
+    preamble: '', steps: [example, 'Review\n```inline```', 'Finish'],
+  });
+  assert.deepEqual(splitWorkflow('1. Read\r2. Write').steps, ['Read', 'Write']);
 });
 
 test('numbered workflow steps retain shared instructions, nested lists, and fenced examples', () => {
@@ -94,6 +110,14 @@ test('AI excerpts keep the original match when lowercasing expands preceding tex
   assert.equal(passage.anchor.indexOf('Find This Match'), passage.anchorOffset);
 });
 
+test('excerpt highlights use original offsets at both ends of expanded matches', () => {
+  for (const [original, query] of [['İz', 'i\u0307z'], ['i\u0307z', 'İz']]) {
+    const text = `Before ${original}!`;
+    const { passage } = aiExcerpt(text, query);
+    assert.equal(text.slice(passage.from, passage.from + passage.length), original);
+  }
+});
+
 test('AI excerpts find Unicode case variants matched by project search', () => {
   const source = 'x'.repeat(2000) + ' ΟΣ ' + 'x'.repeat(2500) + ' οσ';
   assert.match(aiExcerpt(source, 'οσ').markdown, /ΟΣ/);
@@ -106,6 +130,17 @@ test('reply markers resolve only against the sources sent with that reply', () =
   assert.equal(parts.map(({ text }) => text).join(''), answer);
   assert.deepEqual(parts.flatMap((part) => part.source ? [part.source] : []), [source, source]);
   assert.equal(aiReplyParts(answer, []).some((part) => part.source), false);
+});
+
+test('model edits cannot split emoji or insert malformed text into notes or tasks', () => {
+  const sources = [{ label: 'Note.md', markdown: '📅' }];
+  const edit = (before, after) => parseEdits(JSON.stringify([{ note: 1, before, after }]), sources);
+  assert.throws(() => edit('\ud83d', ''), /valid set of edits/);
+  for (const invalid of ['\udc00', '\ud83d', '\0']) {
+    assert.throws(() => edit('📅', invalid), /valid set of edits/);
+    assert.equal(taskActionEdit(taskActionContext('- [ ] Check'), { task: 1, text: `[x] Check${invalid}` }), undefined);
+  }
+  assert.equal(approvedNotes(edit('📅', '✅🎉'))[0].markdown, '✅🎉');
 });
 
 test('approved edits keep other Markdown intact and combine cleanly within each note', () => {

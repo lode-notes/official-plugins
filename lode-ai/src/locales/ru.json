@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Командная строка (вывод текста)",
+  "Command line (JSON output)": "Командная строка (вывод JSON)",
+  "Download command-line script": "Скачать скрипт командной строки",
   "AI search answer": "AI поиск ответа",
   "Action": "Действие",
   "After": "После",
@@ -98,5 +101,15 @@
   "Waiting": "Ожидание",
   "Workflow progress": "Ход рабочего процесса",
   "Workflow: {name}. Numbered steps run in order.": "Рабочий процесс: {name}. Пронумерованные шаги выполняются по порядку.",
-  "{path}, line {line}": "{path}, строка {line}"
+  "{path}, line {line}": "{path}, строка {line}",
+  "Entire project": "Весь проект",
+  "New note and edit proposals are allowed.": "Разрешены новые примечания и предложения по редактированию.",
+  "New note proposals are allowed.": "Допускаются предложения новых нот.",
+  "Read-only access.": "Доступ только для чтения.",
+  "Daily note for {date}": "Ежедневная заметка на {date}",
+  "Batch · Notes: {count}": "Пакет · Примечаний: {count}",
+  "Edits and drafts": "Правки и черновики",
+  "Drafts": "Черновики",
+  "Read only": "Только чтение",
+  "PDF attachments": "PDF-вложения"
 }

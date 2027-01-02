@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { TrustedPluginDesktop } from '@lode/plugin-sdk';
 import { exportToBlob, getNonDeletedElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
@@ -48,7 +49,7 @@ function dataUrl(blob: Blob) {
 
 export function activate(api: TrustedPluginDesktop) {
   const { notes } = api;
-  if (!api.projectFiles?.attachmentPaths || !notes) throw new Error('Update Lode to use Excalidraw.');
+  if (!api.projectFiles?.attachmentPaths || !notes) throw new Error(t('Update Lode to use Excalidraw.'));
   const attachments = api.projectFiles.attachmentPaths;
   const files = api.projectFiles;
 
@@ -62,7 +63,7 @@ export function activate(api: TrustedPluginDesktop) {
 
   async function read(path: string, signal: AbortSignal) {
     const file = await files.stat(path);
-    if (file.size > maxDrawingBytes) throw new Error('This drawing exceeds the 12 MiB file limit.');
+    if (file.size > maxDrawingBytes) throw new Error(t('This drawing exceeds the 12 MiB file limit.'));
     const bytes = await files.read(file, maxDrawingBytes, signal);
     const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     const drawing = readDrawing(path, source);
@@ -102,7 +103,7 @@ export function activate(api: TrustedPluginDesktop) {
     copy: (path, json) => files.importFile(folderOf(path), sceneFile(json, `${stem(path)} copy.excalidraw`)),
     async png(path, drawing, options) {
       const blob = await pngImage(drawing, false, options);
-      if (!blob) throw new Error('Draw something before exporting.');
+      if (!blob) throw new Error(t('Draw something before exporting.'));
       const suffix = options.transparent ? '-transparent' : '';
       return files.importFile(folderOf(path), new File([blob], `${stem(path)}${suffix}.png`, { type: 'image/png' }));
     },
@@ -111,12 +112,12 @@ export function activate(api: TrustedPluginDesktop) {
 
   async function open(path: string, pane?: number) {
     if (!isDrawingNote(path)) {
-      if (!await api.workspace.openFile(path, pane)) throw new Error('Could not open this drawing.');
+      if (!await api.workspace.openFile(path, pane)) throw new Error(t('Could not open this drawing.'));
       return;
     }
     const existing = api.workspace.getViews(viewId).find((view) => view.getState().data === path);
     if (existing) await existing.focus();
-    else if (!await api.workspace.createView(viewId, { pane, state: path })) throw new Error('Could not open this drawing.');
+    else if (!await api.workspace.createView(viewId, { pane, state: path })) throw new Error(t('Could not open this drawing.'));
   }
 
   function mountPreview(root: HTMLElement, path: string, signal: AbortSignal, thumbnail: { label: string; width?: string }) {
@@ -131,7 +132,7 @@ export function activate(api: TrustedPluginDesktop) {
       work = new AbortController();
       const live = work.signal;
       if (!root.firstChild) {
-        const status = errorMessage(document, 'Loading drawing…');
+        const status = errorMessage(document, t('Loading drawing…'));
         root.append(status);
       }
       void read(path, live).then(({ drawing }) => pngImage(drawing, true)).then((blob) => {
@@ -146,8 +147,8 @@ export function activate(api: TrustedPluginDesktop) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'lode-excalidraw-open';
-        button.setAttribute('aria-label', `Open drawing ${thumbnail.label}`);
-        button.append(url ? preview : document.createTextNode(`Empty drawing · ${thumbnail.label}`));
+        button.setAttribute('aria-label', t('Open drawing {name}', { name: thumbnail.label }));
+        button.append(url ? preview : document.createTextNode(t('Empty drawing · {name}', { name: thumbnail.label })));
         button.onclick = () => void open(path).catch((error) => {
           if (!live.aborted) button.replaceWith(errorMessage(document, error));
         });
@@ -171,24 +172,24 @@ export function activate(api: TrustedPluginDesktop) {
 
   async function createDrawing(folder: string, pane?: number) {
     const path = await api.dialogs.open({
-      title: 'New Excalidraw drawing',
+      title: t('New Excalidraw drawing'),
       mount(container, { close, signal }) {
         const document = container.ownerDocument;
         const form = document.createElement('form');
         form.className = 'lode-excalidraw-create';
         const label = document.createElement('label');
-        label.textContent = 'Drawing name';
+        label.textContent = t('Drawing name');
         const input = document.createElement('input');
-        input.value = 'Untitled drawing';
+        input.value = t('Untitled drawing');
         input.required = true;
         label.append(input);
-        const status = errorMessage(document, folder ? `Folder: ${folder}` : 'Project folder');
+        const status = errorMessage(document, folder ? t('Folder: {folder}', { folder }) : t('Project folder'));
         const buttons = document.createElement('div');
         buttons.className = 'lode-excalidraw-actions';
-        action(buttons, 'Cancel', () => close());
+        action(buttons, t('Cancel'), () => close());
         const create = document.createElement('button');
         create.type = 'submit';
-        create.textContent = 'Create drawing';
+        create.textContent = t('Create drawing');
         buttons.append(create);
         form.append(label, status, buttons);
         container.append(form);
@@ -197,7 +198,7 @@ export function activate(api: TrustedPluginDesktop) {
           if (create.disabled) return;
           const name = input.value.trim().replace(/\.excalidraw$/i, '').trim();
           if (!name || /[<>:"/\\|?*\x00-\x1f]/.test(name) || /^[. ]+$/.test(name)) {
-            status.textContent = 'Enter a valid drawing name without folder separators.';
+            status.textContent = t('Enter a valid drawing name without folder separators.');
             return;
           }
           create.disabled = true;
@@ -218,33 +219,33 @@ export function activate(api: TrustedPluginDesktop) {
 
   api.workspace.registerFileViewer('excalidraw', (root, { path, signal }) => mountEditor(root, path, signal));
   api.workspace.registerViewType(viewId, {
-    title: 'Excalidraw',
+    title: t('Excalidraw'),
     create(view) {
       const path = view.getState().data;
-      if (typeof path !== 'string' || !isDrawingNote(path)) throw new Error('Choose an Excalidraw drawing note.');
+      if (typeof path !== 'string' || !isDrawingNote(path)) throw new Error(t('Choose an Excalidraw drawing note.'));
       view.setTitle(basename(path).replace(/\.excalidraw\.md$/i, ''));
       return { mount: (root, signal) => mountEditor(root, path, signal) };
     },
   });
   api.commands.register('open-drawing', {
-    title: 'Open Excalidraw drawing',
+    title: t('Open Excalidraw drawing'),
     keywords: 'whiteboard sketch diagram',
     async run({ path, pane }) {
       const selected = path && isDrawing(path) ? path : await api.dialogs.suggest({
-        title: 'Open Excalidraw drawing',
+        title: t('Open Excalidraw drawing'),
         items: drawingPaths().sort().map((id) => ({ id, label: basename(id), detail: id })),
       });
       if (selected) await open(selected, pane);
     },
   });
   api.commands.register('new-drawing', {
-    title: 'New Excalidraw drawing',
+    title: t('New Excalidraw drawing'),
     keywords: 'create whiteboard sketch diagram',
     run: ({ path, kind, pane }) => createDrawing(kind === 'folder' ? path ?? '' : folderOf(path ?? ''), pane),
   });
   api.menus.register('drawing-actions', 'file-tree', ({ path, kind, pane }) => {
-    if (kind === 'folder') return [{ label: 'New Excalidraw drawing', run: () => createDrawing(path ?? '', pane) }];
-    if (path && isDrawingNote(path)) return [{ label: 'Open as Excalidraw drawing', run: () => open(path, pane) }];
+    if (kind === 'folder') return [{ label: t('New Excalidraw drawing'), run: () => createDrawing(path ?? '', pane) }];
+    if (path && isDrawingNote(path)) return [{ label: t('Open as Excalidraw drawing'), run: () => open(path, pane) }];
     return [];
   });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../translate.js';
   import { onDestroy } from 'svelte';
   import type { PluginDocumentConversion } from '../../../shared/project-host';
   import { contactFields, readCard, type Contact } from './contact';
@@ -19,9 +20,10 @@
 
   const maxPages = 16;
   const mib = 1024 * 1024;
+  const filterLabels = { Color: t('Color'), Grayscale: t('Grayscale'), 'High contrast': t('High contrast') };
   const labels = {
-    name: 'Full name', company: 'Company', role: 'Job title', email: 'Email',
-    phone: 'Phone', website: 'Website', address: 'Address',
+    name: t('Full name'), company: t('Company'), role: t('Job title'), email: t('Email'),
+    phone: t('Phone'), website: t('Website'), address: t('Address'),
   } as const;
 
   let pages = $state.raw<ScanPage[]>([]);
@@ -62,14 +64,14 @@
     const files = Array.from(input.files ?? []);
     input.value = '';
     if (!files.length) return;
-    await run('Opening photos…', async () => {
+    await run(t('Opening photos…'), async () => {
       const maximum = cardMode ? 1 : maxPages;
       if (pages.length + files.length > maximum) {
-        throw new Error(cardMode ? 'Choose one photo for a business card.' : 'A scan can contain up to 16 pages.');
+        throw new Error(cardMode ? t('Choose one photo for a business card.') : t('A scan can contain up to 16 pages.'));
       }
-      if (files.some(({ size }) => size > 25 * mib)) throw new Error('Choose photos no larger than 25 MiB each.');
+      if (files.some(({ size }) => size > 25 * mib)) throw new Error(t('Choose photos no larger than 25 MiB each.'));
       if (pages.reduce((sum, { photo }) => sum + photo.size, 0) + files.reduce((sum, file) => sum + file.size, 0) > 96 * mib) {
-        throw new Error('Choose photos totaling no more than 96 MiB.');
+        throw new Error(t('Choose photos totaling no more than 96 MiB.'));
       }
       // Prepare the entire selection before adding it, so an unreadable file leaves the page order intact.
       const previews: Blob[] = [];
@@ -140,7 +142,7 @@
   }
 
   function showPreview() {
-    return run('Preparing preview…', async () => {
+    return run(t('Preparing preview…'), async () => {
       const { image } = await renderScan(page, 800);
       signal.throwIfAborted();
       clearPreview();
@@ -149,11 +151,11 @@
   }
 
   function readText() {
-    return run('Recognizing business card…', async () => {
+    return run(t('Recognizing business card…'), async () => {
       const { image } = await renderScan(page, limit);
       const { text } = await conversion.image(new Uint8Array(await image.arrayBuffer()), ocrLanguage || language, signal);
       signal.throwIfAborted();
-      if (!text.trim()) throw new Error('No text was found. Adjust the crop or enter contact details by hand.');
+      if (!text.trim()) throw new Error(t('No text was found. Adjust the crop or enter contact details by hand.'));
       recognized = text;
       const inferred = readCard(text);
       for (const key of Object.keys(inferred) as (keyof Contact)[]) {
@@ -163,9 +165,9 @@
   }
 
   function finish() {
-    return run('Saving scan…', async () => {
+    return run(t('Saving scan…'), async () => {
       if (cardMode && !Object.values(fields).some((value) => value.trim())) {
-        throw new Error('Enter at least one contact detail before saving.');
+        throw new Error(t('Enter at least one contact detail before saving.'));
       }
       try { await save(pages, cardMode ? { ...fields } : undefined); }
       finally { saving = hasSavedFile(); }
@@ -177,64 +179,64 @@
 
 <div class="scanner">
   <fieldset disabled={!!busy || saving}>
-    <legend>Capture type</legend>
+    <legend>{t('Capture type')}</legend>
     <label>
-      <select aria-label="Capture type" bind:value={cardMode} disabled={pages.length > 1}>
-        <option value={false}>Document, receipt, or whiteboard</option>
-        <option value={true}>Business card</option>
+      <select aria-label={t('Capture type')} bind:value={cardMode} disabled={pages.length > 1}>
+        <option value={false}>{t('Document, receipt, or whiteboard')}</option>
+        <option value={true}>{t('Business card')}</option>
       </select>
     </label>
     <div class="scan-actions">
       {#if mobile}
         <input hidden type="file" accept="image/*" capture="environment" bind:this={camera} onchange={(event) => addPhotos(event.currentTarget)} />
-        <button type="button" disabled={pages.length >= (cardMode ? 1 : maxPages)} onclick={() => camera?.click()}>Take photo</button>
+        <button type="button" disabled={pages.length >= (cardMode ? 1 : maxPages)} onclick={() => camera?.click()}>{t('Take photo')}</button>
       {/if}
       <input hidden type="file" accept="image/*" multiple={!cardMode} bind:this={picker} onchange={(event) => addPhotos(event.currentTarget)} />
-      <button type="button" disabled={pages.length >= (cardMode ? 1 : maxPages)} onclick={() => picker?.click()}>Choose photos…</button>
+      <button type="button" disabled={pages.length >= (cardMode ? 1 : maxPages)} onclick={() => picker?.click()}>{t('Choose photos…')}</button>
     </div>
 
     {#if page}
       <div class="scan-actions">
-        <label>Page
-          <select aria-label="Page" value={selected} onchange={(event) => select(Number(event.currentTarget.value))}>
+        <label>{t('Page')}
+          <select aria-label={t('Page')} value={selected} onchange={(event) => select(Number(event.currentTarget.value))}>
             {#each pages as item, index (item.thumbnail)}
               <option value={index}>{index + 1} / {pages.length}</option>
             {/each}
           </select>
         </label>
-        <button type="button" disabled={selected === 0} onclick={() => reorder(-1)}>Move earlier</button>
-        <button type="button" disabled={selected === pages.length - 1} onclick={() => reorder(1)}>Move later</button>
-        <button type="button" onclick={removePage}>Remove page</button>
+        <button type="button" disabled={selected === 0} onclick={() => reorder(-1)}>{t('Move earlier')}</button>
+        <button type="button" disabled={selected === pages.length - 1} onclick={() => reorder(1)}>{t('Move later')}</button>
+        <button type="button" onclick={removePage}>{t('Remove page')}</button>
       </div>
 
       {#if preview}
-        <img class="scan-preview" src={preview} alt="Cleaned scan preview" />
+        <img class="scan-preview" src={preview} alt={t('Cleaned scan preview')} />
       {:else}
-        <p>Drag the four corners to the edges of the page, or adjust a focused corner with the arrow keys.</p>
+        <p>{t('Drag the four corners to the edges of the page, or adjust a focused corner with the arrow keys.')}</p>
         <div class="scan-crop" bind:this={crop}>
-          <img class="scan-preview" src={page.thumbnail} alt="Original page" draggable="false" />
+          <img class="scan-preview" src={page.thumbnail} alt={t('Original page')} draggable="false" />
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <polygon points={page.corners.map(({ x, y }) => `${x * 100},${y * 100}`).join(' ')} vector-effect="non-scaling-stroke" />
           </svg>
           {#each page.corners as point, index (index)}
             <button class="scan-corner" type="button" style:left={`${point.x * 100}%`} style:top={`${point.y * 100}%`}
-              aria-label={`Crop corner ${index + 1}`} onpointerdown={(event) => dragCorner(index, event)}
+              aria-label={t('Crop corner {number}', { number: index + 1 })} onpointerdown={(event) => dragCorner(index, event)}
               onpointermove={(event) => dragCorner(index, event)} onkeydown={(event) => nudgeCorner(index, event)}></button>
           {/each}
         </div>
       {/if}
       <div class="scan-actions">
-        <label>Cleanup
-          <select aria-label="Cleanup" value={page.filter} onchange={(event) => edit({ filter: event.currentTarget.value as CleanupFilter })}>
-            {#each filters as option (option)}<option value={option}>{option}</option>{/each}
+        <label>{t('Cleanup')}
+          <select aria-label={t('Cleanup')} value={page.filter} onchange={(event) => edit({ filter: event.currentTarget.value as CleanupFilter })}>
+            {#each filters as option (option)}<option value={option}>{filterLabels[option]}</option>{/each}
           </select>
         </label>
-        <button type="button" onclick={() => edit({ turns: (page.turns + 1) % 4 })}>Rotate clockwise</button>
-        <button type="button" onclick={() => edit({ corners: fullPage(), turns: 0 })}>Reset crop and rotation</button>
+        <button type="button" onclick={() => edit({ turns: (page.turns + 1) % 4 })}>{t('Rotate clockwise')}</button>
+        <button type="button" onclick={() => edit({ corners: fullPage(), turns: 0 })}>{t('Reset crop and rotation')}</button>
         {#if preview}
-          <button type="button" onclick={clearPreview}>Adjust corners</button>
+          <button type="button" onclick={clearPreview}>{t('Adjust corners')}</button>
         {:else}
-          <button type="button" onclick={showPreview}>Preview cleaned page</button>
+          <button type="button" onclick={showPreview}>{t('Preview cleaned page')}</button>
         {/if}
       </div>
     {/if}
@@ -242,20 +244,20 @@
 
   {#if page && cardMode}
     <fieldset disabled={!!busy || saving}>
-      <legend>Contact details</legend>
+      <legend>{t('Contact details')}</legend>
       <div class="scan-actions">
-        <label>Recognition language
+        <label>{t('Recognition language')}
           <select value={ocrLanguage || language} onchange={(event) => ocrLanguage = event.currentTarget.value}>
             {#each Object.entries(conversion.ocrLanguages) as [code, label] (code)}
               <option value={code}>{label}</option>
             {/each}
           </select>
         </label>
-        <button type="button" onclick={readText}>Recognize card text</button>
+        <button type="button" onclick={readText}>{t('Recognize card text')}</button>
       </div>
-      <p>Check the suggested details before saving. First use may download OCR files; the photo stays on this device during recognition.</p>
+      <p>{t('Check the suggested details before saving. First use may download OCR files; the photo stays on this device during recognition.')}</p>
       {#if recognized}
-        <label>Recognized text<textarea readonly rows={3} value={recognized}></textarea></label>
+        <label>{t('Recognized text')}<textarea readonly rows={3} value={recognized}></textarea></label>
       {/if}
       <div class="scan-fields">
         {#each Object.entries(labels) as [key, label] (key)}
@@ -269,7 +271,7 @@
   {#if error}<p role="alert">{error}</p>{/if}
   <div class="scan-actions">
     <button type="button" disabled={!page || !!busy} onclick={finish}>
-      {saving ? 'Retry save' : cardMode ? 'Create contact note' : 'Attach PDF to note'}
+      {saving ? t('Retry save') : cardMode ? t('Create contact note') : t('Attach PDF to note')}
     </button>
   </div>
 </div>

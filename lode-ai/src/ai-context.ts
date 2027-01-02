@@ -15,6 +15,9 @@ const aiHistoryLimit = 6;
 
 const encoder = new TextEncoder();
 export const utf8Size = (text: string) => encoder.encode(text).byteLength;
+// JSON escapes can produce isolated UTF-16 surrogates. In Unicode mode a
+// complete pair is a single code point outside the surrogate range.
+export const validEditText = (text: string) => !/[\0\uD800-\uDFFF]/u.test(text);
 
 export function researchSources(results: unknown, existing: AiSource[], open: (url: string) => Promise<void>) {
   const pages: AiSource[] = [];
@@ -22,15 +25,17 @@ export function researchSources(results: unknown, existing: AiSource[], open: (u
   if (!Array.isArray(results)) return pages;
   const seen = new Set<string>();
   for (const item of results) {
-    if (existing.length + pages.length >= aiNoteLimit || remaining < 4) break;
+    if (existing.length + pages.length >= aiNoteLimit || remaining <= 0) break;
     if (typeof item?.url !== 'string' || typeof item.content !== 'string') continue;
     let page: URL;
     try { page = new URL(item.url); } catch { continue; }
     if (page.protocol !== 'https:' || page.username || page.password || seen.has(page.href) || page.href.length > 1024) continue;
-    const markdown = Array.from(item.content.trim()).slice(0, Math.min(1500, Math.floor(remaining / 4))).join('');
+    const excerpt = Array.from(item.content.trim().slice(0, 3000)).slice(0, 1500).join('');
+    const { read, written } = encoder.encodeInto(excerpt, new Uint8Array(Math.min(remaining, 6000)));
+    const markdown = excerpt.slice(0, read);
     if (!markdown) continue;
     seen.add(page.href);
-    remaining -= utf8Size(markdown);
+    remaining -= written;
     pages.push({ label: page.href, markdown, open: () => open(page.href) });
   }
   return pages;
@@ -65,21 +70,32 @@ export function aiReplyParts(answer: string, sources: readonly AiCitation[]) {
 export function aiExcerpt(markdown: string, term: string) {
   const query = term.trim();
   const folded = markdown.toLowerCase();
-  let index = folded.indexOf(query.toLowerCase());
-  if (index > 0 && folded.length !== markdown.length) {
-    // Lowercasing can expand a character, so map the match back to the original text.
+  const needle = query.toLowerCase();
+  let index = folded.indexOf(needle);
+  let length = needle.length;
+  if (index >= 0 && length && folded.length !== markdown.length) {
+    // Map both boundaries back to the original characters after case expansion.
+    const start = index;
+    const end = start + length;
+    let offset = 0;
     let position = 0;
     for (const character of markdown) {
-      const width = character.toLowerCase().length;
-      if (index < width) break;
-      index -= width;
+      const next = offset + character.toLowerCase().length;
+      if (offset <= start && start < next) index = position;
+      offset = next;
       position += character.length;
+      if (offset >= end) {
+        length = position - index;
+        break;
+      }
     }
-    index = position;
   }
   // Match the case variants recognized by project search, such as both Greek sigmas.
-  const searchMatch = new RegExp(literalPattern(query), 'iu').exec(markdown)?.index;
-  if (searchMatch !== undefined && (index < 0 || searchMatch < index)) index = searchMatch;
+  const searchMatch = new RegExp(literalPattern(query), 'iu').exec(markdown);
+  if (searchMatch && (index < 0 || searchMatch.index <= index)) {
+    index = searchMatch.index;
+    length = searchMatch[0].length;
+  }
   let from = Math.max(0, index - 400);
   let to = Math.min(markdown.length, from + 1800);
   if (/[\uDC00-\uDFFF]/.test(markdown[from] ?? '')) from--;
@@ -88,6 +104,6 @@ export function aiExcerpt(markdown: string, term: string) {
   return {
     markdown: `${from ? '…\n' : ''}${anchor}${to < markdown.length ? '\n…' : ''}`,
     passage: { from: Math.max(0, index), anchor, anchorOffset: Math.max(0, index) - from,
-      length: index < 0 ? 0 : Math.min(query.length, to - index) },
+      length: index < 0 ? 0 : Math.min(length, to - index) },
   };
 }

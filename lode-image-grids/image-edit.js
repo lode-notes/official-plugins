@@ -1,27 +1,27 @@
-const imageEditControls = `
+const imageEditControls = (html) => `
   <div data-image-stage style="position:relative;justify-self:center;max-width:100%;touch-action:none;cursor:crosshair">
     <span data-selection hidden style="position:absolute;pointer-events:none;outline:2px dashed white;box-shadow:0 0 0 2px black"></span>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:.5em">
-    <button type="button" data-turn="-1">Rotate left</button>
-    <button type="button" data-turn="1">Rotate right</button>
-    <button type="button" data-crop disabled>Crop selection</button>
-    <button type="button" data-redact disabled>Redact selection</button>
-    <button type="button" data-clear disabled>Clear selection</button>
-    <button type="button" data-reset disabled>Reset edits</button>
+    <button type="button" data-turn="-1">${html('Rotate left')}</button>
+    <button type="button" data-turn="1">${html('Rotate right')}</button>
+    <button type="button" data-crop disabled>${html('Crop selection')}</button>
+    <button type="button" data-redact disabled>${html('Redact selection')}</button>
+    <button type="button" data-clear disabled>${html('Clear selection')}</button>
+    <button type="button" data-reset disabled>${html('Reset edits')}</button>
   </div>
-  <small>Drag on the image to select an area to crop or permanently cover.</small>
+  <small>${html('Drag on the image to select an area to crop or permanently cover.')}</small>
   <details>
-    <summary>Enter selection coordinates (px)</summary>
+    <summary>${html('Enter selection coordinates (px)')}</summary>
     <div style="display:flex;flex-wrap:wrap;gap:.5em">
-      <label>Left <input name="left" type="number" min="0" step="1" style="width:6em"></label>
-      <label>Top <input name="top" type="number" min="0" step="1" style="width:6em"></label>
-      <label>Selection width <input name="selection-width" type="number" min="1" step="1" style="width:6em"></label>
-      <label>Selection height <input name="selection-height" type="number" min="1" step="1" style="width:6em"></label>
+      <label>${html('Left')} <input name="left" type="number" min="0" step="1" style="width:6em"></label>
+      <label>${html('Top')} <input name="top" type="number" min="0" step="1" style="width:6em"></label>
+      <label>${html('Selection width')} <input name="selection-width" type="number" min="1" step="1" style="width:6em"></label>
+      <label>${html('Selection height')} <input name="selection-height" type="number" min="1" step="1" style="width:6em"></label>
     </div>
   </details>`;
 
-function imageEditor(root, source, settings, onChange) {
+function imageEditor(root, source, settings, onChange, t) {
   const stage = root.querySelector('[data-image-stage]');
   const outline = stage.firstElementChild;
   const coordinates = [...root.querySelectorAll('details input')];
@@ -57,9 +57,9 @@ function imageEditor(root, source, settings, onChange) {
     next.height = height;
     next.style.cssText = 'display:block;width:100%;height:auto';
     next.setAttribute('role', 'img');
-    next.setAttribute('aria-label', 'Image being edited');
+    next.setAttribute('aria-label', t('Image being edited'));
     const context = next.getContext('2d');
-    if (!context) throw new Error('Image processing is unavailable.');
+    if (!context) throw new Error(t('Image processing is unavailable.'));
     paint(context);
     releaseCanvas();
     canvas = next;

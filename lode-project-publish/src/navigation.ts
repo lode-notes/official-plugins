@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 interface MenuItem {
   label: string;
   target?: string;
@@ -15,11 +16,11 @@ export function parseSidebar(text: string) {
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     const entry = line.trim();
     if (!entry) continue;
-    const fail = (reason: string): never => { throw new Error(`Sidebar line ${index + 1}: ${reason}`); };
+    const fail = (reason: string): never => { throw new Error(t('Sidebar line {line}: {reason}', { line: index + 1, reason })); };
     if (line.startsWith('@ ')) {
       const folder = entry.slice(2).trim();
-      if (!folder.endsWith('/') || !relativePath(folder.slice(0, -1))) fail('Enter a project folder ending in /.');
-      if (menus.has(folder)) fail('That folder already has an override.');
+      if (!folder.endsWith('/') || !relativePath(folder.slice(0, -1))) fail(t('Enter a project folder ending in /.'));
+      if (menus.has(folder)) fail(t('That folder already has an override.'));
       const menu: MenuItem[] = [];
       menus.set(folder, menu);
       levels = [menu];
@@ -28,15 +29,15 @@ export function parseSidebar(text: string) {
     const indent = line.match(/^\s*/)![0];
     const level = indent.length / 2;
     if (/[^ ]/.test(indent) || !Number.isInteger(level) || level >= levels.length || level > 8) {
-      fail('Use two spaces per level, up to eight levels deep, under a previous item.');
+      fail(t('Use two spaces per level, up to eight levels deep, under a previous item.'));
     }
     const separator = entry.indexOf('|');
     const label = (separator < 0 ? entry : entry.slice(0, separator)).trim();
     const target = separator < 0 ? undefined : entry.slice(separator + 1).trim();
-    if (!label) fail('Enter a label.');
+    if (!label) fail(t('Enter a label.'));
     if (target !== undefined && !notePath(target)) {
-      if (!external(target)) fail('Use a project-relative .md path or an https:// or http:// URL.');
-      try { new URL(target); } catch { fail('Enter a valid external URL.'); }
+      if (!external(target)) fail(t('Use a project-relative .md path or an https:// or http:// URL.'));
+      try { new URL(target); } catch { fail(t('Enter a valid external URL.')); }
     }
     const children: MenuItem[] = [];
     levels[level].push({ label, target, children });
@@ -55,9 +56,9 @@ export function parseRedirects(text: string) {
     const target = line.slice(separator + 1).trim();
     if (!/^notes\/[a-z0-9][a-z0-9-]{0,94}\.html$/.test(url) ||
         /^notes\/(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.html$/.test(url) || !notePath(target)) {
-      throw new Error(`Old URL line ${index + 1}: use notes/old-url.html | Folder/Note.md.`);
+      throw new Error(t('Old URL line {line}: use notes/old-url.html | Folder/Note.md.', { line: index + 1 }));
     }
-    if (redirects.has(url)) throw new Error(`Old URL line ${index + 1}: “${url}” is already listed.`);
+    if (redirects.has(url)) throw new Error(t('Old URL line {line}: “{url}” is already listed.', { line: index + 1, url }));
     redirects.set(url, target);
   }
   return redirects;
@@ -68,7 +69,7 @@ export function prepareSidebar(text: string, urls: ReadonlyMap<string, string>, 
     return items.flatMap(({ label, target, children }) => {
       const url = target && (external(target) ? target : urls.get(target));
       if (target && !url) {
-        warnings.add(`Sidebar link to “${target}” was skipped because that note is not published.`);
+        warnings.add(t('Sidebar link to “{path}” was skipped because that note is not published.', { path: target }));
         return [];
       }
       return [{ label, target: url, children: resolve(children) }];
@@ -99,5 +100,5 @@ export function renderSidebar(menus: ReadonlyMap<string, MenuItem[]>, path: stri
     return { html: html ? `<ul>${html}</ul>` : '', active };
   }
   const { html } = render(menus.get(folder) ?? []);
-  return html ? `<nav class="site-sidebar" aria-label="Sidebar">${html}</nav>` : '';
+  return html ? `<nav class="site-sidebar" aria-label="${escape(t('Sidebar'))}">${html}</nav>` : '';
 }

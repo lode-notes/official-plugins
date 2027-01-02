@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 export function registerCodeTools(api, navigation) {
   const { codeMirror, document, signal } = api;
   const { codeFences, state: { EditorSelection, StateEffect, StateField },
@@ -60,12 +61,12 @@ export function registerCodeTools(api, navigation) {
   function outlinePanel(view) {
     const dom = document.createElement('section');
     dom.className = 'lode-code-outline';
-    dom.setAttribute('aria-label', 'Code outline');
+    dom.setAttribute('aria-label', t('Code outline'));
     const header = document.createElement('div');
     header.className = 'lode-code-outline-header';
     const label = document.createElement('strong');
-    label.textContent = 'Code outline';
-    header.append(label, button('Close', () => { toggle(view); view.focus(); }));
+    label.textContent = t('Code outline');
+    header.append(label, button(t('Close'), () => { toggle(view); view.focus(); }));
     const list = document.createElement('ul');
     dom.append(header, list);
     function render() {
@@ -76,14 +77,14 @@ export function registerCodeTools(api, navigation) {
         li.style.paddingInlineStart = Math.min(depth, 12) + 'em';
         const item = button(name, () => jumpTo(view, position));
         const detail = document.createElement('span');
-        detail.textContent = kind + ' · line ' + line;
+        detail.textContent = kind === 'function' ? t('function · line {line}', { line }) : t('class · line {line}', { line });
         item.append(detail);
         li.append(item);
         items.append(li);
       }
       if (!entries.length) {
         const empty = document.createElement('li');
-        empty.textContent = 'No functions or classes in supported code blocks.';
+        empty.textContent = t('No functions or classes in supported code blocks.');
         items.append(empty);
       }
       list.replaceChildren(items);
@@ -97,7 +98,7 @@ export function registerCodeTools(api, navigation) {
   function breadcrumbs(view) {
     const dom = document.createElement('nav');
     dom.className = 'lode-code-breadcrumbs';
-    dom.setAttribute('aria-label', 'Code breadcrumbs');
+    dom.setAttribute('aria-label', t('Code breadcrumbs'));
     let signature;
     function render() {
       const { state } = view;
@@ -269,7 +270,7 @@ export function registerCodeTools(api, navigation) {
   api.onSettingsChange?.(updateSettings);
 
   api.commands.register('code-outline', {
-    title: 'Toggle Code Outline',
+    title: t('Toggle Code Outline'),
     available: ({ path }) => !!activeEditor(path),
     run: ({ path }) => {
       const view = activeEditor(path);
@@ -277,8 +278,8 @@ export function registerCodeTools(api, navigation) {
     },
   });
   api.commands.register('jump-to-function', {
-    title: 'Jump to Function',
-    keywords: 'code symbol method outline',
+    title: t('Jump to Function'),
+    keywords: t('code symbol method outline'),
     available: ({ path }) => !!activeEditor(path),
     async run({ path }) {
       const view = activeEditor(path);
@@ -286,10 +287,11 @@ export function registerCodeTools(api, navigation) {
       const { doc } = view.state;
       const functions = noteSymbols(view.state).filter(({ kind }) => kind === 'function');
       const id = await api.dialogs.suggest({
-        title: 'Jump to Function',
-        placeholder: functions.length ? 'Search functions' : 'No functions in supported code blocks',
+        title: t('Jump to Function'),
+        placeholder: functions.length ? t('Search functions') : t('No functions in supported code blocks'),
         items: functions.map(({ name, scope, line }, index) => ({
-          id: String(index), label: name, detail: (scope ? scope + ' · ' : '') + 'Line ' + line,
+          id: String(index), label: name,
+          detail: scope ? t('{scope} · Line {line}', { scope, line }) : t('Line {line}', { line }),
         })),
       });
       if (id !== null && !signal.aborted && activeEditor(path) === view && view.state.doc === doc) {
@@ -299,7 +301,7 @@ export function registerCodeTools(api, navigation) {
     },
   });
   api.commands.register('expand-syntax-selection', {
-    title: 'Expand Selection by Syntax',
+    title: t('Expand Selection by Syntax'),
     available: ({ path }) => !!activeEditor(path),
     run({ path }) {
       const view = activeEditor(path);
@@ -320,7 +322,7 @@ export function registerCodeTools(api, navigation) {
     },
   });
   api.commands.register('fold-code-symbol', {
-    title: 'Toggle Function or Class Fold',
+    title: t('Toggle Function or Class Fold'),
     available: ({ path }) => !!activeEditor(path),
     run({ path }) {
       const view = activeEditor(path);

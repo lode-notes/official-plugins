@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "コマンドライン（テキスト出力）",
+  "Command line (JSON output)": "コマンドライン（JSON出力）",
+  "Download command-line script": "コマンドラインスクリプトをダウンロードする",
   "AI search answer": "AI検索の答え",
   "Action": "アクション",
   "After": "後",
@@ -98,5 +101,15 @@
   "Waiting": "待っています",
   "Workflow progress": "ワークフローの進行状況",
   "Workflow: {name}. Numbered steps run in order.": "ワークフロー: {name}。番号付きのステップが順番に実行されます。",
-  "{path}, line {line}": "{path}、行{line}"
+  "{path}, line {line}": "{path}、行{line}",
+  "Entire project": "プロジェクト全体",
+  "New note and edit proposals are allowed.": "新しいメモや編集の提案は許可されます。",
+  "New note proposals are allowed.": "新しいメモの提案は許可されます。",
+  "Read-only access.": "読み取り専用アクセス。",
+  "Daily note for {date}": "{date}の日々のメモ",
+  "Batch · Notes: {count}": "バッチ・メモ: {count}",
+  "Edits and drafts": "編集と下書き",
+  "Drafts": "下書き",
+  "Read only": "読み取り専用",
+  "PDF attachments": "PDF添付ファイル"
 }

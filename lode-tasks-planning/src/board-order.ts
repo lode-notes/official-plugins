@@ -8,7 +8,8 @@ export function loadBoardOrder(project: string): BoardOrder {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(project)) ?? '{}');
     const order: BoardOrder = {};
-    for (const { id } of taskStatuses) {
+    for (const id of Object.keys(saved) as TaskStatus[]) {
+      if (!id.startsWith('custom:') && !taskStatuses.some(s => s.id === id)) continue;
       const lane = saved?.[id];
       if (Array.isArray(lane)) order[id] = lane.filter((key) => typeof key === 'string');
     }

@@ -1,3 +1,4 @@
+import { t } from '../../shared/translate.js';
 import { openWorkbook, type Workbook } from './workbook.ts';
 import { address, excelColumns, excelRows, parseAddress, type Cell } from './xlsx.ts';
 
@@ -51,7 +52,7 @@ export function activate(api: Host) {
     session.error = '';
     notify(session);
     try {
-      if (!files) throw new Error('This Lode build does not provide access to project attachments.');
+      if (!files) throw new Error(t('This Lode build does not provide access to project attachments.'));
       const file = await files.stat(session.path);
       const bytes = await files.read(file, maxBytes, api.signal);
       api.signal.throwIfAborted();
@@ -75,7 +76,7 @@ export function activate(api: Host) {
     notify(session);
     try {
       const bytes = new Uint8Array(book.serialize());
-      if (bytes.length > maxBytes) throw new Error('The edited spreadsheet exceeds the 16 MiB editing limit.');
+      if (bytes.length > maxBytes) throw new Error(t('The edited spreadsheet exceeds the 16 MiB editing limit.'));
       if (copy) {
         const split = session.path.lastIndexOf('/');
         const folder = split < 0 ? '' : session.path.slice(0, split);
@@ -88,7 +89,7 @@ export function activate(api: Host) {
         book.accepted(bytes);
         session.file = latest;
         session.dirty = false;
-        session.status = 'Saved.';
+        session.status = t('Saved.');
       }
     } catch (error) { if (!api.signal.aborted) session.error = describe(error); }
     finally {
@@ -150,7 +151,7 @@ function mountEditor(root: HTMLElement, state: Session,
   view.setAttribute('aria-label', `Spreadsheet ${state.path}`);
   const toolbar = add(view, 'div', 'ironcalc-toolbar');
   const sheetPicker = add(toolbar, 'select');
-  sheetPicker.setAttribute('aria-label', 'Worksheet');
+  sheetPicker.setAttribute('aria-label', t('Worksheet'));
   const saveButton = actions.replace ? add(toolbar, 'button', 'ironcalc-primary', 'Save') : undefined;
   const copyButton = add(toolbar, 'button', '', 'Save a copy');
   const copyRowButton = add(toolbar, 'button', '', 'Copy row as Markdown');
@@ -169,7 +170,7 @@ function mountEditor(root: HTMLElement, state: Session,
   const location = add(editor, 'form', 'ironcalc-location');
   const addressInput = add(location, 'input');
   addressInput.maxLength = 10;
-  addressInput.setAttribute('aria-label', 'Go to cell');
+  addressInput.setAttribute('aria-label', t('Go to cell'));
   const editForm = add(editor, 'form', 'ironcalc-value');
   const input = add(editForm, 'textarea');
   input.rows = 1;
@@ -226,7 +227,7 @@ function mountEditor(root: HTMLElement, state: Session,
   }
 
   function renderFeedback() {
-    status.textContent = state.loading ? 'Opening spreadsheet…' : state.saving ? 'Saving…' : state.status
+    status.textContent = state.loading ? t('Opening spreadsheet…') : state.saving ? 'Saving…' : state.status
       || (!actions.replace && book ? 'Save a copy to keep edits on this Lode version.' : state.dirty ? 'Unsaved changes' : '');
     error.textContent = state.error;
   }
@@ -303,7 +304,7 @@ function mountEditor(root: HTMLElement, state: Session,
     renderFeedback();
     try {
       const clipboard = document.defaultView?.navigator.clipboard;
-      if (!clipboard) throw new Error('Clipboard access is unavailable.');
+      if (!clipboard) throw new Error(t('Clipboard access is unavailable.'));
       const width = Math.min(excelColumns, Math.max(1, book.rowWidth(sheet, row)));
       const values: string[] = [];
       for (let column = 1; column <= width; column++) {

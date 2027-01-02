@@ -1,7 +1,9 @@
+import { t } from './translate.js';
 import type { PluginAttachmentDestination, PluginProjectFiles, PluginSettings, TrustedPluginContextV15 } from '@lode/plugin-sdk';
 import { bookLimit, cfiAt, contents, readBook, resolveCfi, type OpenBook } from './book';
 import { chapter, displayRange, matchRange } from './chapter';
 import { registerCalibre, type CalibreLibrary } from './calibre';
+import { activate as registerAutoScroll } from './webview.js';
 
 const styles = `
   .lode-ebook { display: flex; flex-direction: column; min-height: 0; height: 100%; }
@@ -13,6 +15,14 @@ const styles = `
   .lode-ebook-scroll { flex: 1; min-width: 0; overflow: auto; }
   .lode-ebook-page { max-width: 44rem; padding: 1rem; margin-inline: auto; line-height: 1.65; overflow-wrap: anywhere; }
   .lode-ebook-page img { max-width: 100%; height: auto; }
+  @media (max-width: 600px), (pointer: coarse) {
+    .lode-ebook-tools { flex-wrap: nowrap; overflow-x: auto; }
+    .lode-ebook-tools > * { flex: none; }
+    .lode-ebook button { min-height: 44px; }
+    .lode-ebook-body { flex-direction: column; }
+    .lode-ebook-toc { max-width: none; max-height: 40%; }
+    .lode-ebook-scroll { min-height: 0; }
+  }
   .lode-ebook-page pre { white-space: pre-wrap; }
   .lode-ebook-page .lode-ebook-match { background: var(--highlight, #e0bd54); }
   ::highlight(lode-ebook-hit) { background: #f8da78; color: #242018; }
@@ -34,7 +44,7 @@ export async function searchText(book: OpenBook, signal: AbortSignal) {
     for (const { text, locator } of data.passages) {
       characters += text.length;
       if (characters > 8_000_000) return passages;
-      passages.push({ text, locator, label: labels.get(section.id) ?? `Chapter ${index + 1}` });
+      passages.push({ text, locator, label: labels.get(section.id) ?? t('Chapter {number}', { number: index + 1 }) });
     }
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
@@ -42,21 +52,32 @@ export async function searchText(book: OpenBook, signal: AbortSignal) {
 }
 
 export function activate(api: TrustedPluginContextV15 & { calibreLibrary?: CalibreLibrary }) {
-  if (api.platform !== 'desktop' || !api.projectFiles) return;
+  registerAutoScroll(api);
+  if (!api.projectFiles || !api.workspace.registerFileViewer) return;
   const files = api.projectFiles;
   api.addStyle(styles);
-  const openCalibre = api.calibreLibrary && registerCalibre(api, files, api.calibreLibrary);
+  const openCalibre = api.platform === 'desktop' && api.calibreLibrary
+    ? registerCalibre(api, files, api.calibreLibrary) : undefined;
   api.workspace.registerFileViewer('epub', (root, { path, signal, destination }) => {
+    const lifetime = new AbortController();
     let close: (() => void) | undefined;
-    root.textContent = 'Opening EPUB…';
-    void open(files, path, signal).then((book) => {
-      if (signal.aborted) { void book.close(); return; }
+    function dispose() {
+      signal.removeEventListener('abort', dispose);
+      lifetime.abort();
+      close?.();
+      close = undefined;
+    }
+    if (signal.aborted) return dispose;
+    signal.addEventListener('abort', dispose, { once: true });
+    root.textContent = t('Opening EPUB…');
+    void open(files, path, lifetime.signal).then((book) => {
+      if (lifetime.signal.aborted) { void book.close(); return; }
       close = () => { void book.close(); };
-      close = mount(root, book, path, api.project, signal, api.settings, destination, openCalibre);
+      close = mount(root, book, path, api.project, lifetime.signal, api.settings, destination, openCalibre);
     }).catch((error) => {
-      if (!signal.aborted) root.textContent = error instanceof Error ? error.message : String(error);
+      if (!lifetime.signal.aborted) root.textContent = error instanceof Error ? error.message : String(error);
     });
-    return () => close?.();
+    return dispose;
   }, {
     async searchText(path, signal) {
       const book = await open(files, path, signal);
@@ -76,12 +97,12 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   body.className = 'lode-ebook-body';
   const nav = document.createElement('nav');
   nav.className = 'lode-ebook-toc';
-  nav.setAttribute('aria-label', 'Table of contents');
+  nav.setAttribute('aria-label', t('Table of contents'));
   nav.hidden = settings['show-contents'] !== true;
   const scroll = document.createElement('div');
   scroll.className = 'lode-ebook-scroll';
   scroll.tabIndex = 0;
-  scroll.setAttribute('aria-label', 'Book chapter');
+  scroll.setAttribute('aria-label', t('Book chapter'));
   const page = document.createElement('article');
   page.className = 'lode-ebook-page';
   const textSize = settings['text-size'];
@@ -93,8 +114,8 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   status.setAttribute('role', 'status');
   const filter = document.createElement('input');
   filter.type = 'search';
-  filter.placeholder = 'Filter chapters';
-  filter.setAttribute('aria-label', 'Filter chapters');
+  filter.placeholder = t('Filter chapters');
+  filter.setAttribute('aria-label', t('Filter chapters'));
   const links = document.createElement('div');
   nav.append(filter, links);
   scroll.append(page);
@@ -129,10 +150,12 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
       ?? current.passages.at(-1);
   }
 
-  function remember() {
+  function remember(initial = false) {
     if (!rememberPosition || !current) return;
+    if (!scroll.clientHeight && !initial) return;
     try {
-      localStorage.setItem(positionKey, JSON.stringify({ index, locator: visiblePassage()?.locator }));
+      const locator = scroll.clientHeight ? visiblePassage()?.locator : current.passages[0]?.locator;
+      localStorage.setItem(positionKey, JSON.stringify({ index, locator }));
     } catch { /* The reader also works with storage disabled. */ }
   }
 
@@ -145,17 +168,24 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
     return item;
   }
 
-  const toc = button('Contents', () => {
+  const toc = button(t('Contents'), () => {
     nav.hidden = !nav.hidden;
     toc.setAttribute('aria-expanded', String(!nav.hidden));
     if (!nav.hidden) { drawToc(); filter.focus(); }
   });
   toc.setAttribute('aria-expanded', String(!nav.hidden));
-  const prev = button('Previous chapter', () => { void show(index - 1); });
-  const next = button('Next chapter', () => { void show(index + 1); });
+  let navigationIndex = 0;
+  const prev = button(t('Previous chapter'), () => { void show(navigationIndex - 1); });
+  const next = button(t('Next chapter'), () => { void show(navigationIndex + 1); });
   prev.disabled = next.disabled = true;
-  button('Copy passage link', () => { void copyLink(); });
-  if (openCalibre) button('Calibre Library', () => {
+  function updateNavigation(chapterIndex: number) {
+    navigationIndex = chapterIndex;
+    prev.disabled = chapterIndex === 0;
+    next.disabled = chapterIndex + 1 === book.sections.length;
+    drawToc();
+  }
+  button(t('Copy passage link'), () => { void copyLink(); });
+  if (openCalibre) button(t('Calibre Library'), () => {
     void openCalibre().catch((error) => { status.textContent = String(error); });
   });
   tools.append(status);
@@ -169,7 +199,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
       item.style.paddingInlineStart = `${Math.min(row.depth, 5) * .65 + .35}rem`;
       if (row.path === book.sections[index]?.id) item.setAttribute('aria-current', 'location');
     }
-    if (!links.childElementCount) links.textContent = 'No matching chapters.';
+    if (!links.childElementCount) links.textContent = t('No matching chapters.');
   }
   filter.addEventListener('input', drawToc);
   page.addEventListener('click', (event) => {
@@ -178,10 +208,11 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
     event.preventDefault();
     void goToSection(link.dataset.bookPath!, link.dataset.bookFragment ?? '');
   });
-  if (rememberPosition) scroll.addEventListener('scroll', () => {
+  function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(remember, 200);
-  }, { passive: true });
+  }
+  if (rememberPosition) scroll.addEventListener('scroll', scheduleSave, { passive: true });
 
   function goToSection(section: string, fragment: string) {
     return show(book.sections.findIndex(({ id }) => id === section), undefined, fragment);
@@ -195,7 +226,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   async function show(chapterIndex: number, target?: PluginAttachmentDestination, fragment?: string) {
     if (!book.sections[chapterIndex] || signal.aborted) return;
     const request = ++generation;
-    status.textContent = 'Opening chapter…';
+    status.textContent = t('Opening chapter…');
     try {
       const data = await chapter(book, chapterIndex, true);
       if (request !== generation || signal.aborted) return;
@@ -203,11 +234,9 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
       current = data;
       index = chapterIndex;
       page.replaceChildren(data.content);
-      status.textContent = `Chapter ${index + 1} of ${book.sections.length}`;
-      prev.disabled = index === 0;
-      next.disabled = index + 1 === book.sections.length;
+      status.textContent = t('Chapter {number} of {total}', { number: index + 1, total: book.sections.length });
       scroll.scrollTop = 0;
-      drawToc();
+      updateNavigation(index);
       const byId = fragment ? data.ids.get(fragment) : undefined;
       if (byId) focusTarget(byId);
       if (target) {
@@ -229,9 +258,9 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
             marked?.classList.add('lode-ebook-match');
           }
         } else if (passage?.nodes[0].rendered.parentElement) focusTarget(passage.nodes[0].rendered.parentElement);
-        else status.textContent = 'This passage could not be located in the current book.';
+        else status.textContent = t('This passage could not be located in the current book.');
       }
-      remember();
+      if (scroll.clientHeight || !target) remember(true);
       for (const { path: imagePath, target: image } of data.images) {
         if (request !== generation || signal.aborted) break;
         const blob = await book.image(imagePath).catch(() => undefined);
@@ -240,7 +269,9 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
         urls.push(image.src);
       }
     } catch (error) {
-      if (request === generation && !signal.aborted) status.textContent = error instanceof Error ? error.message : String(error);
+      if (request !== generation || signal.aborted) return;
+      status.textContent = error instanceof Error ? error.message : String(error);
+      updateNavigation(chapterIndex);
     }
   }
 
@@ -259,9 +290,9 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
     if (!locator) return;
     const encodedPath = path.split('/').map(encodeURIComponent).join('/');
     try {
-      await navigator.clipboard.writeText(`[Book passage](</${encodedPath}#${encodeURIComponent(locator)}>)`);
-      status.textContent = 'Passage link copied.';
-    } catch { status.textContent = 'Could not copy the passage link.'; }
+      await navigator.clipboard.writeText(`[${t('Book passage')}](</${encodedPath}#${encodeURIComponent(locator)}>)`);
+      status.textContent = t('Passage link copied.');
+    } catch { status.textContent = t('Could not copy the passage link.'); }
   }
 
   let saved: { index?: number; locator?: string } | undefined;
@@ -273,6 +304,7 @@ function mount(root: HTMLElement, book: OpenBook, path: string, project: string 
   const start = resolved ? resolved.index : Number.isSafeInteger(saved?.index) && book.sections[saved!.index!] ? saved!.index! : 0;
   void show(start, destination ?? (resolved ? { locator: locator! } : undefined));
   return () => {
+    scroll.removeEventListener('scroll', scheduleSave);
     clearTimeout(saveTimer);
     remember();
     clearResources();

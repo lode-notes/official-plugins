@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GFM, parser } from '@lezer/markdown';
+import { activate } from './src/webview.js';
 import { indexTitles, localDay, noteFindings, scanIndex } from './src/findings.js';
 
 const markdown = parser.configure(GFM);
@@ -16,6 +17,37 @@ const titles = indexTitles([
 ]);
 const parse = (source) => ({ bodyStart: 0, tree: markdown.parse(source) });
 const review = (source, links = []) => noteFindings(path, source, { links, titles, parse, today: '2026-01-10' });
+
+test('checks task prose without suggesting checkbox markers, dates, code or links', () => {
+  const source = '- [ ] Alpha Plan, `Bravo` [Bravo](url) 📅 2025-12-31.\n- [ ] Later 📅 2025-12-31.5';
+  const taskTitles = indexTitles(['Alpha Plan', 'Bravo', '2025-12-31'].map(title => ({ title, path: `${title}.md` })));
+  const hits = noteFindings(path, source, { links: [], titles: taskTitles, parse, today: '2026-01-10' });
+  assert.deepEqual(hits.map(hit => [hit.kind, hit.detail]), [['overdue', '2025-12-31'], ['suggested', 'Alpha Plan.md']]);
+  assert.equal(source.slice(hits[1].from, hits[1].to), 'Alpha Plan');
+});
+
+test('counts supplementary characters once for minimum title length', () => {
+  assert.equal(indexTitles([{ title: '𐐀a', path: 'short.md' }]).size, 0);
+});
+
+test('cancellation during the final lookup stops before parsing', async () => {
+  const controller = new AbortController();
+  const index = { notes: [], documents: [{ path, source: 'Alpha' }] };
+  const notes = { links: async () => { controller.abort(); return []; } };
+  await assert.rejects(scanIndex(index, notes, () => assert.fail(), controller.signal), { name: 'AbortError' });
+});
+
+test('missing read or Markdown API opens the compatibility message', async () => {
+  for (const notes of [undefined, { links() {} }]) {
+    let command;
+    const root = {};
+    activate({ notes, commands: { register(_, value) { command = value; } },
+      workspace: { registerViewType() {} }, addStyle() {},
+      dialogs: { open({ mount }) { mount(root); } } });
+    await command.run();
+    assert.match(root.textContent, /compatible Lode build/);
+  }
+});
 
 test('lists local unresolved destinations and anchors navigation to the link', () => {
   const source = 'See [[Missing|display name]] and [help](https://example.com)';
@@ -98,4 +130,37 @@ test('runs only the enabled review checks', async () => {
   const broken = await scanIndex(index, links, () => assert.fail('Should not parse prose for broken links'),
     signal, { overdue: false, suggested: false });
   assert.deepEqual(broken.map(({ kind }) => kind), ['broken']);
+});
+import { editDays, mostEdited, attachmentTotal } from './src/overview.js';
+
+test('counts open tasks even when all checks are off, excluding code', async () => {
+  const stats = { open: 0 };
+  const documents = [{ path, source: '- [ ] open\n- [x] closed\n\n~~~\n- [ ] code\n~~~' }];
+  await scanIndex({documents}, {}, parse, new AbortController().signal, {stats, broken:false, overdue:false, suggested:false});
+  assert.equal(stats.open, 1);
+});
+
+test('recent edits follow moves and ignore removed notes', () => {
+  const change = path => ({operation:'modify',path});
+  assert.deepEqual(mostEdited([{path:'B'}, {path:'C'}], [change('A'), change('C'), change('D'),
+    {operation:'move',previousPath:'A',path:'B'}, change('B')]), [['B',2],['C',1]]);
+});
+
+test('attachment sizes tolerate denied and missing files', async () => {
+  assert.match(await attachmentTotal({}, true, {}), /unavailable/);
+  const files = { attachmentPaths:()=>['a','b'], stat(path) { if(path==='b') throw Error(); return {size:1024}; } };
+  assert.equal(await attachmentTotal(files,true,{}), '2 attachments · 1 KiB (1 sizes unavailable)');
+});
+
+test('edit days use local Mondays through today, including the year boundary', () => {
+  const today = new Date(2026, 0, 1, 0, 5);
+  const edit = {operation:'modify', recordedAt:+today};
+  const {days, undated} = editDays([edit, edit, {operation:'modify'}, {...edit, operation:'create'},
+    {...edit, recordedAt:+new Date(2025,11,31,23,59)}, {...edit, recordedAt:0}], 4, today);
+  assert.equal(days.length, 25);
+  assert.equal(days[0].date.getDay(), 1);
+  assert.equal(undated, 1);
+  assert.equal(days.at(-2).count, 1);
+  assert.equal(days.at(-1).count, 2);
+  assert.equal(days.reduce((sum,day) => sum + day.count, 0), 3);
 });

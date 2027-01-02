@@ -1,6 +1,6 @@
 const ImageSearch = (() => {
   function mount(root, signal, api) {
-    const { document, project, projectFiles: files, imageSearch: { recognize, t } } = api;
+    const { document, project, projectFiles: files, imageSearch: { recognize } } = api;
     const cache = ImageSearchCache;
     const { maxBytes, options, includes, prompt, regions, matches, imageInput } = ImageRecognition;
     const element = (parent, tag, text) => {
@@ -217,7 +217,6 @@ const ImageSearch = (() => {
 
   function activate(api) {
     if (api.platform !== 'desktop' || !api.imageSearch || !api.projectFiles?.attachmentPaths || !navigator.locks) return;
-    const { t } = api.imageSearch;
     api.addStyle(`
       .lode-image-search { padding: 1rem; overflow-wrap: anywhere; }
       .lode-image-search label input, .lode-image-search li span { display: block; }

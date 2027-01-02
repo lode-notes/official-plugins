@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import { join } from '@tauri-apps/api/path';
 import { open as chooseFolder } from '@tauri-apps/plugin-dialog';
 import { exists, mkdir, open, remove } from '@tauri-apps/plugin-fs';
@@ -13,7 +14,7 @@ export async function readPublishNote(api: ProjectPublishApi, path: string, sign
   try {
     return decoder.decode(await api.projectFiles.read(await api.projectFiles.stat(path), maxNoteBytes, signal));
   } catch (error) {
-    throw new Error(`Could not read “${path}”. ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(t('Could not read “{path}”. {detail}', { path, detail: error instanceof Error ? error.message : String(error) }));
   }
 }
 
@@ -21,11 +22,11 @@ export async function readSiteImage(api: ProjectPublishApi, source: string, sign
   try {
     return await api.projectFiles.read(await api.projectFiles.stat(source), maxImageBytes, signal);
   } catch (error) {
-    throw new Error(`Could not include “${source}”. ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(t('Could not include “{source}”. {detail}', { source, detail: error instanceof Error ? error.message : String(error) }));
   }
 }
 
-async function createSiteFolder(parent: string, signal: AbortSignal) {
+export async function createSiteFolder(parent: string, signal: AbortSignal) {
   for (let number = 1; ; number++) {
     signal.throwIfAborted();
     const path = await join(parent, number === 1 ? 'lode-site' : `lode-site-${number}`);
@@ -39,28 +40,32 @@ async function createSiteFolder(parent: string, signal: AbortSignal) {
   }
 }
 
+export async function writeNewFile(path: string, bytes: Uint8Array, signal: AbortSignal, created?: string[]) {
+  signal.throwIfAborted();
+  const file = await open(path, { createNew: true, write: true });
+  created?.push(path);
+  try {
+    for (let offset = 0; offset < bytes.length;) {
+      signal.throwIfAborted();
+      const count = await file.write(bytes.subarray(offset, offset + 512 * 1024));
+      if (!count) throw new Error(t('The file could not be written.'));
+      offset += count;
+    }
+  } finally {
+    await file.close();
+  }
+}
+
 export async function saveSite(site: PublishedSite, api: ProjectPublishApi, signal: AbortSignal) {
   signal.throwIfAborted();
   if (api.platform === 'mobile') return api.projectPublish.saveArchive('lode-site.zip', [...site.files], [...site.images]);
-  const parent = await chooseFolder({ title: 'Choose where to export the website', directory: true, recursive: true });
+  const parent = await chooseFolder({ title: t('Choose where to export the website'), directory: true, recursive: true });
   if (!parent) return;
   const destination = await createSiteFolder(parent, signal);
   const created = [destination];
   const write = async (relative: string, bytes: Uint8Array) => {
-    signal.throwIfAborted();
     const path = await join(destination, ...relative.split('/'));
-    const file = await open(path, { createNew: true, write: true });
-    created.push(path);
-    try {
-      for (let offset = 0; offset < bytes.length;) {
-        signal.throwIfAborted();
-        const count = await file.write(bytes.subarray(offset, offset + 512 * 1024));
-        if (!count) throw new Error('The file could not be written.');
-        offset += count;
-      }
-    } finally {
-      await file.close();
-    }
+    await writeNewFile(path, bytes, signal, created);
   };
   try {
     for (const folder of site.images.size ? ['notes', 'images'] : ['notes']) {
@@ -82,6 +87,6 @@ export async function saveSite(site: PublishedSite, api: ProjectPublishApi, sign
       catch { cleaned = false; }
     }
     if (cleaned) throw error;
-    throw new Error(`${error instanceof Error ? error.message : String(error)} An incomplete export remains at ${destination}.`);
+    throw new Error(t('{detail} An incomplete export remains at {destination}.', { detail: error instanceof Error ? error.message : String(error), destination }));
   }
 }

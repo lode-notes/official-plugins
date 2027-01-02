@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "Paragraaf {number}",
+  "Slide {number}": "Presentatiedia {number}",
+  "Office file exceeds the scan limit": "Office-bestand overschrijdt de scanlimiet",
+  "Search match · Read only": "Zoekovereenkomst · Alleen lezen",
+  "Opening Office search match…": "Het zoekresultaat openen in het Microsoft Office-document…",
+  "This location has changed. Search again to find it.": "Deze locatie is veranderd. Zoek opnieuw om het te vinden.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "Kan deze locatie niet openen. Controleer of het bestand nog steeds bestaat en of de plug-in leestoegang tot bijlagen heeft.",
+  "Document preview": "Documentvoorbeeld",
+  "RTF · Read only": "RTF · Alleen lezen",
+  "Opening rich text…": "Rich-text openen…",
+  "This file is larger than the 4 MiB preview limit.": "Dit bestand is groter dan de previewlimiet van 4 MiB.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "Kan dit bestand niet lezen. Controleer of deze bestaat en of de plug-in leestoegang voor bijlagen heeft.",
+  "This document has no content that can be previewed.": "Dit document bevat geen inhoud waarvan een voorbeeld kan worden bekeken.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "Kan geen voorbeeld van deze RTF bekijken. Het is mogelijk beschadigd of gebruikt een niet-ondersteunde opmaak.",
+  "Embedded image": "Ingesloten afbeelding"
+}

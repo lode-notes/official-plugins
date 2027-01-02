@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 const chunkBytes = 512 * 1024;
 const digestBytes = 32;
 
@@ -9,7 +10,7 @@ export async function fingerprintFile(size: number, read: (buffer: Uint8Array) =
     for (let filled = digestBytes; filled < end;) {
       signal.throwIfAborted();
       const count = await read(buffer.subarray(filled, end));
-      if (!count) throw new Error('The file ended while calculating its fingerprint.');
+      if (!count) throw new Error(t('The file ended while calculating its fingerprint.'));
       filled += count;
     }
     signal.throwIfAborted();

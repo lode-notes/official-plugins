@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "ย่อหน้า {number}",
+  "Slide {number}": "สไลด์นำเสนอ {number}",
+  "Office file exceeds the scan limit": "ไฟล์ Office เกินขีดจำกัดการสแกน",
+  "Search match · Read only": "ค้นหาคู่ที่ตรงกัน · อ่านอย่างเดียว",
+  "Opening Office search match…": "กำลังเปิดผลการค้นหาในเอกสาร Microsoft Office...",
+  "This location has changed. Search again to find it.": "สถานที่นี้มีการเปลี่ยนแปลง ค้นหาอีกครั้งเพื่อพบว่า",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "ไม่สามารถเปิดสถานที่นี้ได้ ตรวจสอบว่าไฟล์ยังคงอยู่และปลั๊กอินมีสิทธิ์อ่านไฟล์แนบ",
+  "Document preview": "การแสดงตัวอย่างเอกสาร",
+  "RTF · Read only": "RTF · อ่านอย่างเดียว",
+  "Opening rich text…": "กำลังเปิด Rich Text...",
+  "This file is larger than the 4 MiB preview limit.": "ไฟล์นี้มีขนาดใหญ่เกินขีดจำกัดการแสดงตัวอย่าง 4 MiB",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "ไม่สามารถอ่านไฟล์นี้ได้ ตรวจสอบว่ามีอยู่และปลั๊กอินมีสิทธิ์อ่านไฟล์แนบ",
+  "This document has no content that can be previewed.": "เอกสารนี้ไม่มีเนื้อหาที่สามารถดูตัวอย่างได้",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "ไม่สามารถแสดงตัวอย่าง RTF นี้ อาจเสียหายหรือใช้การจัดรูปแบบที่ไม่รองรับ",
+  "Embedded image": "รูปภาพที่ฝัง"
+}

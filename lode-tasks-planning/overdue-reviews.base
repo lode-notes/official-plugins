@@ -1,0 +1,21 @@
+filters: 'formula["Review status"] == "Overdue" || formula["Review status"] == "Needs review"'
+formulas:
+  Review status: 'plugin["lode-tools.tasks-planning/review-status"](note["review-interval"], note["last-reviewed"])'
+  Review due: 'plugin["lode-tools.tasks-planning/review-due"](note["review-interval"], note["last-reviewed"])'
+properties:
+  note.owner:
+    displayName: Owner
+  note.last-reviewed:
+    displayName: Last reviewed
+views:
+  - type: table
+    name: Overdue reviews
+    order:
+      - file.name
+      - note.owner
+      - note.last-reviewed
+      - formula.Review due
+      - formula.Review status
+    sort:
+      - property: formula.Review due
+        direction: ASC

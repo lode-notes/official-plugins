@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import LZString from 'lz-string';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
@@ -25,14 +26,14 @@ function object(value: unknown): value is Record<string, unknown> {
 
 function noteBlock(source: string) {
   const block = drawingBlock.exec(source);
-  if (!block) throw new Error('This drawing note is missing its Drawing block.');
+  if (!block) throw new Error(t('This drawing note is missing its Drawing block.'));
   const [, opening, format, body] = block;
   return { start: block.index + opening.length, format, body, newline: opening.endsWith('\r\n') ? '\r\n' : '\n' };
 }
 
 export function writeDrawingNote(source: string, json: string) {
   const { start, format, body, newline } = noteBlock(source);
-  if (json.length > maxDrawingBytes) throw new Error('This drawing exceeds the 12 MiB scene limit.');
+  if (json.length > maxDrawingBytes) throw new Error(t('This drawing exceeds the 12 MiB scene limit.'));
   const payload = format === 'compressed-json'
     ? LZString.compressToBase64(json)
     : json.trimEnd().replaceAll('\n', newline);
@@ -44,19 +45,19 @@ export function readDrawing(path: string, source: string): DrawingDocument {
     const { format, body } = noteBlock(source);
     if (format === 'compressed-json') {
       const compressed = body.replace(/\s/g, '');
-      if (!/^[A-Za-z0-9+/]+={0,3}$/.test(compressed)) throw new Error('This drawing has invalid compressed data.');
+      if (!/^[A-Za-z0-9+/]+={0,3}$/.test(compressed)) throw new Error(t('This drawing has invalid compressed data.'));
       source = LZString.decompressFromBase64(compressed) ?? '';
-      if (!source) throw new Error('Could not decompress this drawing.');
+      if (!source) throw new Error(t('Could not decompress this drawing.'));
     } else source = body;
   }
-  if (source.length > maxDrawingBytes) throw new Error('This drawing is too large to preview.');
+  if (source.length > maxDrawingBytes) throw new Error(t('This drawing is too large to preview.'));
 
   const scene: unknown = JSON.parse(source.replace(/^\uFEFF/, ''));
   if (!object(scene) || !Array.isArray(scene.elements) || (scene.type !== undefined && scene.type !== 'excalidraw')) {
-    throw new Error('This file does not contain an Excalidraw scene.');
+    throw new Error(t('This file does not contain an Excalidraw scene.'));
   }
   if (scene.elements.some((item) => !object(item) || typeof item.type !== 'string' || typeof item.id !== 'string')) {
-    throw new Error('This drawing contains an invalid element.');
+    throw new Error(t('This drawing contains an invalid element.'));
   }
 
   const files: BinaryFiles = Object.create(null);

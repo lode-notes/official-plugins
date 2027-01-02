@@ -1,3 +1,4 @@
+import { t } from '../../shared/translate.js';
 import { mount, unmount } from 'svelte';
 import type { PandocApi, PandocFormat, PandocSettings } from './host';
 import PandocExport from './PandocExport.svelte';
@@ -14,7 +15,7 @@ function preferredWriter(settings?: PandocSettings) {
 
 export function activate(api: PandocApi) {
   const { documentExport, commands, signal } = api;
-  if (!documentExport) throw new Error('Update Lode and allow project read access to use Pandoc Export.');
+  if (!documentExport) throw new Error(t('Update Lode and allow project read access to use Pandoc Export.'));
   const registered = new Map<string, { format: PandocFormat; unregister: () => void }>();
   const session = new PandocSession(documentExport, syncFormats);
   session.setPreferredWriter(preferredWriter(api.settings));
@@ -53,19 +54,19 @@ export function activate(api: PandocApi) {
   }
 
   commands.register('open', {
-    title: 'Open Pandoc Export',
+    title: t('Open Pandoc Export'),
     keywords: 'export Word DOCX EPUB PowerPoint PPTX document formats',
     available: visible,
     async run({ path }) {
-      if (path) await api.dialogs.open({ title: 'Pandoc Export', mount: (root) => panel(root, path) });
+      if (path) await api.dialogs.open({ title: t('Pandoc Export'), mount: (root) => panel(root, path) });
     },
   });
   commands.register('convert-ebook', {
-    title: 'Convert ebook with Pandoc',
+    title: t('Convert ebook with Pandoc'),
     keywords: 'import convert ebook EPUB FictionBook FB2 Markdown Word',
     available: () => true,
     async run() {
-      await api.dialogs.open({ title: 'Convert ebook with Pandoc', mount: (root) => panel(root) });
+      await api.dialogs.open({ title: t('Convert ebook with Pandoc'), mount: (root) => panel(root) });
     },
   });
   documentExport.registerPanel((root, { path }) => panel(root, path));

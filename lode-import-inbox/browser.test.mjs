@@ -166,8 +166,11 @@ test('browses external files and reviews and retries imports in the same plugin'
               if (action.type === 'grants') return mountAllowed ? [mount] : [];
               if (!mountAllowed || action.id !== mount.id) throw new Error('This mount grant is unavailable.');
               if (action.type === 'entries') {
-                return [...data.keys()].filter((key) => key.startsWith(external + '/'))
-                  .map((key) => ({ name: key.slice(external.length + 1), kind: 'file' }));
+                const prefix = external + '/' + (action.path ? action.path + '/' : '');
+                return [...data.keys()].filter(key => key.startsWith(prefix)).map(key => {
+                  const [name, child] = key.slice(prefix.length).split('/');
+                  return { name, kind: child ? 'folder' : 'file' };
+                });
               }
               if (action.type === 'files') {
                 const names = [...data.keys()].filter((key) => key.startsWith(external + '/')).sort()
@@ -213,18 +216,19 @@ test('browses external files and reviews and retries imports in the same plugin'
     const official = page.getByRole('dialog', { name: 'Official plugins' });
     const settings = official.getByRole('article', { name: 'Import & Capture' });
     await official.getByLabel('Search official plugins').fill('Import & Capture');
+    await official.getByRole('button', { name: 'Load plugin catalog' }).click();
     await official.getByRole('list', { name: 'Official plugins' }).getByRole('button', { name: /Import & Capture/ }).click();
     await settings.getByRole('button', { name: 'Install', exact: true }).click();
     await page.getByRole('button', { name: 'Enable and trust', exact: true }).click();
     await settings.getByRole('button', { name: 'Settings for Import & Capture' }).click();
     await settings.getByLabel('Watched folder').fill('Drop');
-    await settings.getByRole('button', { name: 'Watch folder', exact: true }).click();
+    await settings.locator('form').filter({ has: page.getByLabel('Watched folder') }).getByRole('button', { name: 'Watch folder', exact: true }).click();
     await settings.getByRole('button', { name: 'Pause watching', exact: true }).click();
     await settings.getByRole('button', { name: 'Add rule' }).click();
     await settings.getByLabel('Rule name').fill('Web clips');
     await settings.getByLabel('File type').selectOption('html');
-    await settings.getByLabel('Filename starts with').fill('web-');
-    await settings.getByLabel('Destination folder').fill('Clippings');
+    await settings.getByLabel('Filename starts with', { exact: true }).fill('web-');
+    await settings.getByLabel('Destination folder', { exact: true }).fill('Clippings');
     await settings.getByRole('button', { name: 'Save rule' }).click();
     await settings.getByLabel('Prepare matching files automatically').check();
     await settings.getByLabel('Default queue filter').selectOption('unfinished');
@@ -233,6 +237,30 @@ test('browses external files and reviews and retries imports in the same plugin'
     await settings.getByText('Queue preferences saved.', { exact: true }).waitFor();
     await settings.getByRole('button', { name: 'Resume watching', exact: true }).click();
     await official.getByRole('button', { name: 'Close dialog' }).click();
+
+    await page.evaluate(() => {
+      window.fixture.allowMount(true);
+      window.fixture.writeExternal('Templates/Agenda.md', 'Shared agenda');
+      window.fixture.writeExternal('Libraries/base/Example.md', 'Reference note');
+      window.fixture.writeExternal('library.json', JSON.stringify({packages:{base:[]},commands:[{title:'Team agenda',template:'Agenda.md',action:'insert'}]}));
+    });
+    await run('Manage shared library');
+    await page.getByRole('button', { name:'Choose shared folder' }).click();
+    await page.getByText('Templates loaded: 1').waitFor();
+    await page.getByRole('button', { name:'Install or update with dependencies · base' }).click();
+    await page.getByText('Notes installed or updated: 1').waitFor();
+    assert.equal(await page.evaluate(() => window.fixture.read('Libraries/base/Example.md')), 'Reference note');
+    await page.keyboard.press('Escape');
+    await page.getByText('Notes installed or updated: 1').waitFor({ state:'hidden' });
+    await page.locator('.cm-content').first().click();
+    await run('Team agenda');
+    await page.locator('.cm-content').filter({hasText:'Shared agenda'}).first().waitFor();
+    await page.evaluate(() => {
+      window.fixture.removeExternal('Templates/Agenda.md');
+      window.fixture.removeExternal('library.json');
+      window.fixture.removeExternal('Libraries/base/Example.md');
+      window.fixture.allowMount(false);
+    });
 
     const photo = async (width, height, color) => Buffer.from(await page.evaluate(([w, h, fill]) => {
       const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });

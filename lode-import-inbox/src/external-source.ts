@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { PluginProjectFile, PluginProjectFiles } from '../../shared/project-host';
 
 export interface ExternalFolder {
@@ -19,14 +20,14 @@ interface SavedMount {
 }
 
 export const externalFileLimit = 16 * 1024 * 1024;
-const changed = 'The source file changed. Scan again and review the new version.';
+const changed = () => t('The source file changed. Scan again and review the new version.');
 
 export async function openExternalSource(mounts: SavedMounts, id: string, signal: AbortSignal) {
   const mount = await mounts.open(id);
   if (signal.aborted || mount.access !== 'read' || !mount.listFiles || !mount.stat) {
     mount.close();
     signal.throwIfAborted();
-    throw new Error('Choose a read-only external folder in a Lode build that supports external inboxes.');
+    throw new Error(t('Choose a read-only external folder in a Lode build that supports external inboxes.'));
   }
   const { stat, listFiles } = mount;
   const source: Pick<PluginProjectFiles, 'list' | 'stat' | 'read'> & { close(): void } = {
@@ -45,12 +46,12 @@ export async function openExternalSource(mounts: SavedMounts, id: string, signal
     stat,
     async read(file, maxBytes, signal) {
       signal?.throwIfAborted();
-      if ((await stat(file.path)).stamp !== file.stamp) throw new Error(changed);
+      if ((await stat(file.path)).stamp !== file.stamp) throw new Error(changed());
       signal?.throwIfAborted();
       const bytes = await mount.read(file.path);
       signal?.throwIfAborted();
       if (bytes.length > maxBytes || bytes.length !== file.size || (await stat(file.path)).stamp !== file.stamp) {
-        throw new Error(changed);
+        throw new Error(changed());
       }
       signal?.throwIfAborted();
       return bytes;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../shared/translate.js';
   import { untrack } from 'svelte';
   import { chartFileFormat } from './source.ts';
   import type { ChartFileReader } from './chart-file';
@@ -39,7 +40,7 @@
     if (!path || !useFile) return;
     const format = chartFileFormat(path);
     if (!format) {
-      error = 'Enter a project-relative CSV or TSV path, such as Data/spending.tsv.';
+      error = t('Enter a project-relative CSV or TSV path, such as Data/spending.tsv.');
       return;
     }
     reading = true;
@@ -62,7 +63,7 @@
     if (!columns[x] || !columns[y] || x === y) return;
     try {
       if (!oninsert(draft.insert({ type, x: columns[x], y: columns[y] }, source === 'file' ? filePath.trim() : undefined))) {
-        error = 'The note changed while this dialog was open. Close the dialog and try again.';
+        error = t('The note changed while this dialog was open. Close the dialog and try again.');
       }
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
@@ -71,43 +72,43 @@
 </script>
 
 <form class="chart-setup" onsubmit={submit}>
-  <label for="chart-source">Data source</label>
+  <label for="chart-source">{t('Data source')}</label>
   <select id="chart-source" bind:value={source}>
-    <option value="table" disabled={!draft.table}>Selected Markdown table</option>
-    <option value="file">Local CSV or TSV</option>
+    <option value="table" disabled={!draft.table}>{t('Selected Markdown table')}</option>
+    <option value="file">{t('Local CSV or TSV')}</option>
   </select>
   {#if source === 'file'}
-    <label for="chart-file">CSV or TSV path in {project}</label>
+    <label for="chart-file">{t('CSV or TSV path in')} {project}</label>
     <input id="chart-file" type="text" list="chart-files" bind:value={filePath} placeholder="Data/spending.tsv" autocomplete="off" aria-describedby="chart-file-help" required />
     <datalist id="chart-files">
       {#each paths as path (path)}<option value={path}></option>{/each}
     </datalist>
-    <p id="chart-file-help" class="muted">Use a UTF-8 file with a header row. The chart updates when the file changes.</p>
+    <p id="chart-file-help" class="muted">{t('Use a UTF-8 file with a header row. The chart updates when the file changes.')}</p>
   {:else if draft.table}
-    <p class="muted">The chart appears below the table and updates with it.</p>
+    <p class="muted">{t('The chart appears below the table and updates with it.')}</p>
   {:else}
-    <p class="muted">Click inside a Markdown table or choose a project CSV or TSV file.</p>
+    <p class="muted">{t('Click inside a Markdown table or choose a project CSV or TSV file.')}</p>
   {/if}
-  {#if reading}<p class="muted" role="status">Reading data columns…</p>{/if}
+  {#if reading}<p class="muted" role="status">{t('Reading data columns…')}</p>{/if}
   {#if error}<p class="modal-error" role="alert">{error}</p>{/if}
-  {#if columns.length === 1}<p class="muted">A chart needs at least two columns.</p>{/if}
-  <label for="chart-type">Chart type</label>
+  {#if columns.length === 1}<p class="muted">{t('A chart needs at least two columns.')}</p>{/if}
+  <label for="chart-type">{t('Chart type')}</label>
   <select id="chart-type" bind:value={type}>
     {#each chartTypes as kind (kind)}<option value={kind}>{labels[kind]}</option>{/each}
   </select>
   <div class="chart-axes">
-    <label>X axis<select bind:value={x} disabled={columns.length < 2}>
+    <label>{t('X axis')}<select bind:value={x} disabled={columns.length < 2}>
       {#each columns as col, index}<option value={index}>{col.name || `Column ${index + 1}`}{col.occurrence > 1 ? ` (${col.occurrence})` : ''}</option>{/each}
     </select></label>
-    <label>Y axis<select bind:value={y} disabled={columns.length < 2}>
+    <label>{t('Y axis')}<select bind:value={y} disabled={columns.length < 2}>
       {#each columns as col, index}<option value={index}>{col.name || `Column ${index + 1}`}{col.occurrence > 1 ? ` (${col.occurrence})` : ''}</option>{/each}
     </select></label>
   </div>
-  {#if columns.length >= 2 && x === y}<p class="muted">Use a different column for each axis.</p>{/if}
+  {#if columns.length >= 2 && x === y}<p class="muted">{t('Use a different column for each axis.')}</p>{/if}
   <p class="muted">{type === 'scatter' ? 'Both axes need numbers.' : 'X follows row order. Y needs numbers.'}</p>
   <footer class="modal-actions">
-    <button type="button" class="secondary" onclick={oncancel}>Cancel</button>
-    <button type="submit" class="primary" disabled={!columns[x] || !columns[y] || x === y || reading}>Insert chart</button>
+    <button type="button" class="secondary" onclick={oncancel}>{t('Cancel')}</button>
+    <button type="submit" class="primary" disabled={!columns[x] || !columns[y] || x === y || reading}>{t('Insert chart')}</button>
   </footer>
 </form>
 

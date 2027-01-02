@@ -1,0 +1,35 @@
+[data-lode-auto-scroll-reading] {
+  scroll-behavior: auto !important;
+}
+
+.lode-auto-scroll-dock {
+  position: sticky;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 5;
+  height: 0;
+}
+
+.lode-auto-scroll-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .35rem;
+  padding: .4rem .55rem;
+  background: var(--paper);
+  color: var(--text);
+  border-block-end: 1px solid var(--line);
+  font: .8rem var(--font-ui, system-ui);
+}
+
+.lode-auto-scroll-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+.lode-auto-scroll-controls input { width: 4.6rem; }
+.lode-auto-scroll-controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.lode-auto-scroll-status:empty { display: none; }
+.lode-auto-scroll-mirrored { scale: -1 1; }

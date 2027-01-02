@@ -178,44 +178,44 @@
       <button class="secondary" onclick={onsessionmap}>{t('Open session map')}</button>
     {/if}
     {#if savedViews.length}
-      <label>Saved graph view <select value="" onchange={(event) => {
+      <label>{t('Saved graph view')} <select value="" onchange={(event) => {
         const view = savedViews.find(({ name }) => name === event.currentTarget.value);
         if (view) applyView(view);
         event.currentTarget.value = '';
       }}>
-        <option value="" disabled>Choose saved view</option>
+        <option value="" disabled>{t('Choose saved view')}</option>
         {#each savedViews as view (view.name)}<option value={view.name}>{view.name}</option>{/each}
       </select></label>
     {/if}
-    <input type="search" placeholder="Filter by name or path" aria-label="Filter graph by name or path" bind:value={filter} />
-    <label><input type="checkbox" bind:checked={tags} disabled={local?.startsWith('tag:')} /> Tags</label>
-    <label><input type="checkbox" bind:checked={attachments} disabled={Boolean(local && graph?.nodes.get(local)?.kind === 'attachment')} /> Attachments</label>
+    <input type="search" placeholder={t('Filter by name or path')} aria-label={t('Filter graph by name or path')} bind:value={filter} />
+    <label><input type="checkbox" bind:checked={tags} disabled={local?.startsWith('tag:')} /> {t('Tags')}</label>
+    <label><input type="checkbox" bind:checked={attachments} disabled={Boolean(local && graph?.nodes.get(local)?.kind === 'attachment')} /> {t('Attachments')}</label>
     {#if host.supportsUnresolvedLinks}
       <label><input type="checkbox" bind:checked={unresolved} /> {t('Unresolved links')}</label>
     {/if}
-    <select aria-label="Orphan filter" bind:value={orphans}>
-      <option value="all">Show all nodes</option>
-      <option value="hide">Hide orphans</option>
-      <option value="only">Only orphans</option>
+    <select aria-label={t('Orphan filter')} bind:value={orphans}>
+      <option value="all">{t('Show all nodes')}</option>
+      <option value="hide">{t('Hide orphans')}</option>
+      <option value="only">{t('Only orphans')}</option>
     </select>
     {#if layouts.length}
-      <label>Graph layout <select value={layout?.id ?? ''} onchange={(event) => layoutId = event.currentTarget.value}>
-        <option value="">Default</option>
+      <label>{t('Graph layout')} <select value={layout?.id ?? ''} onchange={(event) => layoutId = event.currentTarget.value}>
+        <option value="">{t('Default')}</option>
         {#each layouts as item (item.id)}<option value={item.id}>{item.title}</option>{/each}
       </select></label>
     {/if}
     {#if local}
-      <label>Hops <select bind:value={hops}>
+      <label>{t('Hops')} <select bind:value={hops}>
         {#each [1, 2, 3, 4, 5] as depth (depth)}<option value={depth}>{depth}</option>{/each}
       </select></label>
-      {#if !$following}<button class="secondary" onclick={showVault}>Show project graph</button>{/if}
+      {#if !$following}<button class="secondary" onclick={showVault}>{t('Show project graph')}</button>{/if}
     {/if}
     {#if host.bookmarkGraph && (!center || (local && graph?.nodes.get(local)?.kind === 'note'))}
       <button class="secondary" disabled={index?.busy} onclick={() => host.bookmarkGraph?.({ path: local, view: savedView?.name })}>
         {host.t?.(bookmarkLabel) ?? bookmarkLabel}
       </button>
     {/if}
-    <button class="secondary" disabled={index?.busy} onclick={refreshProject}>Refresh graph</button>
+    <button class="secondary" disabled={index?.busy} onclick={refreshProject}>{t('Refresh graph')}</button>
   </div>
   <details>
     <summary>{t('Display and forces')}</summary>
@@ -225,7 +225,7 @@
   {#if error}<p role="alert">{error}</p>{/if}
   {#if view && graph && nodes}
     <p class="summary muted" role="status">{view.nodes.length} {view.nodes.length === 1 ? 'node' : 'nodes'} · {view.edges.length} {view.edges.length === 1 ? 'connection' : 'connections'}{index?.missed ? ` · ${index?.missed} index entries unavailable` : ''}{building || index?.indexing ? ' · Updating…' : ''}</p>
-    {#if local}<p class="scope">Near <strong>{graph.nodes.get(local)?.label}</strong></p>{/if}
+    {#if local}<p class="scope">{t('Near')} <strong>{graph.nodes.get(local)?.label}</strong></p>{/if}
     {#if view.nodes.length}
       <div class="graph-layout">
         <SpatialView label={local ? 'Local graph' : 'Project graph'} {nodes} edges={view.edges} {focusNode} hardwareAcceleration={appearance.hardwareAcceleration}
@@ -242,7 +242,7 @@
             {/if}
           {/snippet}
         </SpatialView>
-        <aside class="inspector" aria-label="Node connections">
+        <aside class="inspector" aria-label={t('Node connections')}>
           {#if active}
             <h3>{active.label}</h3>
             {#if 'path' in active && active.path !== host.fileName(active.path)}<p class="muted path">{active.path}</p>{/if}
@@ -251,9 +251,9 @@
             {/if}
             <div class="actions">
               {#if 'path' in active}
-                <button class="secondary" onclick={() => onopen(active.path)}>Open {active.kind === 'note' ? 'note' : 'attachment'}</button>
-              {:else if active.kind === 'tag'}<button class="secondary" onclick={() => ontag(active.tag)}>Browse tag</button>{/if}
-               {#if !$following && active.kind !== 'unresolved' && active.id !== local}<button class="secondary" onclick={() => showNearby(active.id)}>Explore nearby</button>{/if}
+                <button class="secondary" onclick={() => onopen(active.path)}>{t('Open')} {active.kind === 'note' ? 'note' : 'attachment'}</button>
+              {:else if active.kind === 'tag'}<button class="secondary" onclick={() => ontag(active.tag)}>{t('Browse tag')}</button>{/if}
+               {#if !$following && active.kind !== 'unresolved' && active.id !== local}<button class="secondary" onclick={() => showNearby(active.id)}>{t('Explore nearby')}</button>{/if}
             </div>
             <p>{related.length} {related.length === 1 ? 'connection' : 'connections'}</p>
             {#if related.length}
@@ -263,12 +263,12 @@
                     onclick={() => followNode(node.id)}>{node.label}</button></li>
                 {/each}
               </ul>
-              {#if related.length > connectionLimit}<button class="secondary" onclick={() => connectionLimit += 25}>Show more connections</button>{/if}
+              {#if related.length > connectionLimit}<button class="secondary" onclick={() => connectionLimit += 25}>{t('Show more connections')}</button>{/if}
             {/if}
-          {:else}<p class="muted">Select a node to see its links.</p>{/if}
+          {:else}<p class="muted">{t('Select a node to see its links.')}</p>{/if}
         </aside>
       </div>
-    {:else}<p class="muted">No matching nodes.</p>{/if}
+    {:else}<p class="muted">{t('No matching nodes.')}</p>{/if}
   {:else if !error}
     <p class="muted" role="status">{index?.indexing ? 'Indexing project…' : 'Building graph…'}</p>
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../shared/translate.js';
   import { colorGroupLimit } from './graph-groups';
   import type { ColorGroup } from './graph-groups';
 
@@ -14,7 +15,7 @@
     event.preventDefault();
     const text = query.trim();
     try {
-      if (!text || !validate(text)) throw new Error('Enter a Project Search query.');
+      if (!text || !validate(text)) throw new Error(t('Enter a Project Search query.'));
       const next = [...groups];
       if (editing === undefined) {
         if (next.length >= colorGroupLimit) return;
@@ -38,26 +39,26 @@
 </script>
 
 <details class="groups">
-  <summary>Color groups{groups.length ? ` (${groups.length})` : ''}</summary>
+  <summary>{t('Color groups')}{groups.length ? ` (${groups.length})` : ''}</summary>
   {#if groups.length}
-    <ul aria-label="Graph color groups">
+    <ul aria-label={t('Graph color groups')}>
       {#each groups as item, index}
         <li>
           <span class="swatch" style:background={item.color} title={item.color}></span>
           <code>{item.query}</code>
-          <button type="button" class="secondary" aria-label={'Edit color group ' + item.query} onclick={() => edit(index)}>Edit</button>
-          <button type="button" class="secondary" aria-label={'Remove color group ' + item.query} onclick={() => remove(index)}>Remove</button>
+          <button type="button" class="secondary" aria-label={'Edit color group ' + item.query} onclick={() => edit(index)}>{t('Edit')}</button>
+          <button type="button" class="secondary" aria-label={'Remove color group ' + item.query} onclick={() => remove(index)}>{t('Remove')}</button>
         </li>
       {/each}
     </ul>
   {/if}
   <form onsubmit={save}>
-    <label>Group query <input type="text" placeholder="tag:#work" bind:value={query} maxlength="1000" required /></label>
-    <label>Group color <input type="color" bind:value={color} /></label>
+    <label>{t('Group query')} <input type="text" placeholder={t('tag:#work')} bind:value={query} maxlength="1000" required /></label>
+    <label>{t('Group color')} <input type="color" bind:value={color} /></label>
     <button class="secondary" type="submit" disabled={editing === undefined && groups.length >= colorGroupLimit}>
       {editing === undefined ? 'Add color group' : 'Save color group'}
     </button>
-    {#if editing !== undefined}<button type="button" onclick={reset}>Cancel edit</button>{/if}
+    {#if editing !== undefined}<button type="button" onclick={reset}>{t('Cancel edit')}</button>{/if}
   </form>
   {#if error}<p class="group-error" role="alert">{error}</p>{/if}
   {#each errors as message}<p class="group-error" role="status">{message}</p>{/each}

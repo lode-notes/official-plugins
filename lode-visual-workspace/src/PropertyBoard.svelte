@@ -8,6 +8,8 @@
     host: VisualWorkspaceHost; grouping?: string; onopen: (path: string) => void;
   } = $props();
 
+  const t = $derived(host.t ?? ((message: string) => message));
+
   let notes = $state.raw<string[]>();
   onDestroy(untrack(() => host.watchNotes((paths) => { notes = paths; })));
   let rows = $state.raw<BoardRow[]>();
@@ -78,20 +80,20 @@
 </script>
 
 <div class="visual-views">
-  <p class="muted">Group notes by property. Open a card to edit its properties.</p>
+  <p class="muted">{t('Group notes by property. Open a card to edit its properties.')}</p>
   <div class="toolbar">
-    <input type="search" placeholder="Filter by note name or path" aria-label="Filter by note name or path" value={query} oninput={search} />
-    <label for={propertyId}>Group by</label>
+    <input type="search" placeholder={t('Filter by note name or path')} aria-label={t('Filter by note name or path')} value={query} oninput={search} />
+    <label for={propertyId}>{t('Group by')}</label>
     <input class="property" id={propertyId} list={`${propertyId}-choices`} bind:value={property} oninput={() => page = 0} />
     <datalist id={`${propertyId}-choices`}>
       {#each properties as name (name)}<option value={name}></option>{/each}
     </datalist>
-    <button class="secondary" onclick={() => refresh++}>Refresh board</button>
+    <button class="secondary" onclick={() => refresh++}>{t('Refresh board')}</button>
   </div>
 
   {#if error}<p role="alert">{error}</p>
   {:else if rows}
-    <div class="summary" role="status">{matchedCards} of {rows.length} notes{skipped ? ` · ${skipped} with unavailable properties` : ''}</div>
+    <div class="summary" role="status">{matchedCards} {t('of')} {rows.length} {t('notes')}{skipped ? ` · ${skipped} with unavailable properties` : ''}</div>
     {#if visibleColumns.length}
       <div class="board">
         {#each visibleColumns as { label, cards, count } (label)}
@@ -106,14 +108,14 @@
         {/each}
       </div>
       {#if boardPages > 1}
-        <div class="pagination" aria-label="Result pages">
-          <button class="secondary" disabled={boardPage === 0} onclick={() => page = boardPage - 1}>Previous</button>
-          <span>Page {boardPage + 1} of {boardPages}</span>
-          <button class="secondary" disabled={boardPage + 1 === boardPages} onclick={() => page = boardPage + 1}>Next</button>
+        <div class="pagination" aria-label={t('Result pages')}>
+          <button class="secondary" disabled={boardPage === 0} onclick={() => page = boardPage - 1}>{t('Previous')}</button>
+          <span>{t('Page')} {boardPage + 1} {t('of')} {boardPages}</span>
+          <button class="secondary" disabled={boardPage + 1 === boardPages} onclick={() => page = boardPage + 1}>{t('Next')}</button>
         </div>
       {/if}
     {:else}<p class="muted">{rows.length ? 'No notes match the filter.' : 'This project has no Markdown notes.'}</p>{/if}
-  {:else}<p class="muted" role="status">Reading note properties…</p>{/if}
+  {:else}<p class="muted" role="status">{t('Reading note properties…')}</p>{/if}
 </div>
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../shared/translate.js';
   import { getContext } from 'svelte';
   import { Handle, NodeResizer, Position, type NodeProps, type ResizeParams } from '@xyflow/svelte';
   import { canvasColor, field, sides, webUrl } from './canvas-document';
@@ -41,7 +42,7 @@
 <NodeResizer isVisible={selected} minWidth={80} minHeight={45}
   onResizeEnd={(_, geometry) => editor.resize(card.id, geometry)} />
 {#each sides as side (side)}
-  <Handle type="source" id={side} position={positions[side]} aria-label={`Connect ${side}`} />
+  <Handle type="source" id={side} position={positions[side]} aria-label={t('Connect {side}', { side })} />
 {/each}
 <article class:group={card.type === 'group'} class:selected style:--card-color={canvasColor(card.color) ?? 'var(--line)'}>
   <header class="lode-canvas-card-header">
@@ -55,13 +56,13 @@
   {:else if card.type === 'file'}
     <div class="card-body nodrag nopan nowheel">
       {#if file && editor.hasFile(file)}
-        <button type="button" class="secondary" onclick={() => editor.context.open(file, field(card.subpath))}>Open file</button>
+        <button type="button" class="secondary" onclick={() => editor.context.open(file, field(card.subpath))}>{t('Open file')}</button>
         {#key JSON.stringify([file, card.subpath])}
           <CanvasFileContent host={editor.host} context={editor.context} path={file} subpath={field(card.subpath)}
             onediting={(editing) => editor.editNote(card.id, editing)} />
         {/key}
-      {:else if file}<small>File not found in this project</small>
-      {:else}<strong>Choose a project file</strong>{/if}
+      {:else if file}<small>{t('File not found in this project')}</small>
+      {:else}<strong>{t('Choose a project file')}</strong>{/if}
     </div>
   {:else if card.type === 'group'}
     {#if background && editor.hasFile(background) && editor.host.safeRelative(background) && editor.host.imageType(background)}
@@ -71,7 +72,7 @@
     <div class="card-body nodrag nopan nowheel">
       <strong>{url || 'Add a web address'}</strong>
       {#if webUrl(url)}
-        <button type="button" class="secondary" onclick={() => editor.context.navigate({ target: url, wiki: false })}>Open link</button>
+        <button type="button" class="secondary" onclick={() => editor.context.navigate({ target: url, wiki: false })}>{t('Open link')}</button>
       {/if}
     </div>
   {/if}

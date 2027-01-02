@@ -1,3 +1,4 @@
+import { t } from './translate.js';
 import type { Flashcard } from './cards';
 import { minute, type FlashcardSettings } from './settings';
 
@@ -38,7 +39,7 @@ export function dueFlashcards(cards: readonly Flashcard[], reviews: ReadonlyMap<
 }
 
 export function intervalLabel(interval: number) {
-  if (interval < hour) return `${Math.round(interval / minute)} min`;
-  if (interval < day) return `${Math.round(interval / hour)} hr`;
-  return `${Number((interval / day).toFixed(1))} d`;
+  if (interval < hour) return t('{count} min', { count: Math.round(interval / minute) });
+  if (interval < day) return t('{count} hr', { count: Math.round(interval / hour) });
+  return t('{count} d', { count: Number((interval / day).toFixed(1)) });
 }

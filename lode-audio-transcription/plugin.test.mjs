@@ -38,6 +38,13 @@ test('corrections keep both cue times and preserve one exact original across sav
   assert.equal(editableTranscript(second.replace('00:00:02.005', '00:00:02.006')), undefined);
 });
 
+test('a cue containing the backup marker remains editable across saves', () => {
+  const original = toVtt([{ start: 0, end: 1000, text: 'NOTE Lode transcript original v1' }]);
+  const changed = correctCue(editableTranscript(original), 0, 'Changed');
+  assert.equal(editableTranscript(changed).original, original);
+  assert.equal(correctCue(editableTranscript(changed), 0, 'NOTE Lode transcript original v1'), original);
+});
+
 test('transcripts with formatting or unsupported metadata stay read-only', () => {
   const plain = toVtt([{ start: 1000, end: 2000, text: 'Words' }]);
   for (const source of [

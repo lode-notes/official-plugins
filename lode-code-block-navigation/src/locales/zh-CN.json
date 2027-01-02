@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "（匿名）",
+  "(lambda)": "（拉姆达）",
+  "Close": "关闭",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "代码块导航需要具有 Vim 代码导航支持的 Lode 构建。",
+  "Code breadcrumbs": "代码面包屑导航",
+  "Code outline": "代码概要",
+  "Expand Selection by Syntax": "按语法扩展选择",
+  "Expected {token}": "预计{token}",
+  "Jump to Function": "跳转到函数",
+  "Line {line}": "{line}线",
+  "No functions in supported code blocks": "支持的代码块中没有函数",
+  "No functions or classes in supported code blocks.": "支持的代码块中没有函数或类。",
+  "Search functions": "搜索函数",
+  "Syntax error": "语法错误",
+  "Toggle Code Outline": "切换代码大纲",
+  "Toggle Function or Class Fold": "切换函数或类折叠",
+  "class · line {line}": "类·线{line}",
+  "code symbol method outline": "代码 符号 方法概要",
+  "function · line {line}": "功能 · 线路 {line}",
+  "{scope} · Line {line}": "{scope}·线{line}"
+}

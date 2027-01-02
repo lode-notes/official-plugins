@@ -1,0 +1,22 @@
+{
+  "(anonymous)": "(anônimo)",
+  "(lambda)": "(lambda)",
+  "Close": "Fechar",
+  "Code Block Navigation requires a Lode build with Vim code navigation support.": "A navegação de bloco de código requer uma construção Lode com suporte de navegação de código Vim.",
+  "Code breadcrumbs": "Caminho de navegação no código",
+  "Code outline": "Esboço do código",
+  "Expand Selection by Syntax": "Expandir seleção por sintaxe",
+  "Expected {token}": "{token} esperado",
+  "Jump to Function": "Ir para a função",
+  "Line {line}": "Linha {line}",
+  "No functions in supported code blocks": "Nenhuma função em blocos de código suportados",
+  "No functions or classes in supported code blocks.": "Nenhuma função ou classe em blocos de código suportados.",
+  "Search functions": "Pesquisar funções",
+  "Syntax error": "Erro de sintaxe",
+  "Toggle Code Outline": "Alternar esboço do código",
+  "Toggle Function or Class Fold": "Alternar função ou dobra de classe",
+  "class · line {line}": "classe · linha {line}",
+  "code symbol method outline": "esboço do método do símbolo do código",
+  "function · line {line}": "função · linha {line}",
+  "{scope} · Line {line}": "{scope} · Linha {line}"
+}

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
@@ -7,7 +8,16 @@ const sources = await Promise.all([
   'grids.js', 'image-edit.js', 'optimizer.js', 'image-recognition.js', 'image-search-cache.js', 'image-search.js', 'webview.js',
 ]
   .map((file) => readFile(new URL(file, import.meta.url), 'utf8')));
-const webview = `/*\n${license}\n*/\n${sources.join('\n')}`;
+const worker = await readFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', 'utf8');
+const markup = await build({
+  entryPoints: ['markup.js'], bundle: true, write: false, globalName: 'Markup',
+  minify: true, legalComments: 'inline', define: {
+    'import.meta.url': '"file:///pdf.mjs"', PDF_WORKER: JSON.stringify(worker),
+  },
+});
+const notices = await Promise.all(['pdfjs-dist/LICENSE','pdf-lib/LICENSE.md'].map(async path =>
+  `${path}\n${await readFile(`node_modules/${path}`, 'utf8')}`));
+const webview = `/*\n${license}\n${notices.join('\n')}\n*/\n${markup.outputFiles[0].text}\nconst { t } = Markup;\n${sources.join('\n')}`;
 const { id, name, author, description, version, apiVersion } = manifest;
 const tag = `lode-image-grids-v${version}`;
 if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag) throw new Error(`Release tag must be ${tag}.`);

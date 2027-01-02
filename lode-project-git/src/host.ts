@@ -36,6 +36,7 @@ export interface ProjectGitHost {
   recoveredHistory?: boolean;
   createSchedule?(): ProjectGitSchedule;
   watchAccess(listener: (access: { busy: boolean; writable: boolean }) => void): Stop;
+  watchNoteSaves?(listener: (path: string, raw: string) => void): Stop;
   prepareDiff(path: string): Promise<boolean>;
   openDialog(dialog: { title: string; mount(root: HTMLElement, context: { signal: AbortSignal }): Stop }): Promise<unknown>;
   request(action: { kind: string; [field: string]: unknown }, signal: AbortSignal): Promise<unknown>;
@@ -43,6 +44,8 @@ export interface ProjectGitHost {
 
 export interface ProjectGitApi {
   readonly settings: PluginSettings;
+  readonly project: string;
+  readonly signal: AbortSignal;
   projectGit: ProjectGitHost;
   notes: {
     read(path: string): Promise<string>;

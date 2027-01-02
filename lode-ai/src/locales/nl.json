@@ -1,4 +1,7 @@
 {
+  "Command line (text output)": "Commandoregel (tekstuitvoer)",
+  "Command line (JSON output)": "Commandoregel (JSON-uitvoer)",
+  "Download command-line script": "Download opdrachtregelscript",
   "AI search answer": "AI-zoekantwoord",
   "Action": "Actie",
   "After": "Na het",
@@ -98,5 +101,15 @@
   "Waiting": "Wachten",
   "Workflow progress": "Voortgang van de workflow",
   "Workflow: {name}. Numbered steps run in order.": "Werkstroom: {name}. Genummerde stappen worden op volgorde uitgevoerd.",
-  "{path}, line {line}": "{path}, lijn {line}"
+  "{path}, line {line}": "{path}, lijn {line}",
+  "Entire project": "Gehele project",
+  "New note and edit proposals are allowed.": "Nieuwe notitie- en bewerkingsvoorstellen zijn toegestaan.",
+  "New note proposals are allowed.": "Nieuwe notitievoorstellen zijn toegestaan.",
+  "Read-only access.": "Alleen-lezen toegang.",
+  "Daily note for {date}": "Dagelijkse notitie voor {date}",
+  "Batch · Notes: {count}": "Partij · Opmerkingen: {count}",
+  "Edits and drafts": "Bewerkingen en concepten",
+  "Drafts": "Concepten",
+  "Read only": "Alleen lezen",
+  "PDF attachments": "PDF-bijlagen"
 }

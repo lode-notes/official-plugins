@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { t } from './translate.js';
   import type { InboxDraft } from './model';
   import type { InboxItem, InboxSession } from './session.svelte';
 
   let { session, item, oncommit }: { session: InboxSession; item: InboxItem; oncommit: () => void } = $props();
   const metadataFields = [
-    { key: 'title', label: 'Document title' }, { key: 'author', label: 'Author' },
-    { key: 'subject', label: 'Subject or description' }, { key: 'keywords', label: 'Keywords' },
-    { key: 'created', label: 'Original date' },
+    { key: 'title', label: t('Document title') }, { key: 'author', label: t('Author') },
+    { key: 'subject', label: t('Subject or description') }, { key: 'keywords', label: t('Keywords') },
+    { key: 'created', label: t('Original date') },
   ];
   function change(patch: Partial<InboxDraft>) { session.review(item, patch); }
 </script>
@@ -15,15 +16,15 @@
   {@const draft = item.draft}
   <form class="inbox-review" onsubmit={(event) => { event.preventDefault(); oncommit(); }}>
     <div class="destination">
-      <label>Note name <input value={draft.title} maxlength="160" required disabled={session.busy} oninput={(event) => change({ title: event.currentTarget.value })} /></label>
-      <label>Destination folder <input value={draft.destination} placeholder="Project root" disabled={session.busy}
+      <label>{t('Note name')} <input value={draft.title} maxlength="160" required disabled={session.busy} oninput={(event) => change({ title: event.currentTarget.value })} /></label>
+      <label>{t('Destination folder')} <input value={draft.destination} placeholder={t('Project root')} disabled={session.busy}
         oninput={(event) => change({ destination: event.currentTarget.value })} /></label>
     </div>
     {#each draft.notices as notice}<p class="muted notice">{notice}</p>{/each}
-    <label>Review Markdown <textarea rows="12" maxlength={12 * 1024 * 1024} value={draft.markdown} spellcheck="false" disabled={session.busy}
+    <label>{t('Review Markdown')} <textarea rows="12" maxlength={12 * 1024 * 1024} value={draft.markdown} spellcheck="false" disabled={session.busy}
       oninput={(event) => change({ markdown: event.currentTarget.value })}></textarea></label>
     <details>
-      <summary>Extracted metadata</summary>
+      <summary>{t('Extracted metadata')}</summary>
       <div class="destination">
         {#each metadataFields as field (field.key)}
           <label>{field.label} <input value={String(draft.metadata[field.key] ?? '')} maxlength="1200" disabled={session.busy}
@@ -38,12 +39,12 @@
     </details>
     <div class="review-actions">
       <label><input type="checkbox" checked={draft.includeMetadata} disabled={session.busy}
-        onchange={(event) => change({ includeMetadata: event.currentTarget.checked })} /> Save metadata</label>
+        onchange={(event) => change({ includeMetadata: event.currentTarget.checked })} /> {t('Save metadata')}</label>
       {#if !session.settings.external}
         <label><input type="checkbox" checked={draft.linkOriginal} disabled={session.busy}
-          onchange={(event) => change({ linkOriginal: event.currentTarget.checked })} /> Link original</label>
+          onchange={(event) => change({ linkOriginal: event.currentTarget.checked })} /> {t('Link original')}</label>
       {/if}
-      <button class="primary" type="submit" disabled={session.busy || Boolean(session.activePath)}>{session.busy ? 'Saving…' : 'Import as note'}</button>
+      <button class="primary" type="submit" disabled={session.busy || Boolean(session.activePath)}>{session.busy ? t('Saving…') : t('Import as note')}</button>
     </div>
   </form>
 {/if}

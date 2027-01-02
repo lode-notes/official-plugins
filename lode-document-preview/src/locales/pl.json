@@ -1,0 +1,17 @@
+{
+  "Paragraph {number}": "Akapit {number}",
+  "Slide {number}": "Slajd prezentacji {number}",
+  "Office file exceeds the scan limit": "Plik pakietu Office przekracza limit skanowania",
+  "Search match · Read only": "Szukaj dopasowania · Tylko do odczytu",
+  "Opening Office search match…": "Otwieram wynik wyszukiwania w dokumencie Microsoft Office…",
+  "This location has changed. Search again to find it.": "Ta lokalizacja uległa zmianie. Wyszukaj ponownie, aby go znaleźć.",
+  "Could not open this location. Check that the file still exists and the plugin has attachment read access.": "Nie można otworzyć tej lokalizacji. Sprawdź, czy plik nadal istnieje i czy wtyczka ma uprawnienia do odczytu załączników.",
+  "Document preview": "Podgląd dokumentu",
+  "RTF · Read only": "RTF · Tylko do odczytu",
+  "Opening rich text…": "Otwieram tekst sformatowany…",
+  "This file is larger than the 4 MiB preview limit.": "Ten plik jest większy niż limit podglądu wynoszący 4 MiB.",
+  "Could not read this file. Check that it exists and the plugin has attachment read access.": "Nie można odczytać tego pliku. Sprawdź, czy wtyczka istnieje i czy wtyczka ma uprawnienia do odczytu załączników.",
+  "This document has no content that can be previewed.": "Ten dokument nie zawiera treści, które można wyświetlić.",
+  "Could not preview this RTF. It may be damaged or use unsupported formatting.": "Nie można wyświetlić podglądu tego pliku RTF. Może być uszkodzony lub używać nieobsługiwanego formatowania.",
+  "Embedded image": "Wbudowany obraz"
+}

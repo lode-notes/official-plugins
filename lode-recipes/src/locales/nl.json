@@ -1,0 +1,11 @@
+{
+  "1 serving": "1 onderdeel",
+  "Directions": "Instructies",
+  "One fewer serving": "Eén portie minder",
+  "One more serving": "Eén portie meer",
+  "Recipe needs a title, a Servings line (1-{max}), and at least one ingredient.": "Een recept heeft een titel nodig, een regel die begint met «Servings:» (1–{max}) en ten minste één ingrediënt.",
+  "Reset servings": "Porties resetten",
+  "{count} fewer servings": "{count} minder porties",
+  "{count} more servings": "{count} meer porties",
+  "{count} servings": "{count} porties"
+}

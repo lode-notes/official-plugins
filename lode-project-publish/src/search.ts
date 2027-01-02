@@ -11,6 +11,8 @@ declare global {
 }
 
 (() => {
+  const t = (message: string, count: number, limit: number) =>
+    message.replace(/\{(count|limit)\}/g, (_, name) => String(name === 'count' ? count : limit));
   const search = document.getElementById('search');
   const input = document.querySelector<HTMLInputElement>('#query');
   const status = document.getElementById('search-status');
@@ -75,9 +77,10 @@ declare global {
       fragment.append(item);
     }
     results.append(fragment);
-    status.textContent = matches.length
-      ? `${matches.length} ${matches.length === 1 ? 'note' : 'notes'} found${matches.length > limit ? ` · showing ${limit}` : ''}`
-      : 'No matching notes.';
+    const message = matches.length === 0 ? status.dataset.empty
+      : matches.length === 1 ? status.dataset.single
+      : matches.length > limit ? status.dataset.limited : status.dataset.multiple;
+    status.textContent = t(message ?? '', matches.length, limit);
   };
 
   let pending: ReturnType<typeof setTimeout> | undefined;

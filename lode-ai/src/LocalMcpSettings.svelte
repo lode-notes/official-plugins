@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { t } from './i18n';
   import { onMount } from 'svelte';
   import type { McpRequest, McpStatus, McpView } from './host';
   import { mcpConfig, type McpConfigFormat } from './mcp-config';
   import { mcpWorkflows } from './mcp-workflows';
 
+  declare const LODE_CLI_SCRIPT: string;
   let { view }: { view: McpView } = $props();
 
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'medium' });
@@ -63,19 +65,19 @@
     if (request.action === 'revokeClient') rememberedConfig = undefined;
     try {
       if (request.action === 'applyEdit') {
-        if (!view.applyEdit) throw new Error('Update Lode Desktop to apply edits.');
+        if (!view.applyEdit) throw new Error(t('Update Lode Desktop to apply edits.'));
         update(await view.applyEdit(request.id));
       } else if (request.action === 'saveDraft') {
         update(await view.saveDraft(request.id));
       } else if (request.action === 'applyBatch') {
-        if (!view.applyBatch) throw new Error('Update Lode Desktop to apply batches.');
+        if (!view.applyBatch) throw new Error(t('Update Lode Desktop to apply batches.'));
         update(await view.applyBatch(request.id, request.selected));
         delete selectedEdits[request.id];
       } else if (request.action === 'undoBatch') {
-        if (!view.undoBatch) throw new Error('Update Lode Desktop to undo batches.');
+        if (!view.undoBatch) throw new Error(t('Update Lode Desktop to undo batches.'));
         update(await view.undoBatch(request.id));
       } else if (request.action === 'saveDaily') {
-        if (!view.saveDaily) throw new Error('Update Lode Desktop to create daily notes.');
+        if (!view.saveDaily) throw new Error(t('Update Lode Desktop to create daily notes.'));
         update(await view.saveDaily(request.id));
       } else {
         update(await view.send(request));
@@ -108,98 +110,107 @@
       clearInterval(timer);
     };
   });
+
+  function downloadCli() {
+    const url = URL.createObjectURL(new Blob([LODE_CLI_SCRIPT], { type: 'text/javascript' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'lode-cli.mjs';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 </script>
 
 {#snippet editDiff(edit: { oldText: string; newText: string; line: number; column: number })}
   {@const markWhitespace = edit.oldText.replace(/\s/g, '') === edit.newText.replace(/\s/g, '')}
-  <p class="muted">Line {edit.line}, column {edit.column}</p>
-  <pre class="diff" aria-label="Proposed text diff"><span class="removed"><span aria-hidden="true">− </span><bdi>{diffText(edit.oldText, markWhitespace)}</bdi></span>{#if edit.newText}<span class="added"><span aria-hidden="true">+ </span><bdi>{diffText(edit.newText, markWhitespace)}</bdi></span>{/if}</pre>
+  <p class="muted">{t('Line')} {edit.line}{t(', column')} {edit.column}</p>
+  <pre class="diff" aria-label={t('Proposed text diff')}><span class="removed"><span aria-hidden="true">− </span><bdi>{diffText(edit.oldText, markWhitespace)}</bdi></span>{#if edit.newText}<span class="added"><span aria-hidden="true">+ </span><bdi>{diffText(edit.newText, markWhitespace)}</bdi></span>{/if}</pre>
 {/snippet}
 
 <div class="layout-settings">
   <fieldset class="palette-group">
-    <legend>Share project notes</legend>
+    <legend>{t('Share project notes')}</legend>
     <p class="muted setting-description">
-      Allow desktop MCP clients to browse, search, and read saved Markdown in <strong>{view.name}</strong>.
-      Approve a new connection in Lode. Sharing ends when you switch projects, close this window, or quit Lode.
-      Hiding Lode in the tray keeps sharing active.
+      {t('Allow desktop MCP clients to browse, search, and read saved Markdown in')} <strong>{view.name}</strong>{t('. Approve a new connection in Lode. Sharing ends when you switch projects, close this window, or quit Lode. Hiding Lode in the tray keeps sharing active.')}
     </p>
     {#if status?.sharing}
       {@const sharing = status.sharing}
-      <p>Sharing <strong>{sharing.folder || 'Entire project'}</strong> on this computer.
-        {sharing.allowEdits ? 'New note and edit proposals are allowed.'
-          : sharing.allowDrafts ? 'New note proposals are allowed.' : 'Read-only access.'}</p>
-      {#if sharing.semanticModel}<p class="muted">Hybrid search uses local Ollama with <bdi>{sharing.semanticModel}</bdi>.</p>{/if}
-      {#if sharing.allowAttachments}<p class="muted">Approved clients can search PDF text in this folder.</p>{/if}
+      <p>{t('Sharing')} <strong>{sharing.folder || t('Entire project')}</strong> {t('on this computer.')}
+        {sharing.allowEdits ? t('New note and edit proposals are allowed.')
+          : sharing.allowDrafts ? t('New note proposals are allowed.') : t('Read-only access.')}</p>
+      {#if sharing.semanticModel}<p class="muted">{t('Hybrid search uses local Ollama with')} <bdi>{sharing.semanticModel}</bdi>.</p>{/if}
+      {#if sharing.allowAttachments}<p class="muted">{t('Approved clients can search PDF text in this folder.')}</p>{/if}
       <div class="layout-controls">
-        <label>Configuration format
+        <label>{t('Configuration format')}
           <select bind:value={configFormat}>
-            <option value="json">JSON (mcpServers)</option>
-            <option value="vscode">VS Code (mcp.json)</option>
-            <option value="codex">Codex (config.toml)</option>
+            <option value="json">{t('JSON (mcpServers)')}</option>
+            <option value="vscode">{t('VS Code (mcp.json)')}</option>
+            <option value="codex">{t('Codex (config.toml)')}</option>
+            <option value="cli-text">{t('Command line (text output)')}</option>
+            <option value="cli-json">{t('Command line (JSON output)')}</option>
           </select>
         </label>
-        <label>Streamable HTTP URL<input readonly value={sharing.url} /></label>
-        <label>Authorization header<input type="password" readonly value={`Bearer ${sharing.token}`} /></label>
+        <label>{t('Streamable HTTP URL')}<input readonly value={sharing.url} /></label>
+        <label>{t('Authorization header')}<input type="password" readonly value={`Bearer ${sharing.token}`} /></label>
       </div>
       <div class="recovery-actions">
-        <button class="secondary" onclick={() => copy(mcpConfig(configFormat, sharing.url, sharing.token))}>Copy client configuration</button>
-        <button class="secondary" onclick={() => copy(sharing.url)}>Copy URL</button>
-        <button class="secondary" onclick={() => copy(`Bearer ${sharing.token}`)}>Copy authorization value</button>
+        <button class="secondary" onclick={() => copy(mcpConfig(configFormat, sharing.url, sharing.token))}>{t('Copy client configuration')}</button>
+        <button class="secondary" onclick={downloadCli}>{t('Download command-line script')}</button>
+        <button class="secondary" onclick={() => copy(sharing.url)}>{t('Copy URL')}</button>
+        <button class="secondary" onclick={() => copy(`Bearer ${sharing.token}`)}>{t('Copy authorization value')}</button>
         {#if status.rememberedClients}
-          <button class="secondary" disabled={busy} onclick={() => change({ action: 'testConnection' })}>Test connection</button>
+          <button class="secondary" disabled={busy} onclick={() => change({ action: 'testConnection' })}>{t('Test connection')}</button>
         {/if}
-        <button class="secondary" disabled={busy} onclick={() => change({ action: 'stop' })}>Stop sharing</button>
+        <button class="secondary" disabled={busy} onclick={() => change({ action: 'stop' })}>{t('Stop sharing')}</button>
       </div>
       <p class="muted setting-description">
-        Add the copied configuration to your client’s private settings, start its MCP server entry, and approve the prompt in Lode.
-        Copy a fresh configuration after restarting sharing, or remember the approved client below.
+        {t('Add the copied configuration to your client’s private settings, start its MCP server entry, and approve the prompt in Lode. Copy a fresh configuration after restarting sharing, or remember the approved client below.')}
       </p>
       {#if diagnostic}<p role="status">{diagnostic}</p>{/if}
       <details>
-        <summary>Troubleshoot a client connection</summary>
+        <summary>{t('Troubleshoot a client connection')}</summary>
         <ul>
-          <li>If no approval prompt appears, check that the client uses Streamable HTTP, the current URL, and an Authorization header with the copied bearer token.</li>
-          <li>If approval expired, reconnect from the client and approve within 45 seconds.</li>
-          <li>If a remembered connection is refused, start sharing the same folder with the same proposal and PDF permissions. If access was revoked, copy a fresh configuration and approve it in Lode.</li>
+          <li>{t('If no approval prompt appears, check that the client uses Streamable HTTP, the current URL, and an Authorization header with the copied bearer token.')}</li>
+          <li>{t('If approval expired, reconnect from the client and approve within 45 seconds.')}</li>
+          <li>{t('If a remembered connection is refused, start sharing the same folder with the same proposal and PDF permissions. If access was revoked, copy a fresh configuration and approve it in Lode.')}</li>
         </ul>
       </details>
     {:else if status}
       <div class="layout-controls">
-        <label>Folder to share
+        <label>{t('Folder to share')}
           <select bind:value={folder} disabled={busy}>
-            <option value=".">Choose folder…</option>
-            <option value="">Entire project</option>
+            <option value=".">{t('Choose folder…')}</option>
+            <option value="">{t('Entire project')}</option>
             {#each folders as path (path)}
               <option value={path}>{path}</option>
             {/each}
           </select>
         </label>
       </div>
-      <label class="check-label"><input type="checkbox" bind:checked={allowDrafts} disabled={busy} /> Allow draft proposals</label>
+      <label class="check-label"><input type="checkbox" bind:checked={allowDrafts} disabled={busy} /> {t('Allow draft proposals')}</label>
       {#if allowDrafts && status.rememberedClients}
-        <label class="check-label"><input type="checkbox" bind:checked={allowEdits} disabled={busy} /> Allow edits to existing notes</label>
+        <label class="check-label"><input type="checkbox" bind:checked={allowEdits} disabled={busy} /> {t('Allow edits to existing notes')}</label>
       {/if}
-      <p class="muted setting-description">Review proposals in Lode before they’re saved.</p>
+      <p class="muted setting-description">{t('Review proposals in Lode before they’re saved.')}</p>
       {#if status.attachmentSearchAvailable}
-        <label class="check-label"><input type="checkbox" bind:checked={allowAttachments} disabled={busy} /> Include PDF attachments</label>
-        <p class="muted setting-description">Approved clients can search text from PDFs and open citations at the matching page.</p>
+        <label class="check-label"><input type="checkbox" bind:checked={allowAttachments} disabled={busy} /> {t('Include PDF attachments')}</label>
+        <p class="muted setting-description">{t('Approved clients can search text from PDFs and open citations at the matching page.')}</p>
       {/if}
       {#if status.rememberedClients}
-        <label class="check-label"><input type="checkbox" bind:checked={semanticSearch} disabled={busy} /> Include local semantic search</label>
+        <label class="check-label"><input type="checkbox" bind:checked={semanticSearch} disabled={busy} /> {t('Include local semantic search')}</label>
         {#if semanticSearch}
-          <label>Installed Ollama embedding model <input bind:value={semanticModel} maxlength="120" disabled={busy} /></label>
-          <p class="muted setting-description">Start Ollama on this computer and install the model first. Search sends passages from this share to local Ollama and can fall back to keywords.</p>
+          <label>{t('Installed Ollama embedding model')} <input bind:value={semanticModel} maxlength="120" disabled={busy} /></label>
+          <p class="muted setting-description">{t('Start Ollama on this computer and install the model first. Search sends passages from this share to local Ollama and can fall back to keywords.')}</p>
         {/if}
       {/if}
       <div class="recovery-actions">
         <button class="secondary" disabled={busy || folder === '.' || (semanticSearch && !semanticModel.trim())}
           onclick={() => change({ action: 'start', folder, allowDrafts, allowEdits: allowDrafts && allowEdits,
             allowAttachments: status?.attachmentSearchAvailable ? allowAttachments : undefined,
-            semanticModel: semanticSearch ? semanticModel.trim() : undefined, workflows: mcpWorkflows })}>Start sharing</button>
+            semanticModel: semanticSearch ? semanticModel.trim() : undefined, workflows: mcpWorkflows })}>{t('Start sharing')}</button>
       </div>
     {:else if !refreshError}
-      <p class="muted setting-description" role="status">Checking sharing status…</p>
+      <p class="muted setting-description" role="status">{t('Checking sharing status…')}</p>
     {/if}
     {#if error || refreshError}<p role="alert">{error || refreshError}</p>{/if}
   </fieldset>
@@ -207,45 +218,47 @@
   {#if status?.sharing}
     {#if status.rememberedClients}
       <fieldset class="palette-group">
-        <legend>Workflows</legend>
-        <p class="muted">Choose a Lode workflow in your client’s MCP prompts menu, or ask your client to use the <code>get_workflow</code> tool.</p>
+        <legend>{t('Workflows')}</legend>
+        <p class="muted">{t('Choose a Lode workflow in your client’s MCP prompts menu, or ask your client to use the')} <code>get_workflow</code> {t('tool.')}</p>
         <ul>
           {#each mcpWorkflows as workflow (workflow.name)}<li>{workflow.title}</li>{/each}
         </ul>
       </fieldset>
     {/if}
     <fieldset class="palette-group">
-      <legend>Approved connections</legend>
+      <legend>{t('Approved connections')}</legend>
       {#each status.sharing.clients as client (client.id)}
         <div class="client">
-          <span><bdi>{client.name}</bdi>{#if client.ready === false} <span class="muted">Finishing setup</span>{/if}</span>
+          <span><bdi>{client.name}</bdi>{#if client.ready === false} <span class="muted">{t('Finishing setup')}</span>{/if}</span>
           <div class="recovery-actions">
             {#if client.ready && !client.remembered && status.rememberedClients}
-              <button class="secondary" disabled={busy} onclick={() => change({ action: 'rememberClient', id: client.id })}>Remember</button>
+              <button class="secondary" disabled={busy} onclick={() => change({ action: 'rememberClient', id: client.id })}>{t('Remember')}</button>
             {/if}
-            <button class="secondary" aria-label={`Disconnect ${client.name}`} disabled={busy} onclick={() => change({ action: 'disconnect', id: client.id })}>Disconnect</button>
+            <button class="secondary" aria-label={t('Disconnect {name}', { name: client.name })} disabled={busy} onclick={() => change({ action: 'disconnect', id: client.id })}>{t('Disconnect')}</button>
           </div>
         </div>
       {:else}
-        <p class="muted setting-description">No approved clients are connected.</p>
+        <p class="muted setting-description">{t('No approved clients are connected.')}</p>
       {/each}
       {#if rememberedConfig}
         {@const config = rememberedConfig}
-        <p role="status">Replace the Lode entry in this client’s private settings with its remembered configuration, then reconnect.</p>
-        <button class="secondary" onclick={() => copy(mcpConfig(configFormat, config.url, config.token))}>Copy remembered configuration</button>
+        <p role="status">{t('Replace the Lode entry in this client’s private settings with its remembered configuration, then reconnect.')}</p>
+        <button class="secondary" onclick={() => copy(mcpConfig(configFormat, config.url, config.token))}>{t('Copy remembered configuration')}</button>
       {/if}
     </fieldset>
     {#if status.sharing.allowDrafts}
       <fieldset class="palette-group">
-        <legend>Draft proposals</legend>
+        <legend>{t('Draft proposals')}</legend>
         {#each status.sharing.drafts as draft (draft.id)}
           <details>
-            <summary><bdi>{draft.kind === 'daily' ? `Daily note for ${draft.date}` : draft.kind === 'batch' ? `Batch · ${draft.edits.length} ${draft.edits.length === 1 ? 'note' : 'notes'}` : draft.path}</bdi> <span class="muted">from <bdi>{draft.client}</bdi></span></summary>
+            <summary><bdi>{draft.kind === 'daily' ? t('Daily note for {date}', { date: draft.date })
+              : draft.kind === 'batch' ? t('Batch · Notes: {count}', { count: draft.edits.length })
+              : draft.path}</bdi> <span class="muted">{t('from')} <bdi>{draft.client}</bdi></span></summary>
             {#if draft.kind === 'edit'}
               {@render editDiff(draft)}
             {:else if draft.kind === 'batch'}
               {@const selected = selectedEdits[draft.id] ?? []}
-              <p class="muted">Choose which edits to apply. Applying the selection dismisses the remaining edits in this proposal.</p>
+              <p class="muted">{t('Choose which edits to apply. Applying the selection dismisses the remaining edits in this proposal.')}</p>
               {#each draft.edits as edit, index (edit.path)}
                 <label class="check-label">
                   <input type="checkbox" checked={selected.includes(index)} disabled={busy}
@@ -257,26 +270,26 @@
                 {@render editDiff(edit)}
               {/each}
             {:else if draft.kind === 'daily'}
-              <p class="muted">Use your Daily Notes location and template. If the note already exists, Lode opens it.</p>
+              <p class="muted">{t('Use your Daily Notes location and template. If the note already exists, Lode opens it.')}</p>
             {:else}
               <pre>{draft.markdown}</pre>
             {/if}
             <div class="recovery-actions">
               {#if draft.kind === 'edit'}
-                <button class="secondary" disabled={busy || !view.applyEdit} onclick={() => change({ action: 'applyEdit', id: draft.id })}>Apply edit</button>
+                <button class="secondary" disabled={busy || !view.applyEdit} onclick={() => change({ action: 'applyEdit', id: draft.id })}>{t('Apply edit')}</button>
               {:else if draft.kind === 'batch'}
                 <button class="secondary" disabled={busy || !view.applyBatch || !selectedEdits[draft.id]?.length}
-                  onclick={() => change({ action: 'applyBatch', id: draft.id, selected: selectedEdits[draft.id] ?? [] })}>Apply selected edits</button>
+                  onclick={() => change({ action: 'applyBatch', id: draft.id, selected: selectedEdits[draft.id] ?? [] })}>{t('Apply selected edits')}</button>
               {:else if draft.kind === 'daily'}
-                <button class="secondary" disabled={busy || !view.saveDaily} onclick={() => change({ action: 'saveDaily', id: draft.id })}>Create or open daily note</button>
+                <button class="secondary" disabled={busy || !view.saveDaily} onclick={() => change({ action: 'saveDaily', id: draft.id })}>{t('Create or open daily note')}</button>
               {:else}
-                <button class="secondary" disabled={busy} onclick={() => change({ action: 'saveDraft', id: draft.id })}>Save new note</button>
+                <button class="secondary" disabled={busy} onclick={() => change({ action: 'saveDraft', id: draft.id })}>{t('Save new note')}</button>
               {/if}
-              <button class="secondary" disabled={busy} onclick={() => change({ action: 'finishDraft', id: draft.id, saved: false })}>Dismiss draft</button>
+              <button class="secondary" disabled={busy} onclick={() => change({ action: 'finishDraft', id: draft.id, saved: false })}>{t('Dismiss draft')}</button>
             </div>
           </details>
         {:else}
-          <p class="muted setting-description">No drafts are awaiting review.</p>
+          <p class="muted setting-description">{t('No drafts are awaiting review.')}</p>
         {/each}
       </fieldset>
     {/if}
@@ -286,28 +299,28 @@
     {#if status.undoBatchId && view.undoBatch}
       {@const id = status.undoBatchId}
       <div class="recovery-actions">
-        <button class="secondary" disabled={busy} onclick={() => change({ action: 'undoBatch', id })}>Undo latest MCP batch</button>
+        <button class="secondary" disabled={busy} onclick={() => change({ action: 'undoBatch', id })}>{t('Undo latest MCP batch')}</button>
       </div>
     {/if}
     {#if status.rememberedClients?.length}
       <fieldset class="palette-group">
-        <legend>Remembered clients</legend>
-        <p class="muted">These clients can reconnect after you start sharing their approved folder with matching permissions.</p>
+        <legend>{t('Remembered clients')}</legend>
+        <p class="muted">{t('These clients can reconnect after you start sharing their approved folder with matching permissions.')}</p>
         {#each status.rememberedClients as client (client.id)}
           <div class="client">
-            <span><bdi>{client.name}</bdi> · <bdi>{client.folder || 'Entire project'}</bdi> · {client.allowEdits ? 'Edits and drafts' : client.allowDrafts ? 'Drafts' : 'Read only'}{client.allowAttachments ? ' · PDF attachments' : ''}</span>
+            <span><bdi>{client.name}</bdi> · <bdi>{client.folder || t('Entire project')}</bdi> · {client.allowEdits ? t('Edits and drafts') : client.allowDrafts ? t('Drafts') : t('Read only')}{#if client.allowAttachments} · {t('PDF attachments')}{/if}</span>
             <div class="recovery-actions">
               {#if !status.sharing && (!client.folder || folders.includes(client.folder))}
-                <button class="secondary" disabled={busy} onclick={() => { folder = client.folder; allowDrafts = client.allowDrafts; allowEdits = client.allowEdits; allowAttachments = !!client.allowAttachments; }}>Use approved folder</button>
+                <button class="secondary" disabled={busy} onclick={() => { folder = client.folder; allowDrafts = client.allowDrafts; allowEdits = client.allowEdits; allowAttachments = !!client.allowAttachments; }}>{t('Use approved folder')}</button>
               {/if}
-              <button class="secondary" disabled={busy} onclick={() => change({ action: 'revokeClient', id: client.id })}>Revoke access</button>
+              <button class="secondary" disabled={busy} onclick={() => change({ action: 'revokeClient', id: client.id })}>{t('Revoke access')}</button>
             </div>
           </div>
         {/each}
       </fieldset>
     {/if}
     <fieldset class="palette-group">
-      <legend>Recent activity</legend>
+      <legend>{t('Recent activity')}</legend>
       <ul class="activity">
         {#each status.activity as event}
           <li>
@@ -316,7 +329,7 @@
             <div class="muted"><bdi>{event.client}</bdi> · <time datetime={new Date(event.time).toISOString()}>{date.format(event.time)}</time></div>
           </li>
         {:else}
-          <li class="muted">No activity for this open project.</li>
+          <li class="muted">{t('No activity for this open project.')}</li>
         {/each}
       </ul>
     </fieldset>
