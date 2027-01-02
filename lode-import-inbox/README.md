@@ -1,8 +1,37 @@
 # Import & Capture
 
-Install and enable **Import & Capture** from Lode's official catalog. It brings together document scanning, Import Inbox, Project Importer, and Loose Files in one Plugin API v15 package.
+Install and enable **Import & Capture** from Lode's official catalog. It brings together document scanning, Import Inbox, Reading Highlight Sync, Project Importer, and Loose Files in one Plugin API v15 package.
 
 If you already have Import Inbox, update it to keep your inbox rules and import history. Disable or uninstall the standalone Project Importer and Loose Files if you have them installed, so each command appears once. Saved external-folder access is scoped to the plugin release: choose the folders again after switching or updating, and re-pin your Loose Files locations as needed. Existing notes and attachments stay in the project.
+
+## Shared libraries on desktop
+
+Run **Manage shared library** in each project and choose the same trusted folder outside the projects. Grant read-only access. This command requires a Lode build with the optional v15 library API. The folder can contain any of these files.
+
+- **Templates/Agenda.md** and other Markdown files appear in the regular template picker. Local templates at the same path take priority.
+- **settings.json** is a copy of a project's `.lode` file. Enable **Use shared project settings** and reload the folder to apply it. A project's own `.lode` takes priority over the entire file. Otherwise, edits to individual settings groups stay local to the project on this device. **Restore shared library settings** clears those overrides.
+- **library.json** defines optional command aliases and installable packages. A local named command with the same title takes priority. Change the action to `create` to start a new note.
+
+```json
+{
+  "commands": [{ "title": "Team agenda", "template": "Agenda.md", "action": "insert" }],
+  "packages": { "base": [], "planning": ["base"] }
+}
+```
+
+Put Markdown in **Libraries/base/** and **Libraries/planning/**. Select **Install or update with dependencies · planning** to copy both folders into the project's Libraries folder. Package IDs use lowercase letters, digits and hyphens. Missing dependencies and cycles stop the import before it writes notes. The combined read limit is 8 MiB.
+
+Run the same action to update. The plugin skips locally edited copies, stops on unrelated existing files and leaves removed files in place. Files are saved individually, so a failure can leave a partial import. Reconnect the original folder after plugin upgrades if prompted.
+
+Use **Reload** after editing the source or changing settings. The folder loads on project open by default. You can disable startup loading or shared commands in plugin settings. **Disconnect folder** removes shared defaults and templates from the session. Installed notes remain. Revoke folder access separately in Project access.
+
+## Reading Highlight Sync
+
+From 0.5.0, disable the standalone Reading Highlight Sync before enabling Import & Capture to avoid two watchers. The same project on the same device keeps its watched folder and settings. Under **Project access**, allow **Make project changes from event hooks** for background sync.
+
+On desktop or mobile, run **Open Reading Highlight Sync** and choose a project folder. Copy single-book or multi-book KOReader JSON exports up to 8 MiB into it. While the project is open, files must be stable across two scans. Choose a scan interval of 6, 15, 30, or 60 seconds. Use **Export filename starts with** to filter filenames regardless of case.
+
+New notes go into **Reading Highlights** by default. Change **Highlight destination folder** in settings. Subsequent exports add highlights to existing notes even after a move. Keep the hidden Markdown markers to prevent duplicates. **Sync now** retries exports, **Pause watching** keeps the configuration, and **Stop watching** clears the watched folder.
 
 ## Document scanner
 

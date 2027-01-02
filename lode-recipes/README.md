@@ -1,6 +1,6 @@
 # Recipe Cards
 
-Enable Recipe Cards and grant project read access for its Markdown renderer. Open a note containing this block in preview.
+On desktop or mobile, enable Recipe Cards and grant project read access for its Markdown renderer. Open a note containing this block in preview.
 
 ```plugin:lode-tools.recipes/card
 Lemon pancakes

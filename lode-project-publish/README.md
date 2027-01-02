@@ -60,6 +60,24 @@ On desktop, choose **Open live preview in browser** from the export review. The 
 
 The preview runs on your computer and keeps its files in memory. Use **Stop Publish live preview** in the command palette to end it, or **Reopen Publish live preview in browser** to return to it. Switching projects or closing the project window also stops it. Live browser preview requires a Lode build with the desktop preview bridge.
 
+## Serve a live site
+
+On desktop, review an export and choose **Start live publishing**. Choose an output folder and copy the displayed path to `site.snapshot`. Project Publish creates a dedicated subfolder and replaces the snapshot as saved notes or referenced images change. Use an output folder that the web server can read.
+
+Download [serve.mjs](serve.mjs) and run it with Node.js 22 or newer. Pass the snapshot path and, optionally, a port.
+
+```sh
+node serve.mjs "/path/to/lode-site/site.snapshot" 3000
+```
+
+Open `http://127.0.0.1:3000/`. To give visitors access, point an HTTPS reverse proxy on the same machine at `127.0.0.1:3000` and serve the site at the root of its own hostname. The server serves only the generated snapshot and accepts only read requests. It does not need access to the project.
+
+The live site uses the reviewed selection, sidebar, redirects and image settings. A saved `publish: false` or deletion removes a note from the site and search. Review a new selection to add notes or change site settings, then point the server at the new snapshot. If a rebuild fails, the server returns an unavailable response until the plugin can publish a new snapshot.
+
+On live sites, a fenced `query` block lists up to 100 published notes whose title or rendered text contains every word in the query. Results refresh when new snapshots are available. This supports plain-text terms. Advanced search operators, saved searches, block queries and Base views are outside this publishing mode.
+
+**Stop live publishing**, closing the project, and closing Lode stop updates. The separate server continues serving the last snapshot. Stop the server or remove its public route to take the site offline.
+
 ## Build and verify
 
 Run `npm ci`, `npm test`, and `npm run build`. The build writes a `.lode-plugin` package and `catalog-entry.json` to `dist/`. The plugin requires a Lode build with the official export bridge.

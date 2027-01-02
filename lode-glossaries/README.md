@@ -1,6 +1,6 @@
 # Linked Glossaries
 
-Keep definitions in Markdown notes and open them inline where you use a term. Linked Glossaries works offline in Reading view and Live Preview on desktop builds with Plugin API 15. Enable it for each project where you want to use it.
+Keep definitions in Markdown notes and open them inline where you use a term. Linked Glossaries works offline in Reading view and Live Preview on desktop, Android, and iPhone with Plugin API 15. Enable it and grant project read access for each project where you want to use it.
 
 ## Write a glossary
 
@@ -28,7 +28,7 @@ The browser reuses a :lode-tools.glossary/term[[[/Reference/Web Terms#Cache|cach
 This note also defines :lode-tools.glossary/term[[[#Origin server|origin server]]].
 ```
 
-Click the information button beside the term to show or hide its definition. The term itself remains a normal wiki link to the source heading. In Live Preview, use **Ctrl/⌘ + click** to follow it or click it normally to edit the Markdown.
+Tap or click the information button beside the term to show or hide its definition. The term itself remains a normal wiki link to the source heading. In Live Preview on desktop, use **Ctrl/⌘ + click** to follow it or click it normally to edit the Markdown.
 
 In the plugin settings, you can hide definition buttons independently in **Reading view** and **Live Preview**. The links still work on both surfaces.
 

@@ -1,5 +1,7 @@
 # Visual Workspace
 
+Use the [Map view](bases-map.md) to plot notes by latitude and longitude in saved and embedded Bases. Visual Workspace 0.7.0 includes the former Bases Map plugin.
+
 Explore project and local note graphs, group notes by a YAML property, and create, edit, or embed JSON Canvas files. The views work offline on desktop and mobile.
 
 Install from **Settings → Official plugins → Browse official** and enable Visual Workspace for your project. Use **Open project graph**, **Open local graph map**, or **Open note property board** in the command palette. Open a `.canvas` file from the file tree or embed it with `![[Planning.canvas]]`. Existing Canvas embeds, graph preferences, and color groups carry over.
