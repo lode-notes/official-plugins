@@ -8,14 +8,14 @@ Wrap all plugin-authored UI text in the plugin’s `t(...)`, for example `t('Pau
 
 Install published plugins in **Settings → Official plugins → Browse official**. Lode 1.6.0 and later use the current catalog automatically once it’s published. The [legacy catalog](catalog.json) keeps the releases for older app versions. The descriptions below cover the source in this repository; check your app’s catalog for what you can install, or see the [plugin updates guide](https://docs.lodenotes.com/start/plugin-updates/) for changes since Lode v1.5.1.
 
-- [Lode AI](lode-ai/) uses local or hosted models on desktop. Follow source citations, run Markdown workflows, or review proposed edits. Compatible builds also offer folder-scoped MCP access.
+- [Lode AI](lode-ai/) uses local or hosted models on compatible desktop and mobile builds. Follow source citations, run Markdown workflows, or review proposed edits. Model imports and folder-scoped MCP access require desktop.
 - [Encrypted Text](lode-encrypted-text/) protects selected passages in a Markdown note offline on desktop and mobile.
 - [Zotero Citations](lode-zotero/) autocompletes Zotero citations and exports Markdown or CSL JSON bibliographies on desktop builds with Plugin API 15.
 - [Linked Glossaries](lode-glossaries/) shows definitions in Reading view and Live Preview on desktop and mobile, and can automatically link terms in Reading view and with Project Publish.
-- [Lode Images](lode-image-grids/) arranges Markdown image grids and edits attachments offline on desktop builds with Plugin API 15. Compatible desktop builds can also [search photo contents and handwriting](lode-image-grids/#search-photos-and-handwriting) with a local vision model.
+- [Lode Images](lode-image-grids/) arranges Markdown image grids, marks up images, and organizes PDF pages offline on compatible desktop builds. An optional local vision model can [search photo contents and handwriting](lode-image-grids/#search-photos-and-handwriting).
 - [Lode Writing Tools](lode-spell-check/) checks spelling, completes project terms, expands snippets, and suggests pronunciation offline in Source and Live Preview. Mishkal and eSpeak NG are optional local desktop tools.
 - [Code Block Navigation](lode-code-block-navigation/) adds offline Vim motions, syntax text objects, code outlines, and folding for JavaScript, JSX, TypeScript, TSX, Python, and Rust fences on compatible desktop builds. It also adds Markdown heading and section navigation.
-- [Advanced Tables](lode-advanced-tables/) filters ordinary Markdown tables, freezes leading columns and styles borders in Live Preview and Reading view on desktop and mobile.
+- [Advanced Tables](lode-advanced-tables/) filters ordinary Markdown tables and adds saved views, pinned rows and columns, styles, and summaries in Live Preview and Reading view on desktop and mobile.
 - [Tasks and Planning](lode-tasks-planning/) includes runbooks, note reviews, desktop meeting notes, a planner, calendar, task queries, inline Kanban boards, and contact and project timelines in Bases on desktop and mobile.
 - [Project Review](lode-project-review/) brings a project overview with an edit heatmap, broken links, overdue tasks, and suggested note links into an offline review queue on desktop and mobile.
 - [Flashcard Review](lode-flashcards/) schedules offline spaced repetition with daily review budgets and rating undo on desktop and mobile.
@@ -65,6 +65,7 @@ Use these instructions once the replacement package appears in the catalog for y
 | **Spell Check**, **Writing Completions** | Update Spell Check to [Lode Writing Tools](lode-spell-check/). Copy your completion settings, then disable the standalone package. |
 | **Import Inbox**, **Project Importer**, **Loose Files**, **Reading Highlight Sync** | Install or update [Import & Capture](lode-import-inbox/). Disable standalone copies and reapprove saved external folders and background writes for highlights. |
 | **Runbooks and Meeting Notes** | Enable [Tasks and Planning](lode-tasks-planning/) 0.6.0 or later, disable the separate plugins, reapply settings and reconnect calendars. |
+| **Bases Map** | Update [Visual Workspace](lode-visual-workspace/) to 0.7.0 or later, then disable standalone Bases Map. See the [map guide](lode-visual-workspace/bases-map.md). |
 | **Kanban Boards** | Enable [Tasks and Planning](lode-tasks-planning/) 0.5.0 or later on a compatible Lode build before disabling Kanban Boards. Existing board blocks remain editable. |
 | **Image Grids**, **Image Optimizer** | Use [Lode Images](lode-image-grids/). Existing grids still render; disable any standalone optimizer to avoid duplicate commands. |
 
