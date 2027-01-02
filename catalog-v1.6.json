@@ -324,6 +324,18 @@
       "tag": "lode-project-review-v0.1.0",
       "asset": "lode-tools.project-review-0.1.0.lode-plugin",
       "sha256": "94e184b447b406ed2c43bb5f680005990cf077f53d9ac4a1471a8efeb963df33"
+    },
+    {
+      "id": "lode-tools.advanced-tables",
+      "name": "Advanced Tables",
+      "author": "Lode",
+      "description": "Filter, clean up and present Markdown tables with saved views, pinned rows and columns, custom styles and summaries.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-advanced-tables-v0.1.0",
+      "asset": "lode-tools.advanced-tables-0.1.0.lode-plugin",
+      "sha256": "4271e8fa859c97c58bc98508bdc55c297b6db531d7cbabc5862f8ef8b1412a62"
     }
   ],
   "blocked": []
