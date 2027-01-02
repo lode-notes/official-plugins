@@ -281,13 +281,13 @@
       "id": "lode-tools.image-grids",
       "name": "Lode Images",
       "author": "Lode",
-      "description": "Arrange Markdown image grids and edit local images. On compatible desktop builds, search photo contents and handwriting with an optional local vision model.",
-      "version": "0.3.1",
+      "description": "Arrange image grids, edit images, mark up attachments and organize PDF pages. Search photos and handwriting with an optional local vision model.",
+      "version": "0.4.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-image-grids-v0.3.1",
-      "asset": "lode-tools.image-grids-0.3.1.lode-plugin",
-      "sha256": "556247970ce0ceeb0cd695336a81054106f09d9784468f3046cf4d3670827902"
+      "tag": "lode-image-grids-v0.4.0",
+      "asset": "lode-tools.image-grids-0.4.0.lode-plugin",
+      "sha256": "3b99c3373b95fa95fbfeabb40c8bf2079c530e2470d57e56dda23ddd9e42d0c3"
     },
     {
       "id": "lode-tools.meeting-notes",
