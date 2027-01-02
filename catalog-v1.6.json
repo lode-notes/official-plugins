@@ -174,12 +174,12 @@
       "name": "Recipe Cards",
       "author": "Lode",
       "description": "Render recipe cards and scale ingredient quantities by serving size.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-recipes-v0.2.1",
-      "asset": "lode-tools.recipes-0.2.1.lode-plugin",
-      "sha256": "4fe1d031ac6e3a3ed8ea06768f5bdabe99e712af26db28587c2b882e7ed777c3"
+      "tag": "lode-recipes-v0.2.2",
+      "asset": "lode-tools.recipes-0.2.2.lode-plugin",
+      "sha256": "92671e51414091d51608589132a7c8f6779ddb39eebe033938b05f47c13134c3"
     },
     {
       "id": "lode-tools.spell-check",
