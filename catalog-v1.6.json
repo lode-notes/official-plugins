@@ -38,18 +38,6 @@
       "sha256": "11746bd900f679c8dce63317a5fa843c3bc699c1f46fc7c1300026cdd3e39220"
     },
     {
-      "id": "lode-tools.bases-map",
-      "name": "Bases Map",
-      "author": "Lode",
-      "description": "Plot the notes in a Base on a world map that works offline.",
-      "version": "0.1.2",
-      "apiVersion": 15,
-      "repository": "lode-notes/official-plugins",
-      "tag": "lode-bases-map-v0.1.2",
-      "asset": "lode-tools.bases-map-0.1.2.lode-plugin",
-      "sha256": "037adf9495c1618c4fcc797e22e0e3200ca0ea5f5ee614101ae146a6e9ef3c98"
-    },
-    {
       "id": "lode-tools.flashcards",
       "name": "Flashcard Review",
       "author": "Lode",
@@ -101,13 +89,13 @@
       "id": "lode-tools.visual-workspace",
       "name": "Visual Workspace",
       "author": "Lode",
-      "description": "Explore note graphs and session branches. Edit JSON Canvas boards with note and media cards, and export them as PNG.",
-      "version": "0.6.0",
+      "description": "Plot notes from Bases on an offline world map. Explore note graphs and session branches. Edit JSON Canvas boards with note and media cards, and export them as PNG.",
+      "version": "0.7.0",
       "apiVersion": 15,
       "repository": "lode-notes/official-plugins",
-      "tag": "lode-visual-workspace-v0.6.0",
-      "asset": "lode-tools.visual-workspace-0.6.0.lode-plugin",
-      "sha256": "521e87ad29a0fde1a246647446eb1a546abcf65dccfd94c170f1e1bfcd65f579"
+      "tag": "lode-visual-workspace-v0.7.0",
+      "asset": "lode-tools.visual-workspace-0.7.0.lode-plugin",
+      "sha256": "84935077429e0aae9f91d04131a675e50bf2a6beae58340aa75af52a7ccdb6c0"
     },
     {
       "id": "lode-tools.tasks-planning",
