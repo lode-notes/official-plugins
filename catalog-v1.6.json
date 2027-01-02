@@ -336,6 +336,18 @@
       "asset": "lode-tools.browser-editor-0.1.0.lode-plugin",
       "repository": "lode-notes/official-plugins",
       "sha256": "6df8da2e6c183a0fdf4e7d4c717e8f1719f5bc683f76474046626f9a4ddb7727"
+    },
+    {
+      "id": "lode-tools.encrypted-text",
+      "name": "Encrypted Text",
+      "author": "Lode",
+      "description": "Encrypt selected text offline and reveal it in a temporary dialog. Keep the rest of the Markdown readable.",
+      "version": "0.1.0",
+      "apiVersion": 15,
+      "repository": "lode-notes/official-plugins",
+      "tag": "lode-encrypted-text-v0.1.0",
+      "asset": "lode-tools.encrypted-text-0.1.0.lode-plugin",
+      "sha256": "9c027e3fd73eac609bbcc628022e908a7a362569ef748846f77d14ef214f1d23"
     }
   ],
   "blocked": []
